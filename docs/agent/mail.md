@@ -196,6 +196,38 @@ see [authentication](auth.md) and `.env.example`:
 
 `ddcore doctor` reports which transport is live.
 
+## Seeing mail in development
+
+Three ways, each for its own question:
+
+- **`log`** (the default) needs nothing, and `ddcore user invite` prints the
+  link. You read the message as raw text in the log.
+- **Mailpit** shows the message as a mail client would: the rendered HTML, the
+  plain-text part, attachments and headers, with every recipient as the app
+  addressed it. The message goes through the whole SMTP path — the queue, the
+  worker, MIME assembly, `tab_email_delivery` — and reaches no one.
+  `docker-compose.yml` has one, opt-in:
+
+  ```sh
+  docker compose --profile mail up -d
+  # UI: http://localhost:8055
+  ```
+
+  ```sh
+  DDCORE_MAIL_TRANSPORT=smtp
+  DDCORE_MAIL_FROM=ddcore <no-reply@localhost>
+  DDCORE_SMTP_HOST=localhost
+  DDCORE_SMTP_PORT=1055
+  DDCORE_SMTP_TLS=none
+  ```
+
+  No username, so nothing is sent in the clear. With `smtp`, the link of an
+  invitation or a recovery is no longer handed back to the caller: open it from
+  the message in Mailpit.
+- **`DDCORE_MAIL_DEBUG`** with a real relay, for what only real delivery tells
+  you: SPF and DKIM, and how Gmail or Outlook display the message. Every
+  recipient is rewritten into your own inbox, so no customer gets it.
+
 ## What this is not
 
 There is no inbound mail, no IMAP, no bounce handling, no CC or BCC, no

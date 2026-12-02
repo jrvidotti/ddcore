@@ -14,6 +14,14 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A Mailpit in `docker-compose.yml` for seeing mail in development.** Opt-in with
+  `docker compose --profile mail up -d`: it catches whatever `DDCORE_MAIL_TRANSPORT=smtp` sends
+  to `localhost:1055` and shows it rendered at `http://localhost:8055`, attachments and headers
+  included, without delivering anything. `log` stays the default and `DDCORE_MAIL_DEBUG` still
+  redirects mail through a real relay. See `mail` and `.env.example`.
+
 ## 0.33.5 — 2026-11-27
 
 ### Added

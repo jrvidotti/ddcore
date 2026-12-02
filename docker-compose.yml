@@ -75,6 +75,27 @@ services:
       mc mb --ignore-existing local/ddcore"
     restart: "no"
 
+  # A mail catcher for trying DDCORE_MAIL_TRANSPORT=smtp locally: it accepts every message and
+  # delivers none, so nothing reaches a real inbox. Opt-in:
+  #   docker compose --profile mail up -d
+  # Web UI at http://localhost:8055; SMTP on localhost:1055. Ports are shifted from Mailpit's
+  # 1025/8025 so another project's catcher can keep those. Bound to loopback, since it takes
+  # mail from anyone who can reach it. Messages live in memory and go with the container.
+  # See docs/agent/mail.md.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: ddcore-mailpit
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1055:1025"
+      - "127.0.0.1:8055:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
     name: ddcore_postgres_data
