@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.6 — 2026-12-03
+
 ### Added
 
 - **Mail branding from the default Letter Head (#178).** A new "Mail" section on Letter Head
