@@ -166,6 +166,10 @@ content. Its fields are `letter_head_name`, `is_default`, `disabled`, `align`
 (`Left`, `Center` or `Right`), `image` (an attached logo) and `header_html` and
 `footer_html`. System Manager edits them; every user can read them.
 
+The default Letter Head also brands the site's mail: its "Mail" section
+(`mail_logo`, `mail_accent_color`, `mail_heading_color`, `mail_footer`) is
+described under "Branding" in [mail](mail.md#branding).
+
 Only one Letter Head is the default: saving an enabled one with `is_default` set
 clears the flag on the others. Saving a disabled one as the default does not
 touch the others' flag — a disabled Letter Head never becomes, or clears, the

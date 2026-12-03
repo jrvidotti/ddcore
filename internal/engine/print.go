@@ -314,9 +314,7 @@ func (c *Ctx) resolveLetterHead(name string) (*print.LetterHead, error) {
 	if name != "" {
 		rows, err = db.Select(c.Ctx, c.Q(), `SELECT letter_head_name, header_html, footer_html, align, image, disabled, is_default FROM tab_letter_head WHERE id = $1`, name)
 	} else {
-		// The controller keeps one default; should several exist anyway (a
-		// direct SQL write), the most recently modified wins.
-		rows, err = db.Select(c.Ctx, c.Q(), `SELECT letter_head_name, header_html, footer_html, align, image, disabled, is_default FROM tab_letter_head WHERE is_default AND NOT disabled ORDER BY modified DESC, id LIMIT 1`)
+		rows, err = db.Select(c.Ctx, c.Q(), `SELECT letter_head_name, header_html, footer_html, align, image, disabled, is_default FROM tab_letter_head `+defaultLetterHead)
 	}
 	if err != nil {
 		return nil, err

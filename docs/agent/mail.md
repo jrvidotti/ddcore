@@ -57,6 +57,42 @@ renders as text rather than a link. A block type the core does not know renders
 as nothing — a newer app against an older core loses that block instead of
 leaking a struct into somebody's inbox.
 
+## Branding
+
+An app does not style its messages; the site does, once, for every message it
+sends — the framework's own recovery and invitation mail included. The look is
+read off the **default Letter Head** (the one print uses, see
+[print](print.md#letter-head)), from its "Mail" section:
+
+| Field | What it does |
+| --- | --- |
+| `mail_logo` | puts the Letter Head's `image` at the top of the message, aligned by its `align` |
+| `mail_accent_color` | the button's background |
+| `mail_heading_color` | headings, and the rule under a table's header |
+| `mail_footer` | plain text under the message, after a rule |
+
+Empty fields keep the core's own look, and with no default Letter Head — or one
+with nothing in its "Mail" section — a message is exactly what it always was.
+Branding is the HTML part's business: the plain-text part is the same either
+way.
+
+- **The logo travels inside the message**, as an inline part of the HTML
+  (`multipart/related`, referenced by `cid:`), so it shows where a client blocks
+  remote images and a private File works as well as a public one. It must be a
+  PNG, JPEG or GIF of at most 256 KiB, because every message carries it. Its alt
+  text is the site's name (`title` in `ddcore.json`), or else the Letter Head's.
+  A logo that is missing, too large or another kind of image is left out with a
+  warning in the log; the message still goes.
+- **The button stays readable.** Its text is white or dark, whichever contrasts
+  better with the accent, so a light brand colour cannot make it disappear.
+- **A heading colour must read on white**: saving one whose contrast is below
+  3:1 is a `ValidationError`.
+- **The footer is data, not markup.** It is escaped, keeps its line breaks, and
+  is not translated: one text for every reader.
+- **Per tenant.** Letter Head belongs to the tenant, so a tenant's own default
+  Letter Head brands its messages, and a tenant without one sends the core's
+  look rather than the platform's.
+
 ## Sending
 
 ```ts
@@ -191,8 +227,11 @@ see [authentication](auth.md) and `.env.example`:
   preventing accidental delivery to real recipients.
 - `method` hands the composed message to an app function named by
   `DDCORE_MAIL_METHOD` — an HTTP mail API, usually. It receives
-  `{ to, subject, text, html, attachments }`, with each attachment's bytes
-  base64-encoded, and is expected to throw if it could not send.
+  `{ to, subject, text, html, attachments, inline }`, with each file's bytes
+  base64-encoded, and is expected to throw if it could not send. `inline` holds
+  the branding's logo, `{ filename, contentType, contentId, content }`, which
+  `html` refers to as `cid:<contentId>`; hand it to the API as an inline
+  attachment with that content id. It is empty when there is no logo.
 
 `ddcore doctor` reports which transport is live.
 

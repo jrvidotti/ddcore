@@ -296,12 +296,16 @@ func (e *Engine) DeliverMail(c *Ctx, delivery, subject string, blocks []mail.Blo
 	if len(rows) == 0 {
 		return nil, cerr.NotFound("Email Delivery {0} does not exist", delivery)
 	}
-	text, html := mail.Render(blocks)
+	br := c.mailBranding()
+	text, html := mail.RenderBranded(blocks, br)
 	msg := mail.Message{
 		To:      splitRecipients(db.Str(rows[0]["to"])),
 		Subject: subject,
 		Text:    text,
 		HTML:    html,
+	}
+	if br.Logo != nil {
+		msg.Inline = []mail.Attachment{*br.Logo}
 	}
 	if msg.Attachments, err = e.readAttachments(c, rows[0]["attachments"]); err != nil {
 		e.recordMail(c, delivery, MailFailed, err.Error())
@@ -390,8 +394,15 @@ func methodPayload(m mail.Message) map[string]any {
 			"filename": a.Filename, "contentType": a.ContentType, "content": base64.StdEncoding.EncodeToString(a.Content),
 		})
 	}
+	inline := make([]map[string]any, 0, len(m.Inline))
+	for _, a := range m.Inline {
+		inline = append(inline, map[string]any{
+			"filename": a.Filename, "contentType": a.ContentType, "contentId": a.ContentID,
+			"content": base64.StdEncoding.EncodeToString(a.Content),
+		})
+	}
 	return map[string]any{
-		"to": m.To, "subject": m.Subject, "text": m.Text, "html": m.HTML, "attachments": atts,
+		"to": m.To, "subject": m.Subject, "text": m.Text, "html": m.HTML, "attachments": atts, "inline": inline,
 	}
 }
 

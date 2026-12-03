@@ -30,7 +30,11 @@ type Message struct {
 	Text        string
 	HTML        string
 	Attachments []Attachment
-	OriginalTo  []string
+	// Inline are the images the HTML part refers to by `cid:`: the branding's
+	// logo. They travel inside the HTML part's multipart/related rather than
+	// as attachments, so a client shows them in place and lists no file.
+	Inline     []Attachment
+	OriginalTo []string
 }
 
 // Attachment is a file already read into memory. The bytes are resolved from a
@@ -41,6 +45,9 @@ type Attachment struct {
 	Filename    string
 	ContentType string
 	Content     []byte
+	// ContentID names an inline part, without the angle brackets; the HTML
+	// part refers to it as `cid:<ContentID>`. Empty on an ordinary attachment.
+	ContentID string
 }
 
 // ErrUncertain marks the one outcome a sender cannot resolve: the connection
@@ -243,27 +250,60 @@ func readablePart(m Message) (contentType, body string, err error) {
 	if m.HTML == "" {
 		return `text/plain; charset="utf-8"`, dotStuff(m.Text), nil
 	}
+	htmlType, htmlBody, err := htmlPart(m)
+	if err != nil {
+		return "", "", err
+	}
 	boundary, err := randomBoundary()
 	if err != nil {
 		return "", "", err
 	}
 	var b strings.Builder
 	for _, part := range []struct{ typ, body string }{
-		{`text/plain; charset="utf-8"`, m.Text},
-		{`text/html; charset="utf-8"`, m.HTML},
+		{`text/plain; charset="utf-8"`, dotStuff(m.Text)},
+		{htmlType, htmlBody},
 	} {
 		b.WriteString("--" + boundary + "\r\n")
 		b.WriteString("Content-Type: " + part.typ + "\r\n\r\n")
-		b.WriteString(dotStuff(part.body))
+		b.WriteString(part.body)
 		b.WriteString("\r\n")
 	}
 	b.WriteString("--" + boundary + "--\r\n")
 	return `multipart/alternative; boundary="` + boundary + `"`, b.String(), nil
 }
 
-// attachmentPart encodes one file. base64 rather than any attempt at 8-bit: the
-// content is arbitrary bytes, and a relay that mangles them fails silently.
-func attachmentPart(a Attachment) string {
+// htmlPart is the HTML alternative: the markup alone, or, when it refers to
+// inline images, a multipart/related holding the markup and those images. The
+// images belong to the HTML part and not to the message, which is what keeps a
+// plain-text reader from being offered a logo as an attachment.
+func htmlPart(m Message) (contentType, body string, err error) {
+	if len(m.Inline) == 0 {
+		return `text/html; charset="utf-8"`, dotStuff(m.HTML), nil
+	}
+	boundary, err := randomBoundary()
+	if err != nil {
+		return "", "", err
+	}
+	var b strings.Builder
+	b.WriteString("--" + boundary + "\r\n")
+	b.WriteString("Content-Type: text/html; charset=\"utf-8\"\r\n\r\n")
+	b.WriteString(dotStuff(m.HTML))
+	b.WriteString("\r\n")
+	for _, a := range m.Inline {
+		b.WriteString("--" + boundary + "\r\n")
+		b.WriteString(filePart(a, "inline"))
+	}
+	b.WriteString("--" + boundary + "--\r\n")
+	return `multipart/related; type="text/html"; boundary="` + boundary + `"`, b.String(), nil
+}
+
+// attachmentPart encodes one attached file.
+func attachmentPart(a Attachment) string { return filePart(a, "attachment") }
+
+// filePart encodes one file, attached or inline. base64 rather than any attempt
+// at 8-bit: the content is arbitrary bytes, and a relay that mangles them fails
+// silently.
+func filePart(a Attachment, disposition string) string {
 	typ := a.ContentType
 	if typ == "" {
 		typ = "application/octet-stream"
@@ -272,7 +312,10 @@ func attachmentPart(a Attachment) string {
 	var b strings.Builder
 	b.WriteString("Content-Type: " + typ + "; name=\"" + name + "\"\r\n")
 	b.WriteString("Content-Transfer-Encoding: base64\r\n")
-	b.WriteString("Content-Disposition: attachment; filename=\"" + name + "\"\r\n\r\n")
+	if disposition == "inline" && a.ContentID != "" {
+		b.WriteString("Content-ID: <" + encodeHeader(a.ContentID) + ">\r\n")
+	}
+	b.WriteString("Content-Disposition: " + disposition + "; filename=\"" + name + "\"\r\n\r\n")
 
 	enc := base64.StdEncoding.EncodeToString(a.Content)
 	for len(enc) > 76 {

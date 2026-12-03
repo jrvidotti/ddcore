@@ -192,3 +192,52 @@ func TestSMTPSendsAttachments(t *testing.T) {
 		}
 	}
 }
+
+// An inline logo belongs to the HTML part: it sits in a multipart/related next
+// to the markup, named by the Content-ID the markup refers to, while an
+// attachment stays one level up in the multipart/mixed.
+func TestSMTPSendsInlineImagesInsideTheHTMLPart(t *testing.T) {
+	srv := startFakeSMTP(t, false)
+	err := senderFor(t, srv).Send(context.Background(), Message{
+		To: []string{"ana@x.com"}, Subject: "Hi", Text: "hi", HTML: `<img src="cid:logo-1@ddcore"><p>hi</p>`,
+		Inline:      []Attachment{{Filename: "logo.png", ContentType: "image/png", Content: []byte("png"), ContentID: "logo-1@ddcore"}},
+		Attachments: []Attachment{{Filename: "a.pdf", ContentType: "application/pdf", Content: []byte("pdf")}},
+	})
+	if err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	body := srv.body()
+	order := []string{
+		"multipart/mixed",
+		"multipart/alternative",
+		`Content-Type: text/plain; charset="utf-8"`,
+		`Content-Type: multipart/related; type="text/html"`,
+		`Content-Type: text/html; charset="utf-8"`,
+		`Content-Type: image/png; name="logo.png"`,
+		"Content-ID: <logo-1@ddcore>",
+		`Content-Disposition: inline; filename="logo.png"`,
+		`Content-Disposition: attachment; filename="a.pdf"`,
+	}
+	at := 0
+	for _, want := range order {
+		i := strings.Index(body[at:], want)
+		if i < 0 {
+			t.Fatalf("missing %q (in this order) in delivered message:\n%s", want, body)
+		}
+		at += i + len(want)
+	}
+}
+
+// Without inline images the HTML part is a bare text/html, as it always was.
+func TestSMTPWithoutInlineImagesHasNoRelatedPart(t *testing.T) {
+	srv := startFakeSMTP(t, false)
+	err := senderFor(t, srv).Send(context.Background(), Message{
+		To: []string{"ana@x.com"}, Subject: "Hi", Text: "hi", HTML: "<p>hi</p>",
+	})
+	if err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	if strings.Contains(srv.body(), "multipart/related") {
+		t.Errorf("an unbranded message grew a related part:\n%s", srv.body())
+	}
+}

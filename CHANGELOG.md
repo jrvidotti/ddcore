@@ -16,6 +16,15 @@ older series, and `whats_new` reads across every one of them.
 
 ### Added
 
+- **Mail branding from the default Letter Head (#178).** A new "Mail" section on Letter Head
+  dresses every message the site sends, the core's own recovery and invitation mail included:
+  `mail_logo` puts the Letter Head's image at the top, embedded in the message (PNG, JPEG or GIF,
+  at most 256 KiB); `mail_accent_color` colours the button, whose text turns white or dark to
+  stay readable; `mail_heading_color` colours headings and must read on white (3:1);
+  `mail_footer` adds escaped plain text under the body. Apps still write blocks, never HTML; the
+  plain-text part is unchanged, and with nothing set the HTML is exactly as before. Per tenant,
+  as Letter Head is. The `method` transport's message gains `inline`, the logo with its
+  `contentId`. Run `ddcore migrate` for the new columns. See `mail`, "Branding".
 - **A Mailpit in `docker-compose.yml` for seeing mail in development.** Opt-in with
   `docker compose --profile mail up -d`: it catches whatever `DDCORE_MAIL_TRANSPORT=smtp` sends
   to `localhost:1055` and shows it rendered at `http://localhost:8055`, attachments and headers

@@ -114,3 +114,94 @@ func TestRenderEmptyIsEmpty(t *testing.T) {
 		t.Errorf("nothing in, nothing out; got %q / %q", text, html)
 	}
 }
+
+// An unbranded site sends exactly what it always has: these are the styles the
+// renderer used before branding existed, written out rather than derived.
+func TestRenderUnbrandedIsTheCoreLook(t *testing.T) {
+	blocks := []Block{
+		{Type: "h", Text: "Title"},
+		{Type: "button", Text: "Go", URL: "https://x.com"},
+		{Type: "table", Head: []string{"A"}, Rows: [][]string{{"1"}}},
+	}
+	text, html := Render(blocks)
+	bText, bHTML := RenderBranded(blocks, Branding{})
+	if text != bText || html != bHTML {
+		t.Fatalf("an empty Branding changed the output:\n%s\n---\n%s", html, bHTML)
+	}
+	for _, want := range []string{
+		`<h2 style="margin:0 0 12px;font:600 18px/1.3 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">Title</h2>`,
+		`style="display:inline-block;padding:10px 18px;border-radius:6px;background:#1a1a1a;color:#ffffff;text-decoration:none;font:600 14px/1 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"`,
+		`<th style="padding:6px 10px;border-bottom:2px solid #1a1a1a;text-align:left">A</th>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %q in:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "<img") || strings.Contains(html, "#6b6b6b") {
+		t.Errorf("an unbranded message grew a logo or a footer:\n%s", html)
+	}
+}
+
+// The renderer picks the button's text colour, so a light brand colour cannot
+// leave white text on a pale button.
+func TestRenderBrandedButtonKeepsItsLabelReadable(t *testing.T) {
+	button := []Block{{Type: "button", Text: "Go", URL: "https://x.com"}}
+	for _, c := range []struct{ accent, label string }{
+		{"#0b2a4a", "#ffffff"}, // navy
+		{"#f5c542", "#1a1a1a"}, // gold
+		{"#FFFFFF", "#1a1a1a"}, // upper case is still a colour
+	} {
+		_, html := RenderBranded(button, Branding{Accent: c.accent})
+		want := "background:" + strings.ToLower(c.accent) + ";color:" + c.label + ";"
+		if !strings.Contains(html, want) {
+			t.Errorf("accent %s: missing %q in:\n%s", c.accent, want, html)
+		}
+	}
+}
+
+func TestRenderBrandedHeadingColour(t *testing.T) {
+	_, html := RenderBranded([]Block{
+		{Type: "h", Text: "Title"},
+		{Type: "table", Head: []string{"A"}, Rows: [][]string{{"1"}}},
+	}, Branding{Heading: "#0b2a4a"})
+	if !strings.Contains(html, "18px/1.3 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0b2a4a\">Title") {
+		t.Errorf("heading colour missing on the h2:\n%s", html)
+	}
+	if !strings.Contains(html, "border-bottom:2px solid #0b2a4a") {
+		t.Errorf("heading colour missing on the table header:\n%s", html)
+	}
+}
+
+// A colour reaches a style attribute only in the shape the Color field stores;
+// anything else falls back to the core's own.
+func TestRenderBrandedRefusesAColourThatIsNotOne(t *testing.T) {
+	_, html := RenderBranded([]Block{{Type: "button", Text: "Go", URL: "https://x.com"}},
+		Branding{Accent: `red;background:url(https://evil)"`, Heading: "#abc"})
+	if strings.Contains(html, "evil") {
+		t.Fatalf("a crafted colour reached the markup:\n%s", html)
+	}
+	if !strings.Contains(html, "background:#1a1a1a;color:#ffffff;") {
+		t.Errorf("expected the default accent:\n%s", html)
+	}
+}
+
+func TestRenderBrandedLogoAndFooter(t *testing.T) {
+	blocks := []Block{{Type: "p", Text: "Hi"}}
+	text, html := RenderBranded(blocks, Branding{
+		Logo:    &Attachment{Filename: "logo.png", ContentType: "image/png", Content: []byte("x"), ContentID: "logo-1@ddcore"},
+		LogoAlt: `Tom & "Jerry"`,
+		Align:   "Center",
+		Footer:  "Acme <Ltd>\nYou are a member.",
+	})
+	logo := `<p style="margin:0 0 24px;text-align:center"><img src="cid:logo-1@ddcore" alt="Tom &amp; &quot;Jerry&quot;" height="60" style="max-height:60px;border:0"></p>`
+	if !strings.HasPrefix(html, logo+"\n") {
+		t.Errorf("expected the logo first:\n%s", html)
+	}
+	if !strings.HasSuffix(html, ";color:#6b6b6b\">Acme &lt;Ltd&gt;<br>You are a member.</p>") {
+		t.Errorf("expected an escaped footer last, lines kept:\n%s", html)
+	}
+	// Branding is the HTML part's business: the text part is unchanged.
+	if plain, _ := Render(blocks); text != plain {
+		t.Errorf("branding changed the text part: %q, want %q", text, plain)
+	}
+}
