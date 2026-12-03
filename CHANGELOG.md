@@ -14,6 +14,16 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **A File row can no longer name another tenant's file.** Storage keys carry no tenant, and a
+  File row is what authorizes its bytes: a user of one tenant could insert a File whose `file_url`
+  was another tenant's private file and then read it through `/private/files` as its owner, or
+  delete its bytes by deleting the row. Inserting a File whose url another space already holds is
+  now refused (403), and `file_url` is `setOnlyOnce`, so a row cannot be re-pointed afterwards by
+  any write path, `ddcore.db.setValue` included. The same rule closes the forged-row route to the
+  mail logo of 0.33.6.
+
 ## 0.33.6 — 2026-12-03
 
 ### Added

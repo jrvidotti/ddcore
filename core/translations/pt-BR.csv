@@ -118,7 +118,7 @@ Cancel {0} {1} before deleting,Cancele {0} {1} antes de apagar,# internal/engine
 Cancel {0} {1} before merging it,Cancele {0} {1} antes de mesclá-lo,# internal/engine/merge.go:401
 Cancel {0}?,Cancelar {0}?,# desk/src/lib/components/FormView.svelte:571
 Cancelled,Cancelado,# desk/src/lib/components/ListView.svelte:593
-Cannot delete,Não é possível apagar,# internal/engine/doc.go:2429
+Cannot delete,Não é possível apagar,# internal/engine/doc.go:2441
 Cannot manually modify workflow state field '{0}'. Use workflow actions to transition.,Não é permitido alterar manualmente o campo de estado de workflow '{0}'. Use ações de workflow para a transição.,# internal/engine/doc.go:867
 Cannot sort by {0},Não é possível ordenar por {0},# internal/api/portal.go:311
 Card {0} does not exist,Card {0} não existe,# internal/api/api.go:1650
@@ -247,7 +247,7 @@ Due Date,Data de Vencimento,# desk/src/lib/components/AssignModal.svelte:77
 Duplicate,Duplicar,# desk/src/lib/components/FormView.svelte:516
 Duplicate ID,ID duplicado,# internal/engine/bulk.go:379
 Duplicate value,Valor duplicado,# internal/engine/bulk.go:389
-Duplicate value in {0},Valor duplicado em {0},# internal/engine/doc.go:2243
+Duplicate value in {0},Valor duplicado em {0},# internal/engine/doc.go:2255
 E-mail,E-mail,# desk/src/routes/login/+page.svelte:24
 Edit,Editar,# desk/src/lib/components/DocSidebar.svelte:337
 Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:172
@@ -642,7 +642,7 @@ Rating,Avaliação,# desk/src/lib/controls/RatingControl.svelte:29
 Reach the user even when the document is outside their User Permission scope.,Alcança o usuário mesmo quando o documento está fora do escopo de User Permission dele.,# desk/src/lib/components/ShareModal.svelte:59
 Read,Lida,# desk/src/routes/app/notifications/+page.svelte:40
 Read notifications,Lidas,# desk/src/routes/app/notifications/+page.svelte:24
-Read-only field,Campo somente leitura,# internal/engine/doc.go:2055
+Read-only field,Campo somente leitura,# internal/engine/doc.go:2067
 Record audio,Gravar áudio,# desk/src/lib/controls/AudioRecorder.svelte:105
 Reference,Referência,# desk/src/routes/app/todo/+page.svelte:341
 Reference DocType,DocType de Referência,# core.doctypes.email_delivery.email_delivery.doctype
@@ -797,7 +797,7 @@ Subject,Assunto,# core.doctypes.email_delivery.email_delivery.doctype
 Submit,Enviar,# desk/src/lib/components/FormView.svelte:563
 Submit {0} permanently?,Enviar permanentemente {0}?,# desk/src/lib/components/FormView.svelte:563
 Submitted,Enviado,# desk/src/lib/components/ListView.svelte:593
-Submitted document,Documento enviado,# internal/engine/doc.go:2312
+Submitted document,Documento enviado,# internal/engine/doc.go:2324
 Suggested improvement,Melhoria sugerida,# core/mail/feedback.mail.ts:47
 System,Sistema,# desk/src/lib/components/Sidebar.svelte:144
 System Manager,Administrador do Sistema,# core role
@@ -1137,20 +1137,21 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 "what you do is recorded as them, tagged with your name.","o que você faz é registrado em nome dessa pessoa, marcado com o seu nome.",# desk/src/lib/components/ImpersonationBanner.svelte:27
 "{0} ""{1}""","{0} ""{1}""",# desk/src/lib/components/FormView.svelte:433
 "{0} ""{1}"" already exists","{0} ""{1}"" já existe",# internal/engine/bulk.go:389
-"{0} ""{1}"" already exists on {2} {3}","{0} ""{1}"" já existe em {2} {3}",# internal/engine/doc.go:2141
+"{0} ""{1}"" already exists on {2} {3}","{0} ""{1}"" já existe em {2} {3}",# internal/engine/doc.go:2153
 "{0} ""{1}""?","{0} ""{1}""?",# desk/src/lib/components/FormView.svelte:445
-"{0} already belongs to a file of another tenant: storage keys are site-wide, so loading it here would overwrite that file","{0} já pertence a um arquivo de outra conta: as chaves de armazenamento valem para o site todo, então carregá-lo aqui sobrescreveria esse arquivo",# internal/engine/import_files.go:141
+"{0} already belongs to a file of another tenant: storage keys are site-wide, so loading it here would overwrite that file","{0} já pertence a um arquivo de outra conta: as chaves de armazenamento valem para o site todo, então carregá-lo aqui sobrescreveria esse arquivo",# internal/engine/import_files.go:134
 {0} already exists,{0} já existe,# internal/engine/bulk.go:404
-{0} already exists on {1} {2},{0} já existe em {1} {2},# internal/engine/doc.go:2178
+{0} already exists on {1} {2},{0} já existe em {1} {2},# internal/engine/doc.go:2190
 {0} applied action '{1}' ({2} → {3}),{0} aplicou a ação '{1}' ({2} → {3}),# internal/engine/workflow.go:238
 {0} applied action '{1}' ({2} → {3}): {4},{0} aplicou a ação '{1}' ({2} → {3}): {4},# internal/engine/workflow.go:247
 {0} assigned this document to {1},{0} atribuiu este documento a {1},# internal/api/assignments.go:69
 {0} assigned this document to {1}: {2},{0} atribuiu este documento a {1}: {2},# internal/api/assignments.go:71
 {0} assigned {1} {2} to you,{0} atribuiu {1} {2} a você,# internal/api/assignments.go:86
+{0} belongs to another tenant,{0} pertence a outra conta,# internal/engine/doc.go:1842
 {0} can only be set once: write it with insert or save,{0} só pode ser definido uma vez: grave-o com insert ou save,# internal/engine/bulk.go:221
-{0} cannot be changed after submission,Não é permitido alterar {0} depois do envio,# internal/engine/doc.go:2312
+{0} cannot be changed after submission,Não é permitido alterar {0} depois do envio,# internal/engine/doc.go:2324
 {0} cannot be changed here,{0} não pode ser alterado aqui,# internal/api/portal.go:415
-{0} cannot be changed once set,Não é permitido alterar {0} depois de definido,# internal/engine/doc.go:2368
+{0} cannot be changed once set,Não é permitido alterar {0} depois de definido,# internal/engine/doc.go:2380
 {0} cannot be impersonated,{0} não pode ser impersonado,# internal/engine/impersonate.go:130
 {0} cannot be imported from a spreadsheet,{0} não pode ser importado de uma planilha,# internal/engine/data_import.go:261
 {0} cannot be renamed,{0} não permite renomear,# internal/engine/doc.go:1628
@@ -1160,7 +1161,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 "{0} created, {1} updated, {2} with errors.","{0} criados, {1} atualizados, {2} com erro.",# desk/src/lib/components/DataImportModal.svelte:205
 {0} deleted,{0} apagado(s),# desk/src/lib/components/ListView.svelte:441
 {0} documents cannot be shared,Documentos de {0} não podem ser compartilhados,# internal/engine/share.go:247
-"{0} does not match its checksum: the export recorded {1}, the file on disk is {2}","{0} não confere com seu checksum: a exportação registrou {1}, o arquivo em disco é {2}",# internal/engine/import_files.go:161
+"{0} does not match its checksum: the export recorded {1}, the file on disk is {2}","{0} não confere com seu checksum: a exportação registrou {1}, o arquivo em disco é {2}",# internal/engine/import_files.go:168
 {0} from,{0} (de),# desk/src/lib/components/ListView.svelte:611
 {0} has a line with fewer than 2 points or an area with fewer than 3,{0} tem uma linha com menos de 2 pontos ou uma área com menos de 3,# internal/geo/geo.go:400
 "{0} has a position out of range (latitude from -90 to 90, longitude from -180 to 180)","{0} tem uma posição fora do intervalo (latitude de -90 a 90, longitude de -180 a 180)",# internal/geo/geo.go:398
@@ -1179,7 +1180,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} is a tool: nothing is saved,{0} é uma ferramenta: nada é salvo,# internal/engine/doc.go:621
 {0} is a virtual DocType and cannot be written,{0} é um DocType virtual e não pode ser gravado,# internal/api/api.go:1164
 {0} is a virtual DocType and has no child tables,{0} é um DocType virtual e não tem tabelas filhas,# internal/engine/query.go:679
-{0} is a virtual DocType: restrict its sources instead,{0} é um DocType virtual: restrinja as origens dele,# internal/engine/doc.go:1837
+{0} is a virtual DocType: restrict its sources instead,{0} é um DocType virtual: restrinja as origens dele,# internal/engine/doc.go:1849
 {0} is already used by another account,{0} já é usado por outra conta,# internal/engine/import.go:144
 {0} is created by the application and cannot be imported from a spreadsheet,{0} é criado pela aplicação e não pode ser importado de uma planilha,# internal/engine/data_import.go:267
 "{0} is created by the application, not directly","{0} é criado pela aplicação, não diretamente",# internal/api/api.go:1180
@@ -1198,11 +1199,11 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} is not an export directory: manifest.json is missing,{0} não é um diretório de exportação: falta o manifest.json,# internal/engine/import_source.go:58
 {0} is not an http or https address,{0} não é um endereço http ou https,# internal/engine/webhooks.go:598
 {0} is not created here,{0} não é criado aqui,# desk/src/lib/components/NotCreatable.svelte:13
-{0} is not in the export: {1} is missing,{0} não está na exportação: falta {1},# internal/engine/import_files.go:154
+{0} is not in the export: {1} is missing,{0} não está na exportação: falta {1},# internal/engine/import_files.go:161
 {0} is not migrated: a {1} field never leaves its site,{0} não é migrado: um campo {1} nunca sai do seu site,# internal/engine/import.go:216
 {0} is not submittable,{0} não é submetível,# internal/engine/doc.go:863
 {0} is public and {1} would be served as active content from this site,{0} é público e {1} seria servido como conteúdo ativo a partir deste site,# internal/engine/import_files.go:89
-{0} is read-only on this document,{0} é somente leitura neste documento,# internal/engine/doc.go:2055
+{0} is read-only on this document,{0} é somente leitura neste documento,# internal/engine/doc.go:2067
 {0} is required to identify the document,{0} é obrigatório para identificar o documento,# internal/engine/bulk.go:752
 {0} is set by the framework,{0} é definido pelo framework,# internal/engine/bulk.go:205
 {0} is shared by every tenant and can only be changed from the platform space,{0} é compartilhado por todas as contas e só pode ser alterado a partir do espaço da plataforma,# internal/engine/tenancy.go:536
@@ -1264,21 +1265,21 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} {1} is already on this site,{0} {1} já existe neste site,# internal/engine/import_batch.go:325
 {0} {1} is already on this site and differs from the export,{0} {1} já existe neste site e difere da exportação,# internal/engine/import_batch.go:332
 {0} {1} is cancelled and cannot be changed,{0} {1} está cancelado e não pode ser alterado,# internal/engine/doc.go:857
-{0} {1} is linked from {2} {3},{0} {1} está vinculado a {2} {3},# internal/engine/doc.go:2429
+{0} {1} is linked from {2} {3},{0} {1} está vinculado a {2} {3},# internal/engine/doc.go:2441
 {0} {1} is not a group and cannot have children,{0} {1} não é um grupo e não pode ter filhos,# internal/engine/tree.go:118
 {0} {1} is not shared with {2},{0} {1} não está compartilhado com {2},# internal/engine/share.go:386
 {0} {1} not found,{0} {1} não encontrado,# internal/engine/bulk.go:909
-{0} {1} was changed by someone else. Reload and try again.,O documento {0} {1} foi alterado por outro usuário. Recarregue e tente de novo.,# internal/engine/doc.go:2516
+{0} {1} was changed by someone else. Reload and try again.,O documento {0} {1} foi alterado por outro usuário. Recarregue e tente de novo.,# internal/engine/doc.go:2528
 {0} {1}: docstatus {2} on a DocType that is not submittable,{0} {1}: docstatus {2} em um DocType que não é submetível,# internal/engine/import.go:78
 {0} {1}: invalid docstatus {2},{0} {1}: docstatus {2} inválido,# internal/engine/import.go:80
-"{0}, row {1}: {2}","{0}, linha {1}: {2}",# internal/engine/doc.go:2272
+"{0}, row {1}: {2}","{0}, linha {1}: {2}",# internal/engine/doc.go:2284
 "{0}, row {1}: {2} is required","{0}, linha {1}: {2} é obrigatório",# internal/engine/multiselect.go:75
 "{0}: ""{1}"" is chosen more than once","{0}: ""{1}"" foi escolhido mais de uma vez",# internal/engine/multiselect.go:78
 "{0}: ""{1}"" is not a date","{0}: ""{1}"" não é uma data",# internal/engine/data_import.go:654
 "{0}: ""{1}"" is not a date and time","{0}: ""{1}"" não é uma data e hora",# internal/engine/data_import.go:670
 "{0}: ""{1}"" is not a location (latitude; longitude, or GeoJSON)","{0}: ""{1}"" não é uma localização (latitude; longitude, ou GeoJSON)",# internal/engine/data_import.go:689
 "{0}: ""{1}"" is not a number","{0}: ""{1}"" não é um número",# internal/engine/data_import.go:622
-"{0}: ""{1}"" is not a valid email address","{0}: ""{1}"" não é um endereço de e-mail válido",# internal/engine/doc.go:1899
+"{0}: ""{1}"" is not a valid email address","{0}: ""{1}"" não é um endereço de e-mail válido",# internal/engine/doc.go:1911
 "{0}: ""{1}"" is not a whole number","{0}: ""{1}"" não é um número inteiro",# internal/engine/data_import.go:626
 "{0}: ""{1}"" is not yes or no","{0}: ""{1}"" não é sim ou não",# internal/engine/data_import.go:646
 "{0}: DocType ""{1}"" does not exist","{0}: DocType ""{1}"" não existe",# internal/engine/bulk.go:440
@@ -1288,5 +1289,5 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 "{0}: more than one {1} is called ""{2}""; use its ID","{0}: mais de um {1} se chama ""{2}""; use o ID",# internal/engine/data_import.go:590
 "{0}: onExisting is {1}; it is one of identical, skip or error","{0}: onExisting é {1}; deve ser identical, skip ou error",# internal/engine/import_map.go:97
 {0}: the record has no id; an import keeps the identity it is given,{0}: o registro não tem id; uma importação preserva a identidade que recebe,# internal/engine/import.go:75
-"{0}: value ""{1}"" is not one of the options","{0}: valor ""{1}"" não está entre as opções",# internal/engine/doc.go:2082
+"{0}: value ""{1}"" is not one of the options","{0}: valor ""{1}"" não está entre as opções",# internal/engine/doc.go:2094
 "{0}: {1} ""{2}"" does not exist","{0}: {1} ""{2}"" não existe",# internal/engine/bulk.go:488

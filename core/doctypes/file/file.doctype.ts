@@ -8,7 +8,9 @@ export default defineDoctype({
   icon: "paperclip",
   fields: [
     { fieldname: "file_name", fieldtype: "Data", label: "Name", reqd: true, inListView: true },
-    { fieldname: "file_url", fieldtype: "Data", label: "URL", reqd: true, unique: true, inListView: true },
+    // A File row is what authorizes its bytes (/private/files, mail): its URL
+    // is the one the upload stored, and never changes after.
+    { fieldname: "file_url", fieldtype: "Data", label: "URL", reqd: true, unique: true, inListView: true, setOnlyOnce: true },
     { fieldname: "file_size", fieldtype: "Int", label: "Size" },
     { fieldname: "content_type", fieldtype: "Data", label: "Type" },
     { fieldname: "is_private", fieldtype: "Check", label: "Private", default: true },

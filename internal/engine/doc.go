@@ -1830,6 +1830,18 @@ func (c *Ctx) validate(d *meta.DocType, doc Doc, before Doc, opts SaveOpts) erro
 	if err := c.runHook(d, "validate", doc, before, opts.Flags); err != nil {
 		return err
 	}
+	if d.Name == "File" && before == nil {
+		// Storage keys carry no tenant, and a File row is what authorizes its
+		// bytes: a row naming another space's url would read that space's file
+		// through /private/files, and delete it with the row.
+		other, err := c.otherSpaceHoldsFile(doc.Str("file_url"))
+		if err != nil {
+			return err
+		}
+		if other {
+			return cerr.Permission("{0} belongs to another tenant", doc.Str("file_url"))
+		}
+	}
 	if d.Name == "User Permission" {
 		// a virtual DocType's rows are its sources' documents, and the
 		// sources' own rules are what scope them

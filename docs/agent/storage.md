@@ -218,14 +218,19 @@ An upload whose `File` row cannot be inserted removes the bytes it just wrote.
 Deleting the row is the only thing that removes bytes. These do not:
 
 - replacing or clearing an `Attach` value — the old `File` row and its bytes stay;
-- editing a `File`'s `file_url` or `is_private` — nothing moves in the store, so
-  the row ends up naming bytes that are not there and the old bytes no row;
+- editing a `File`'s `is_private` — nothing moves in the store. Its `file_url`
+  cannot be edited at all: it is `setOnlyOnce`, on every write path, because a
+  re-pointed row would hand its owner somebody else's file;
 - deleting a document an attachment reaches only through an `Attach` value: an
   upload that carried no `doctype`/`doc_id` has no `attached_to_*` to cascade from.
 
 Role `All` holds `create` and `delete` on `File` with `ifOwner`, so any user can
 remove orphaned bytes by inserting a row with that `file_url` and deleting it
 again — never bytes a `File` row still names, because `file_url` is `unique`.
+Storage keys carry no tenant, so on a site with tenancy that holds across spaces
+too: inserting a `File` whose `file_url` another tenant's (or the platform's)
+`File` already names is refused, which keeps one tenant from reading another's
+private file through `/private/files`, or deleting it.
 
 Not covered: bytes already orphaned, with no row left to delete — including files
 orphaned by direct SQL on `tab_file` — quotas, and retention windows (PRD-05,

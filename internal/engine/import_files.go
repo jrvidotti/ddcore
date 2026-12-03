@@ -126,14 +126,7 @@ func (c *Ctx) importAttachments(a ImportArgs, src *ImportSource, stage importSta
 // space's file, and deleting this one later would delete them. The same
 // export loaded into two tenants meets this on its first attachment.
 func (c *Ctx) refuseOtherSpaceFile(url string) error {
-	if !c.Tenancy() {
-		return nil
-	}
-	var other bool
-	err := c.elevated(func() error {
-		return c.Q().QueryRow(c.Ctx, `SELECT EXISTS (SELECT 1 FROM tab_file WHERE file_url = $1 AND tenant <> $2)`,
-			url, c.Tenant).Scan(&other)
-	})
+	other, err := c.otherSpaceHoldsFile(url)
 	if err != nil {
 		return err
 	}
@@ -141,6 +134,20 @@ func (c *Ctx) refuseOtherSpaceFile(url string) error {
 		return cerr.Validation("{0} already belongs to a file of another tenant: storage keys are site-wide, so loading it here would overwrite that file", url)
 	}
 	return nil
+}
+
+// otherSpaceHoldsFile reports whether a File of another space already names
+// url. Storage keys carry no tenant, so such a row is the owner of those bytes.
+func (c *Ctx) otherSpaceHoldsFile(url string) (bool, error) {
+	if !c.Tenancy() || url == "" {
+		return false, nil
+	}
+	var other bool
+	err := c.elevated(func() error {
+		return c.Q().QueryRow(c.Ctx, `SELECT EXISTS (SELECT 1 FROM tab_file WHERE file_url = $1 AND tenant <> $2)`,
+			url, c.Tenant).Scan(&other)
+	})
+	return other, err
 }
 
 // putAttachmentBytes verifies the bytes against the manifest before they are

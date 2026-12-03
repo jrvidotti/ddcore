@@ -258,6 +258,13 @@ func TestMailBranding_LogoDoesNotCrossTenants(t *testing.T) {
 	if html, _ := msg["html"].(string); strings.Contains(html, "<img") {
 		t.Errorf("another tenant's file was referenced:\n%s", html)
 	}
+
+	// Nor can tenant B forge the File row that would vouch for it.
+	err := e.Run(inB, "Admin", func(c *Ctx) error {
+		return insertDoc(c, "File", Doc{"file_name": "crest.png", "file_url": "/private/files/alfa-crest.png",
+			"attached_to_doctype": "Letter Head", "attached_to_id": "Brand", "attached_to_field": "image"})
+	})
+	wantStatus(t, err, 403)
 }
 
 // A heading colour too light to read on white is refused when it is saved.
