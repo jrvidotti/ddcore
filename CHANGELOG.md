@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.7 — 2026-12-03
+
 ### Fixed
 
 - **A File row can no longer name another tenant's file.** Storage keys carry no tenant, and a
