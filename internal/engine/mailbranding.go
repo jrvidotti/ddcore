@@ -36,7 +36,7 @@ func (c *Ctx) mailBranding() mail.Branding {
 	// Read in this space but outside the job's transaction: should the query
 	// fail (a site upgraded without `ddcore migrate`, say), the transaction that
 	// records the delivery must not be left aborted along with it.
-	rows, err := db.Select(c.Ctx, c.space(), `SELECT letter_head_name, image, align, mail_logo, mail_accent_color,
+	rows, err := db.Select(c.Ctx, c.space(), `SELECT id, letter_head_name, image, align, mail_logo, mail_accent_color,
 		mail_heading_color, mail_footer FROM tab_letter_head `+defaultLetterHead)
 	if err != nil {
 		c.E.Log.Warn("mail: could not read the default Letter Head; sending without branding", "err", err)
@@ -54,7 +54,7 @@ func (c *Ctx) mailBranding() mail.Branding {
 		Footer:  db.Str(r["mail_footer"]),
 	}
 	if image := db.Str(r["image"]); db.Str(r["mail_logo"]) == "1" && image != "" {
-		logo, err := c.mailLogo(image)
+		logo, err := c.mailLogo(db.Str(r["id"]), image)
 		if err != nil {
 			c.E.Log.Warn("mail: leaving the logo out", "letter_head", name, "image", image, "err", err)
 		} else {
@@ -70,7 +70,23 @@ func (c *Ctx) mailBranding() mail.Branding {
 // mailLogo reads the Letter Head's image as an inline part. Its Content-ID is
 // derived from the bytes, so a client that caches inline images by id never
 // shows last year's logo.
-func (c *Ctx) mailLogo(fileURL string) (*mail.Attachment, error) {
+//
+// The bytes are mailed to whoever the message goes to, and storage keys carry
+// no tenant, so a URL alone vouches for nothing: one tenant's System Manager
+// could type another tenant's private file into `image` and mail it to
+// themselves. The image is read only when this space holds a File with that
+// URL attached to this very Letter Head through `image` — which is what saving
+// the Letter Head records for a file its author uploaded there.
+func (c *Ctx) mailLogo(letterHead, fileURL string) (*mail.Attachment, error) {
+	own, err := db.Select(c.Ctx, c.space(), `SELECT 1 FROM tab_file
+		WHERE file_url = $1 AND attached_to_doctype = 'Letter Head' AND attached_to_id = $2 AND attached_to_field = 'image'
+		LIMIT 1`, fileURL, letterHead)
+	if err != nil {
+		return nil, err
+	}
+	if len(own) == 0 {
+		return nil, fmt.Errorf("the image is not a file uploaded to this Letter Head")
+	}
 	rc, err := c.OpenAttachment(fileURL)
 	if err != nil {
 		return nil, err

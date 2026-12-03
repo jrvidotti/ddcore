@@ -79,10 +79,14 @@ way.
 - **The logo travels inside the message**, as an inline part of the HTML
   (`multipart/related`, referenced by `cid:`), so it shows where a client blocks
   remote images and a private File works as well as a public one. It must be a
-  PNG, JPEG or GIF of at most 256 KiB, because every message carries it. Its alt
+  PNG, JPEG or GIF of at most 256 KiB, because every message carries it, and it
+  must be **uploaded through that Letter Head's `image` field**: the bytes are
+  read only for a `File` of the same tenant attached to that Letter Head, never
+  for a URL typed in, which could otherwise name another tenant's private file. Its alt
   text is the site's name (`title` in `ddcore.json`), or else the Letter Head's.
-  A logo that is missing, too large or another kind of image is left out with a
-  warning in the log; the message still goes.
+  A logo that is missing, too large, another kind of image or not that Letter
+  Head's own upload is left out with a warning in the log; the message still
+  goes.
 - **The button stays readable.** Its text is white or dark, whichever contrasts
   better with the accent, so a light brand colour cannot make it disappear.
 - **A heading colour must read on white**: saving one whose contrast is below

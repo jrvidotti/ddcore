@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/png"
 	"maps"
+	"path"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/jrvidotti/ddcore/internal/db"
 	"github.com/jrvidotti/ddcore/internal/js"
 	"github.com/jrvidotti/ddcore/internal/mail"
+	"github.com/jrvidotti/ddcore/internal/storage"
 )
 
 var brandingBlocks = []mail.Block{
@@ -25,9 +27,13 @@ var brandingBlocks = []mail.Block{
 // one place the HTML and its inline parts can be read whole.
 func deliverByMethod(t *testing.T, e *Engine) map[string]any {
 	t.Helper()
+	return deliverByMethodIn(t, e, context.Background())
+}
+
+func deliverByMethodIn(t *testing.T, e *Engine, ctx context.Context) map[string]any {
+	t.Helper()
 	e.Cfg.Mail.Transport = config.MailMethod
 	e.Cfg.Mail.Method = "demo.send"
-	ctx := context.Background()
 	var id string
 	err := e.Run(ctx, "Admin", func(c *Ctx) error {
 		out, err := c.QueueMail(MailRequest{Template: "demo.aviso", To: []string{"ana@x.com"}, Subject: "S", Lang: "en"})
@@ -60,7 +66,12 @@ func deliverByMethod(t *testing.T, e *Engine) map[string]any {
 
 func letterHead(t *testing.T, e *Engine, values Doc) {
 	t.Helper()
-	err := e.Run(context.Background(), "Admin", func(c *Ctx) error {
+	letterHeadIn(t, e, context.Background(), values)
+}
+
+func letterHeadIn(t *testing.T, e *Engine, ctx context.Context, values Doc) {
+	t.Helper()
+	err := e.Run(ctx, "Admin", func(c *Ctx) error {
 		d := Doc{"doctype": "Letter Head", "letter_head_name": "Brand", "is_default": true}
 		maps.Copy(d, values)
 		_, err := c.Insert(d, SaveOpts{})
@@ -87,9 +98,28 @@ func pngBytes(t *testing.T) []byte {
 	return b.Bytes()
 }
 
-func storeFile(t *testing.T, e *Engine, key string, content []byte) {
+// upload stores a file's bytes and its File row, unattached and owned by
+// Admin, the way an upload through a form leaves it: saving the Letter Head
+// that names it then claims it.
+func upload(t *testing.T, e *Engine, ctx context.Context, fileURL string, content []byte) {
 	t.Helper()
-	if err := e.Storage().Put(context.Background(), key, bytes.NewReader(content), int64(len(content)), ""); err != nil {
+	key, ok := storage.KeyFromURL(fileURL)
+	if !ok {
+		t.Fatalf("not a file URL: %s", fileURL)
+	}
+	if err := e.Storage().Put(ctx, key, bytes.NewReader(content), int64(len(content)), ""); err != nil {
+		t.Fatal(err)
+	}
+	err := e.Run(ctx, "Admin", func(c *Ctx) error {
+		d, err := c.NewDoc("File", Doc{"file_name": path.Base(fileURL), "file_url": fileURL,
+			"file_size": len(content), "is_private": strings.HasPrefix(fileURL, "/private/")})
+		if err != nil {
+			return err
+		}
+		_, err = c.Insert(d, SaveOpts{IgnorePermissions: true})
+		return err
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 }
@@ -112,7 +142,7 @@ func TestMailBranding_NoneIsTheCoreLook(t *testing.T) {
 func TestMailBranding_DefaultLetterHeadDressesTheMessage(t *testing.T) {
 	e := setupMailFiles(t)
 	logo := pngBytes(t)
-	storeFile(t, e, "private/crest.png", logo)
+	upload(t, e, context.Background(), "/private/files/crest.png", logo)
 	letterHead(t, e, Doc{
 		"image": "/private/files/crest.png", "align": "Center", "mail_logo": true,
 		"mail_accent_color": "#0b2a4a", "mail_heading_color": "#0b2a4a", "mail_footer": "Acme Club",
@@ -161,17 +191,72 @@ func TestMailBranding_MissingLogoStillDelivers(t *testing.T) {
 // image mail clients do not draw is left out.
 func TestMailBranding_LogoNeedsOptInAndAMailImage(t *testing.T) {
 	e := setupMailFiles(t)
-	storeFile(t, e, "public/crest.png", pngBytes(t))
+	upload(t, e, context.Background(), "/files/crest.png", pngBytes(t))
 	letterHead(t, e, Doc{"image": "/files/crest.png"})
 	if html, _ := deliverByMethod(t, e)["html"].(string); strings.Contains(html, "<img") {
 		t.Errorf("logo shown without mail_logo:\n%s", html)
 	}
 
 	e = setupMailFiles(t)
-	storeFile(t, e, "public/crest.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`))
+	upload(t, e, context.Background(), "/files/crest.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`))
 	letterHead(t, e, Doc{"image": "/files/crest.svg", "mail_logo": true})
 	if html, _ := deliverByMethod(t, e)["html"].(string); strings.Contains(html, "<img") {
 		t.Errorf("an SVG logo was inlined:\n%s", html)
+	}
+}
+
+// A URL is not a logo: the bytes go out only for a File that this space holds
+// and that was uploaded to this Letter Head. A file sitting in storage that the
+// Letter Head merely names — another Letter Head's, or nobody's — stays put.
+func TestMailBranding_LogoMustBeThisLetterHeadsFile(t *testing.T) {
+	e := setupMailFiles(t)
+	ctx := context.Background()
+	upload(t, e, ctx, "/private/files/other.png", pngBytes(t))
+	letterHeadIn(t, e, ctx, Doc{"letter_head_name": "Other", "is_default": false, "image": "/private/files/other.png"})
+	if err := e.Storage().Put(ctx, "private/loose.png", bytes.NewReader(pngBytes(t)), 0, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, url := range []string{"/private/files/other.png", "/private/files/loose.png"} {
+		runAs(t, e, "Admin", func(c *Ctx) error {
+			_, err := c.Q().Exec(c.Ctx, `DELETE FROM tab_letter_head WHERE id = 'Brand'`)
+			return err
+		})
+		letterHead(t, e, Doc{"image": url, "mail_logo": true})
+		msg := deliverByMethod(t, e)
+		if html, _ := msg["html"].(string); strings.Contains(html, "<img") {
+			t.Errorf("%s was mailed as the logo:\n%s", url, html)
+		}
+		if inline, _ := msg["inline"].([]map[string]any); len(inline) != 0 {
+			t.Errorf("%s: want no inline part, got %d", url, len(inline))
+		}
+	}
+}
+
+// Storage keys carry no tenant, so one tenant naming another's private file
+// must not get its bytes mailed back: the File row that vouches for a logo is
+// looked up in the delivering tenant's own space.
+func TestMailBranding_LogoDoesNotCrossTenants(t *testing.T) {
+	files := maps.Clone(tenancyFiles)
+	maps.Copy(files, mailApp())
+	e := migratedEngine(t, Config{Apps: []js.App{{Name: "demo", Dir: testApp(t, files)}}, Test: true, Tenancy: true,
+		DataDir: t.TempDir()})
+	seedTenants(t, e)
+	inA, inB := WithTenant(context.Background(), tenantA), WithTenant(context.Background(), tenantB)
+
+	upload(t, e, inA, "/private/files/alfa-crest.png", pngBytes(t))
+	letterHeadIn(t, e, inA, Doc{"image": "/private/files/alfa-crest.png", "mail_logo": true})
+	letterHeadIn(t, e, inB, Doc{"image": "/private/files/alfa-crest.png", "mail_logo": true})
+
+	if inline, _ := deliverByMethodIn(t, e, inA)["inline"].([]map[string]any); len(inline) != 1 {
+		t.Fatalf("the owning tenant lost its own logo: %v", inline)
+	}
+	msg := deliverByMethodIn(t, e, inB)
+	if inline, _ := msg["inline"].([]map[string]any); len(inline) != 0 {
+		t.Fatalf("another tenant's private file was mailed as a logo")
+	}
+	if html, _ := msg["html"].(string); strings.Contains(html, "<img") {
+		t.Errorf("another tenant's file was referenced:\n%s", html)
 	}
 }
 
