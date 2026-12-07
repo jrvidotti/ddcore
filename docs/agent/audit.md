@@ -22,7 +22,7 @@ Sensitive administrative actions across the framework are recorded in a unified 
 | `account.reset_password` | `User` | Password reset initiated | — |
 | `account.unlock` | `User` | User account unlocked after lockout | `{"cleared": N}` |
 | `account.login_sso` | `User` | Single sign-on callback, `Allowed` or `Denied` (not written when throttled) | `{"provider": "...", "email": "...", "subject": "...", "groups": [...], "reason": "..."}` |
-| `account.login_email_code` | `User` | Sign-in with a code by e-mail, `Allowed` or `Denied` (not written when throttled); the code is never recorded | `{"email": "...", "reason": "invalid\|no_account\|ambiguous\|disabled\|error"}` |
+| `account.login_email_code` | `User` | Sign-in with a code by e-mail, `Allowed` or `Denied` (not written when throttled); the code is never recorded | `{"email": "...", "reason": "invalid\|no_account\|disabled\|error"}` |
 | `account.provision` | `User` | A sign-in created the account (`auth.sso.<id>.provision`, `auth.emailCode.provision`) | `{"userType": "...", "roles": [...], "provider": "...", "subject": "..."}` or `{..., "method": "emailCode"}` |
 | `account.login_credentials` | `User` | Sign-in through an app's credential provider, `Allowed` or `Denied` (not written when throttled) | `{"provider": "...", "tenant": "...", "username": "...", "subject": "...", "reason": "..."}` |
 | `account.revoke_sessions`| `User` | All sessions of user revoked | — |

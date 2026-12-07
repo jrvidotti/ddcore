@@ -62,10 +62,18 @@ type EmailCodeRequest struct {
 	Sent bool
 }
 
-// RequestEmailCode mails a sign-in code to email when it may sign somebody
-// in: an enabled person with that address, or — with auth.emailCode.provision
-// — nobody yet. It answers the same way whatever it found; the caller must
-// not tell the difference to anyone either.
+// RequestEmailCode mails a sign-in code when the address may sign somebody
+// in: an enabled person found by it, or — with auth.emailCode.provision —
+// nobody yet. It answers the same way whatever it found; the caller must not
+// tell the difference to anyone either.
+//
+// A person's code goes to the person's own address, their id, never to the
+// address typed, as a recovery link does. The User row's email column is a
+// tenant's to write for a person who works only there, and it stays behind
+// when the person comes to work elsewhere too (#167): mailing what was typed
+// would let that tenant's administrator sign in as the person everywhere.
+// The code also records whom it signs in, so the sign-in does not resolve
+// the address again.
 func (e *Engine) RequestEmailCode(ctx context.Context, email, redirect, ip string) (*EmailCodeRequest, error) {
 	pol := e.Cfg.Auth.EmailCode
 	if !pol.Enabled {
@@ -76,18 +84,21 @@ func (e *Engine) RequestEmailCode(ctx context.Context, email, redirect, ip strin
 		return nil, cerr.Validation("{0} is not a valid email address", strings.TrimSpace(email)).WithTitleKey("Invalid email")
 	}
 	out := &EmailCodeRequest{TTL: pol.TTL()}
-	space, ok := "", false
+	var person, mailTo, space string
 	if user, found := e.FindUserForRecovery(ctx, key); found {
+		if !validEmail(user) {
+			return out, nil // Admin: no mailbox of its own, and a password
+		}
 		// mailed from the space the person would sign in to, as a recovery is
 		s, err := e.LandingSpace(ctx, user)
 		if err != nil {
 			return out, nil
 		}
-		space, ok = s, true
+		person, mailTo, space = user, user, s
 	} else if pol.Provision != nil && !Undeliverable(key) && !e.personExists(ctx, key) {
-		ok = true // nobody has the address: the code may create the account
+		mailTo = key // nobody has the address: the code may create the account
 	}
-	if !ok {
+	if mailTo == "" {
 		return out, nil
 	}
 	code, err := newEmailCode(pol.CodeLength())
@@ -97,17 +108,17 @@ func (e *Engine) RequestEmailCode(ctx context.Context, email, redirect, ip strin
 	salt := RandomToken()
 	// A new code replaces the address's last one, live or not, and its tries.
 	if err := e.System(ctx, func(q db.Querier) error {
-		_, err := q.Exec(ctx, `INSERT INTO ddcore_login_code (email, salt, code_hash, redirect, ip, expires)
-			VALUES ($1, $2, $3, $4, $5, now() + $6::interval)
-			ON CONFLICT (email) DO UPDATE SET salt = EXCLUDED.salt, code_hash = EXCLUDED.code_hash,
+		_, err := q.Exec(ctx, `INSERT INTO ddcore_login_code (email, person, salt, code_hash, redirect, ip, expires)
+			VALUES ($1, $2, $3, $4, $5, $6, now() + $7::interval)
+			ON CONFLICT (email) DO UPDATE SET person = EXCLUDED.person, salt = EXCLUDED.salt, code_hash = EXCLUDED.code_hash,
 			  redirect = EXCLUDED.redirect, ip = EXCLUDED.ip, attempts = 0, created = now(), expires = EXCLUDED.expires`,
-			key, salt, emailCodeHash(salt, key, code), SafeRedirectOrEmpty(redirect), ip, intervalOf(pol.TTL()))
+			key, person, salt, emailCodeHash(salt, key, code), SafeRedirectOrEmpty(redirect), ip, intervalOf(pol.TTL()))
 		return err
 	}); err != nil {
 		return nil, err
 	}
 	if err := e.Run(WithTenant(ctx, space), "Admin", func(c *Ctx) error {
-		return c.SendTemplate(pol.MailTemplate(), key, map[string]any{
+		return c.SendTemplate(pol.MailTemplate(), mailTo, map[string]any{
 			"code": code, "minutes": int(pol.TTL() / time.Minute),
 		})
 	}); err != nil {
@@ -137,7 +148,7 @@ func (e *Engine) personExists(ctx context.Context, email string) bool {
 // the sign-in was asked from; a wrong one counts against the code, which is
 // burnt at its last try. It writes outside any transaction, so a refusal's
 // rollback cannot undo the count.
-func (e *Engine) spendEmailCode(ctx context.Context, email, code string) (redirect string, ok bool, err error) {
+func (e *Engine) spendEmailCode(ctx context.Context, email, code string) (person, redirect string, ok bool, err error) {
 	code = strings.TrimSpace(code)
 	err = e.System(ctx, func(q db.Querier) error {
 		rows, err := db.Select(ctx, q, `SELECT salt FROM ddcore_login_code WHERE email = $1 AND expires > now()`, email)
@@ -147,13 +158,13 @@ func (e *Engine) spendEmailCode(ctx context.Context, email, code string) (redire
 		salt := db.Str(rows[0]["salt"])
 		if code != "" {
 			rows, err = db.Select(ctx, q, `DELETE FROM ddcore_login_code
-				WHERE email = $1 AND salt = $2 AND code_hash = $3 AND expires > now() RETURNING redirect`,
+				WHERE email = $1 AND salt = $2 AND code_hash = $3 AND expires > now() RETURNING person, redirect`,
 				email, salt, emailCodeHash(salt, email, code))
 			if err != nil {
 				return err
 			}
 			if len(rows) > 0 {
-				redirect, ok = db.Str(rows[0]["redirect"]), true
+				person, redirect, ok = db.Str(rows[0]["person"]), db.Str(rows[0]["redirect"]), true
 				return nil
 			}
 		}
@@ -168,7 +179,7 @@ func (e *Engine) spendEmailCode(ctx context.Context, email, code string) (redire
 		}
 		return err
 	})
-	return redirect, ok, err
+	return person, redirect, ok, err
 }
 
 // EmailCodeLogin signs in with a code RequestEmailCode mailed. It returns
@@ -215,7 +226,7 @@ func (e *Engine) EmailCodeLogin(ctx context.Context, email, code string, from Lo
 		}
 	}()
 
-	redirect, ok, err := e.spendEmailCode(ctx, key, code)
+	person, redirect, ok, err := e.spendEmailCode(ctx, key, code)
 	if err != nil {
 		return "", "", err
 	}
@@ -224,28 +235,26 @@ func (e *Engine) EmailCodeLogin(ctx context.Context, email, code string, from Lo
 		return "", "", emailCodeErr()
 	}
 
-	// The code proves the mailbox, so the person is looked for across the
-	// site as a password sign-in does (#167).
-	var rows []map[string]any
-	if err := e.System(ctx, func(q db.Querier) (err error) {
-		rows, err = db.Select(ctx, q, `SELECT id FROM tab_user WHERE lower(id) = $1 OR lower(email) = $1
-			GROUP BY id ORDER BY bool_or(lower(id) = $1) DESC`, key)
-		return err
-	}); err != nil {
-		return "", "", err
-	}
-	if len(rows) > 1 && strings.EqualFold(db.Str(rows[0]["id"]), key) {
-		rows = rows[:1]
+	if person == "" {
+		// Asked for an address nobody had, so the code went to that address:
+		// it proves only that mailbox. Someone whose id it is now is signed
+		// in; a row that merely holds it in its email column is not.
+		var rows []map[string]any
+		if err := e.System(ctx, func(q db.Querier) (err error) {
+			rows, err = db.Select(ctx, q, `SELECT DISTINCT id FROM tab_user WHERE lower(id) = $1`, key)
+			return err
+		}); err != nil {
+			return "", "", err
+		}
+		if len(rows) > 0 {
+			person = db.Str(rows[0]["id"])
+		}
 	}
 	switch {
-	case len(rows) > 1:
-		e.Log.Warn("sign-in: an address names more than one person", "email", key)
-		reason = "ambiguous"
-		return "", "", emailCodeErr()
-	case len(rows) == 1 && strings.EqualFold(db.Str(rows[0]["id"]), "Guest"):
+	case strings.EqualFold(person, "Guest"):
 		reason = "no_account"
 		return "", "", emailCodeErr()
-	case len(rows) == 0:
+	case person == "":
 		if pol.Provision == nil {
 			reason = "no_account"
 			return "", "", emailCodeErr()
@@ -270,10 +279,14 @@ func (e *Engine) EmailCodeLogin(ctx context.Context, email, code string, from Lo
 		return sid, redirect, nil
 	}
 
-	user = db.Str(rows[0]["id"])
+	user = person
 	ms, err := e.Memberships(ctx, user)
 	if err != nil {
 		return "", "", err
+	}
+	if len(ms) == 0 {
+		reason = "no_account" // deleted since the code was asked for
+		return "", "", emailCodeErr()
 	}
 	if !anyEnabled(ms) {
 		reason = "disabled"

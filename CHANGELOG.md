@@ -25,7 +25,8 @@ older series, and `whats_new` reads across every one of them.
   is refused at load. See `auth`, "Creating the account on the first sign-in".
 - **Sign-in with a one-time code by e-mail (#180).** `auth.emailCode` (`enabled`, `ttlMinutes`,
   `length`) offers a passwordless sign-in. `POST /api/auth/email-code/request` with
-  `{email, redirect}` mails a code and answers the same for every address. `POST
+  `{email, redirect}` mails a code to the person's own address (their id, as a recovery link) and
+  answers the same for every address. `POST
   /api/auth/email-code/login` with `{email, code}` signs in **as the person**, answered like
   `/api/login`: on a site with tenancy the session lands where the person last worked and can move
   between their own tenants. The framework keeps the code (`ddcore_login_code`: hashed, one per

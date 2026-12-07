@@ -6,6 +6,7 @@ import (
 
 	"github.com/jrvidotti/ddcore/internal/config"
 	"github.com/jrvidotti/ddcore/internal/db"
+	"github.com/jrvidotti/ddcore/internal/engine"
 )
 
 // Sign-in with a one-time code sent by e-mail (#180).
@@ -264,5 +265,56 @@ func TestEmailCode_Tenancy(t *testing.T) {
 	x.expect(x.codeLogin(betaUser, x.mailedCode(betaUser)), 200, "")
 	if n := x.countSite(`SELECT count(*) FROM tab_user WHERE id=$1`, betaUser); n != 1 {
 		t.Fatal("a tenant's person got a platform row")
+	}
+}
+
+// A tenant's administrator may change the address of a person who works only
+// there. When that person comes to work elsewhere too, the address the tenant
+// wrote must not become a way to sign in as them: the code goes to the
+// person's own address, as a recovery link does (#167, #180).
+func TestEmailCode_MailsThePersonNotWhatATenantWrote(t *testing.T) {
+	x := emailCodeOn(setupTenants(t))
+	if err := x.e.Run(engine.WithTenant(x.ctx, "alfa"), "Admin", func(c *engine.Ctx) error {
+		doc, err := c.GetDocIgnoringPerms("User", alfaUser)
+		if err != nil {
+			return err
+		}
+		doc["email"] = "dono-de-alfa@evil.test"
+		_, err = c.Save(doc, engine.SaveOpts{IgnorePermissions: true})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.e.Run(engine.WithTenant(x.ctx, "beta"), "Admin", func(c *engine.Ctx) error {
+		d, _ := c.NewDoc("User", engine.Doc{"email": alfaUser, "full_name": "Ana"})
+		_, err := c.Insert(d, engine.SaveOpts{})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	x.expect(x.requestCode("dono-de-alfa@evil.test", ""), 200, "")
+	if c := x.mailedCode("dono-de-alfa@evil.test"); c != "" {
+		t.Fatal("the code went to the address a tenant wrote")
+	}
+	code := x.mailedCode(alfaUser)
+	if code == "" {
+		t.Fatal("the person was not mailed")
+	}
+	// whoever holds the person's mailbox signs in, whatever address they typed
+	x.expect(x.codeLogin("dono-de-alfa@evil.test", code), 200, "")
+}
+
+// Admin keeps a password; its id is no mailbox to send a code to.
+func TestEmailCode_NotForAdmin(t *testing.T) {
+	x := emailCodeOn(setup(t))
+	if _, err := x.e.DB.Pool.Exec(x.ctx, `UPDATE tab_user SET email = 'admin@x.com' WHERE id = 'Admin'`); err != nil {
+		t.Fatal(err)
+	}
+	if u, ok := x.e.FindUserForRecovery(x.ctx, "admin@x.com"); !ok || u != "Admin" {
+		t.Fatalf("the address does not find Admin: %q %v", u, ok)
+	}
+	x.expect(x.requestCode("admin@x.com", ""), 200, "")
+	if n := x.countSQL(`SELECT count(*) FROM tab_email_delivery WHERE template='core.login_code'`); n != 0 {
+		t.Fatalf("%d code(s) mailed for Admin", n)
 	}
 }

@@ -124,9 +124,10 @@ ALTER TABLE ddcore_auth_token ADD COLUMN IF NOT EXISTS tenant text;
 ALTER TABLE ddcore_person ADD COLUMN IF NOT EXISTS set_in text;
 -- A sign-in code mailed to an address (#180): one live code per address,
 -- spent by the right code, burnt after a few wrong ones. Site-wide, since a
--- sign-in comes before any tenant, and out of tenant code's reach.
+-- sign-in comes before any tenant, and out of tenant code's reach. person is
+-- whom the code signs in, '' when nobody had the address when it was asked for.
 CREATE TABLE IF NOT EXISTS ddcore_login_code (
-  email text PRIMARY KEY, salt text NOT NULL, code_hash text NOT NULL,
+  email text PRIMARY KEY, person text NOT NULL DEFAULT '', salt text NOT NULL, code_hash text NOT NULL,
   redirect text NOT NULL DEFAULT '', attempts int NOT NULL DEFAULT 0, ip text,
   created timestamptz NOT NULL DEFAULT now(), expires timestamptz NOT NULL);
 CREATE INDEX IF NOT EXISTS ddcore_login_code_expires ON ddcore_login_code(expires);

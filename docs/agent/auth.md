@@ -431,9 +431,15 @@ audit.
 - `POST /api/auth/email-code/request` with `{email, redirect}` answers `200 {ttlMinutes}` for
   every well-formed address. The answer is the same whether or not the address has an account,
   is disabled, or is a `.invalid` placeholder: the endpoint cannot be asked who has an account. A
-  code is mailed only to an enabled person with that address, or, with `provision`, to an address
-  nobody on the site has. A malformed address is a `ValidationError`. With `emailCode` off, both
-  routes answer 404.
+  code is mailed only to an enabled person found by that address, or, with `provision`, to an
+  address nobody on the site has. A malformed address is a `ValidationError`. With `emailCode` off,
+  both routes answer 404.
+- A person's code goes to **their own address, their id**, as a recovery link does, not to the
+  address typed. A User row's `email` is a tenant's to edit for a person who works only there,
+  and it stays behind when the person comes to work elsewhere too. Mailing the typed address would
+  let that tenant sign in as the person everywhere. The code also records whom it signs in, so the
+  sign-in does not look the address up again. `Admin`, whose id is no mailbox, gets no code and
+  keeps its password.
 - `POST /api/auth/email-code/login` with `{email, code}` is answered like `POST /api/login`: the
   `sid` cookie and `{ok, home}`. `home` follows the `redirect` the code was requested with,
   checked as a single sign-on redirect is. A Website User lands there when it is `/portal/…` or an
@@ -484,7 +490,7 @@ is created when the code comes back, never when it is asked for, so asking for c
 nothing.
 
 **Audit.** Each sign-in attempt writes `account.login_email_code`, `Allowed` or `Denied`, with the
-address and, when denied, a `reason`: `invalid`, `no_account`, `ambiguous`, `disabled` or `error`.
+address and, when denied, a `reason`: `invalid`, `no_account`, `disabled` or `error`.
 It is filed in the space the person landed in, or in the platform space when no one signed in. The
 code itself is never recorded. A throttled attempt writes nothing, as with single sign-on.
 
