@@ -269,7 +269,7 @@ Per person, across the site:
   through `ddcore.db.sql`;
 - the **single sign-on identities**. A `sub` is one person.
 
-**Signing in.** Password, single sign-on and a reset link all resolve to the person. The session
+**Signing in.** Password, single sign-on, a code by e-mail and a reset link all resolve to the person. The session
 then **lands** in the tenant they last worked in, or else the first of their tenants by title. A
 person whose every row is disabled, or whose every tenant is switched off, is disabled. The
 desk's user menu lists the person's own tenants (and only those) when there is more than one. Picking

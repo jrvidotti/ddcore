@@ -678,6 +678,9 @@ func (e *Engine) buildState() (_ *State, err error) {
 	if err := checkReportFilters(snap.Reports); err != nil {
 		return nil, err
 	}
+	if err := checkEmailCodeTemplate(e.Cfg.Auth.EmailCode, snap.MailTemplates); err != nil {
+		return nil, err
+	}
 	notifications := make([]js.Notification, 0, len(snap.Notifications))
 	for _, name := range sortedNotificationNames(snap.Notifications) {
 		rule := snap.Notifications[name]
@@ -1597,4 +1600,22 @@ func checkReportFilters(reports map[string]map[string]any) error {
 	}
 	sort.Strings(errs)
 	return fmt.Errorf("invalid meta:\n  %s", strings.Join(errs, "\n  "))
+}
+
+// checkEmailCodeTemplate holds the template a sign-in code is mailed with to
+// what the core's own is: it exists and is sensitive, since its arguments
+// sign the reader in (#180).
+func checkEmailCodeTemplate(pol config.EmailCodePolicy, templates map[string]MailTemplate) error {
+	if !pol.Enabled {
+		return nil
+	}
+	name := pol.MailTemplate()
+	t, ok := templates[name]
+	switch {
+	case !ok:
+		return fmt.Errorf("auth.emailCode.template: no mail template %q is declared", name)
+	case !t.Sensitive:
+		return fmt.Errorf("auth.emailCode.template: %q (%s) must be declared sensitive: true, since it mails a sign-in code", name, t.SourceFile)
+	}
+	return nil
 }

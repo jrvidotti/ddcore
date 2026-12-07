@@ -139,8 +139,11 @@ func (f *File) validateOIDC() error {
 		// everywhere else with an error from the provider nobody can read.
 		return fmt.Errorf("DDCORE_OIDC_PROVIDERS needs DDCORE_URL: the callback address is built from it")
 	}
-	if !f.Auth.AllowPasswordLogin() && len(f.OIDC) == 0 {
-		return fmt.Errorf("auth.passwordLogin is false but no DDCORE_OIDC_PROVIDERS is configured: nobody but Admin could sign in")
+	if !f.Auth.AllowPasswordLogin() && len(f.OIDC) == 0 && !f.Auth.EmailCode.Enabled {
+		return fmt.Errorf("auth.passwordLogin is false but neither DDCORE_OIDC_PROVIDERS nor auth.emailCode is configured: nobody but Admin could sign in")
+	}
+	if err := f.Auth.EmailCode.Provision.validateSpace("auth.emailCode.provision", f.Tenancy); err != nil {
+		return err
 	}
 	for id, pol := range f.Auth.SSO {
 		i := -1

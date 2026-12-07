@@ -31,14 +31,7 @@ func (s *Server) credentialLogin(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, r, err)
 		return
 	}
-	home := "/app"
-	if u, _ := s.E.UserFromSession(r.Context(), sid); u != "" {
-		r = r.WithContext(s.E.LoginSpace(r.Context(), sid))
-		s.dropLang(r, u)
-		home = s.homeFor(r, u, "")
-	}
-	http.SetCookie(w, s.sessionCookie(r, sid))
-	writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": true, "home": home}})
+	s.signedIn(w, r, sid, "")
 }
 
 // credentialTenants never lists anything (#117): it only says whether the

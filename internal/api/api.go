@@ -90,6 +90,9 @@ func New(e *engine.Engine, desk fs.FS) *Server {
 		r.Post("/auth/credentials/{provider}/login", s.credentialLogin)
 		r.Get("/auth/credentials/{provider}/tenants", s.credentialTenants)
 		r.Get("/auth/credentials/{provider}/tenants/{tenant}", s.credentialTenant)
+		// Sign-in with a code sent by e-mail. See emailcode.go.
+		r.Post("/auth/email-code/request", s.emailCodeRequest)
+		r.Post("/auth/email-code/login", s.emailCodeLogin)
 		r.Get("/boot", s.boot)
 		r.Get("/meta/{doctype}", s.getMeta)
 		r.Get("/translations", s.translations)
@@ -667,14 +670,20 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, r, err)
 		return
 	}
+	s.signedIn(w, r, sid, "")
+}
+
+// signedIn answers a sign-in that opened the session sid: the cookie, and
+// where the desk should land — a Website User's home is a portal (OPS-10),
+// read in the space the session landed in (#167). redirect is where the
+// sign-in was asked from, "" for nowhere in particular.
+func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, sid, redirect string) {
 	http.SetCookie(w, s.sessionCookie(r, sid))
-	// where the desk should land: a Website User's home is a portal (OPS-10),
-	// read in the space the session landed in (#167)
 	home := "/app"
 	if u, _ := s.E.UserFromSession(r.Context(), sid); u != "" {
 		r = r.WithContext(s.E.LoginSpace(r.Context(), sid))
 		s.dropLang(r, u)
-		home = s.homeFor(r, u, "")
+		home = s.homeFor(r, u, redirect)
 	}
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": true, "home": home}})
 }
@@ -773,6 +782,9 @@ func loginPage(l config.LoginPage, auth config.AuthPolicy, sso []config.OIDCProv
 		providers = append(providers, map[string]any{"id": p.ID, "label": p.Label})
 	}
 	out := map[string]any{"password": auth.AllowPasswordLogin(), "providers": providers, "credentials": credentials}
+	if ec := auth.EmailCode; ec.Enabled {
+		out["emailCode"] = map[string]any{"ttlMinutes": int(ec.TTL().Minutes()), "length": ec.CodeLength()}
+	}
 	if len(credentials) > 0 {
 		// a credential provider asks for the organization only on a site with tenants
 		out["tenancy"] = tenancy

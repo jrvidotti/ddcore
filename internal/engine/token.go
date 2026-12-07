@@ -196,5 +196,12 @@ func (e *Engine) SweepAuth(ctx context.Context) (SweepCounts, error) {
 	if _, err := e.DB.Pool.Exec(ctx, `DELETE FROM ddcore_oidc_state WHERE expires < now()`); err != nil {
 		return n, err
 	}
+	// so is a sign-in code; the table is the site's, out of the confined role's reach
+	if err := e.System(ctx, func(q db.Querier) error {
+		_, err := q.Exec(ctx, `DELETE FROM ddcore_login_code WHERE expires < now()`)
+		return err
+	}); err != nil {
+		return n, err
+	}
 	return n, nil
 }

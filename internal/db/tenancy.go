@@ -185,7 +185,8 @@ func EnsureTenancy(ctx context.Context, q Querier, role string) error {
 			return fmt.Errorf("tenancy: granting to %s: %w", role, err)
 		}
 	}
-	// A person's password and the tenants they work in are the site's: no
+	// A person's password, the tenants they work in and their sign-in codes
+	// are the site's: no
 	// confined statement — a tenant app's ddcore.db.sql included — reads them.
 	// The engine reaches the table elevated.
 	for _, t := range siteOnlyTables {
@@ -197,7 +198,7 @@ func EnsureTenancy(ctx context.Context, q Querier, role string) error {
 }
 
 // siteOnlyTables are the framework tables the confined role may not touch.
-var siteOnlyTables = []string{"ddcore_person"}
+var siteOnlyTables = []string{"ddcore_person", "ddcore_login_code"}
 
 func ensureTenantTable(ctx context.Context, q Querier, table, key string) error {
 	if _, err := q.Exec(ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS tenant text NOT NULL DEFAULT %s",

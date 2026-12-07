@@ -92,7 +92,10 @@ A site can also be the whole product for people who sign in: Website Users calli
 whitelisted with `portal: true`, on the same origin, with the session cookie. Single sign-on sends
 such a user back to the site when the sign-in asked for it
 (`/api/auth/oidc/<id>/start?redirect=/r/`), and `auth.sso.<id>.provision` creates the account on
-the first sign-in (see `auth`). A Website User asking for any other path still lands in `/portal`.
+the first sign-in (see `auth`). A site's own sign-in page can also offer a code by e-mail
+(`auth.emailCode`): `POST /api/auth/email-code/request` with `{email, redirect: "/r/"}`, then
+`POST /api/auth/email-code/login` with `{email, code}`, whose `home` is where to go. A Website User
+asking for any other path still lands in `/portal`.
 
 A sign-in that fails comes back to the page that started it, with `?sso_error=<code>` added
 (`state`, `provider`, `unverified_email`, `no_account`, `disabled`, `domain`, `throttled`,

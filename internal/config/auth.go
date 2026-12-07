@@ -39,6 +39,55 @@ type AuthPolicy struct {
 	// DDCORE_OIDC_PROVIDERS. The providers themselves are configured in the
 	// environment; what their groups mean on this site is decided here.
 	SSO map[string]SSOPolicy `json:"sso,omitempty"`
+	// EmailCode is sign-in with a one-time code mailed to the address
+	// (#180): it signs in the person, like a password or single sign-on.
+	EmailCode EmailCodePolicy `json:"emailCode,omitempty"`
+}
+
+// EmailCodePolicy is sign-in with a one-time code sent by e-mail.
+type EmailCodePolicy struct {
+	Enabled bool `json:"enabled,omitempty"`
+	// TTLMinutes is how long a code is good for; 0 means 10.
+	TTLMinutes int `json:"ttlMinutes,omitempty"`
+	// Length is the number of digits; 0 means 6.
+	Length int `json:"length,omitempty"`
+	// Template names the mail template the code is sent with; empty means
+	// core.login_code. An app's own must be sensitive: it mails a credential.
+	Template string `json:"template,omitempty"`
+	// Provision, when set, creates the account when a code comes back for
+	// an address nobody on the site has.
+	Provision *SSOProvision `json:"provision,omitempty"`
+}
+
+// Defaults and bounds of a sign-in code.
+const (
+	EmailCodeTemplate = "core.login_code"
+	// A code is tried at most this many times before it is spent.
+	EmailCodeTries = 5
+)
+
+// TTL is how long a code is good for.
+func (p EmailCodePolicy) TTL() time.Duration {
+	if p.TTLMinutes == 0 {
+		return 10 * time.Minute
+	}
+	return time.Duration(p.TTLMinutes) * time.Minute
+}
+
+// CodeLength is the number of digits a code has.
+func (p EmailCodePolicy) CodeLength() int {
+	if p.Length == 0 {
+		return 6
+	}
+	return p.Length
+}
+
+// MailTemplate is the template a code is mailed with.
+func (p EmailCodePolicy) MailTemplate() string {
+	if p.Template == "" {
+		return EmailCodeTemplate
+	}
+	return p.Template
 }
 
 // SSOPolicy says what a provider's groups mean on this site.
@@ -196,6 +245,19 @@ func (a AuthPolicy) validate() error {
 	// above 128 Argon2 is being asked to hash a document.
 	if a.MinPasswordLength < 6 || a.MinPasswordLength > 128 {
 		return fmt.Errorf("auth.minPasswordLength must be between 6 and 128")
+	}
+	if ec := a.EmailCode; ec.TTLMinutes != 0 || ec.Length != 0 {
+		// Past an hour a code stops being one-time in any sense that matters;
+		// below six digits five guesses a code are too good a bet.
+		if ec.TTLMinutes < 0 || ec.TTLMinutes > 60 {
+			return fmt.Errorf("auth.emailCode.ttlMinutes must be between 1 and 60")
+		}
+		if ec.Length != 0 && (ec.Length < 6 || ec.Length > 10) {
+			return fmt.Errorf("auth.emailCode.length must be between 6 and 10")
+		}
+	}
+	if err := a.EmailCode.Provision.validate("auth.emailCode.provision"); err != nil {
+		return err
 	}
 	for id, pol := range a.SSO {
 		if pol.ErrorRedirect != "" && !sitePath(pol.ErrorRedirect) {

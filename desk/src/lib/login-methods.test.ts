@@ -10,6 +10,14 @@ describe("loginMethods", () => {
   it("leaves the e-mail form out when password sign-in is off", () => {
     expect(loginMethods({ password: false, credentials: [{ id: "x", label: "X" }] }, "E-mail").map((x) => x.key)).toEqual(["cred:x"]);
   });
+  it("offers the code by e-mail after the password form, and alone when password sign-in is off", () => {
+    const code = { ttlMinutes: 10, length: 6 };
+    expect(loginMethods({ emailCode: code, credentials: [{ id: "x", label: "X" }] }, "E-mail", "Code").map((x) => x.key))
+      .toEqual(["password", "emailCode", "cred:x"]);
+    const only = loginMethods({ password: false, emailCode: code }, "E-mail", "Code");
+    expect(only).toEqual([{ key: "emailCode", kind: "emailCode", label: "Code" }]);
+    expect(pickMethod(only, "password")).toBe("emailCode");
+  });
   it("is just the e-mail form on a site without providers", () => {
     expect(loginMethods(undefined, "E-mail").map((x) => x.key)).toEqual(["password"]);
   });

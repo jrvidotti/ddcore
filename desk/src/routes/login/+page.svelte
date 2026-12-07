@@ -21,14 +21,28 @@
   // who keeps a password for the day the identity provider is down
   let showPassword = $state(false);
   // the e-mail form and each app's credential provider are tabs (#115)
-  const methods = $derived(loginMethods(offer, __("E-mail")));
+  const methods = $derived(loginMethods(offer, __("E-mail"), __("Code by e-mail")));
   let chosen = $state(remember(METHOD_KEY));
   const active = $derived(showPassword ? "password" : pickMethod(methods, chosen));
   const credential = $derived(methods.find((m) => m.key === active && m.kind === "credential"));
   const passwordForm = $derived(active === "password" && (offer?.password !== false || showPassword));
+  // sign-in with a code by e-mail (#180): the address, then the code it got
+  const codeForm = $derived(active === "emailCode" && !!offer?.emailCode);
+  let code = $state(""), codeSentTo = $state("");
   function choose(key: string) {
-    chosen = key; error = ""; pwd = "";
+    chosen = key; error = ""; pwd = ""; code = ""; codeSentTo = "";
     remember(METHOD_KEY, key);
+  }
+  async function sendCode() {
+    if (!usr.trim()) return;
+    busy = true; error = "";
+    try {
+      await api.emailCodeRequest(usr.trim(), asked);
+      codeSentTo = usr.trim(); code = "";
+    } catch (err: any) { error = err.message; } finally { busy = false; }
+  }
+  function otherEmail() {
+    codeSentTo = ""; code = ""; error = "";
   }
   // with tenants, a credential provider asks for the organization and signs in on
   // its own page; nothing lists the organizations (#117)
@@ -55,9 +69,18 @@
   }
   const ssoError = ssoMessage(page.url.searchParams.get("sso_error"));
   // `autofocus` fails Svelte's a11y check; focus the first field from the effect instead.
-  $effect(() => { void active; usrInput?.focus(); });
+  $effect(() => { void active; void codeSentTo; usrInput?.focus(); });
   async function login(e: Event) {
     e.preventDefault();
+    if (codeForm) {
+      if (!codeSentTo) return sendCode();
+      busy = true; error = "";
+      try {
+        const r = await api.emailCodeLogin(codeSentTo, code.trim());
+        location.href = landing(r?.home, asked);
+      } catch (err: any) { error = err.message; } finally { busy = false; }
+      return;
+    }
     if (askTenant && credential?.id) {
       if (!normalizeTenant(org)) return;
       const q = asked ? "?redirect=" + encodeURIComponent(asked) : "";
@@ -97,7 +120,7 @@
     {#each providers as p (p.id)}
       <a class="btn" href={ssoHref(p.id)} style="width:100%;justify-content:center">{__("Continue with {0}", [p.label])}</a>
     {/each}
-    {#if providers.length && (passwordForm || credential)}<div class="sep small">{__("or")}</div>{/if}
+    {#if providers.length && (passwordForm || credential || codeForm)}<div class="sep small">{__("or")}</div>{/if}
     {#if methods.length > 1 && !showPassword}
       <div class="tabs" role="tablist">
         {#each methods as m (m.key)}
@@ -115,6 +138,22 @@
       <label>{__("Password")}<input class="input" type="password" bind:value={pwd} autocomplete="current-password" /></label>
       {#if error}<div class="err">{error}</div>{/if}
       <button class="btn primary" bind:this={submit} disabled={busy} style="width:100%;justify-content:center">{__("Sign in")}</button>
+    {:else if codeForm && !codeSentTo}
+      <label>{__("E-mail")}<input class="input" type="email" bind:this={usrInput} bind:value={usr} autocomplete="email" autocapitalize="none" spellcheck="false" /></label>
+      {#if error}<div class="err">{error}</div>{/if}
+      <button class="btn primary" bind:this={submit} disabled={busy || !usr.trim()} style="width:100%;justify-content:center">{__("Send code")}</button>
+    {:else if codeForm}
+      <p class="small sent">{__("If {0} can sign in here, a code is on its way. It expires in {1} minutes.", [codeSentTo, String(offer?.emailCode?.ttlMinutes ?? "")])}</p>
+      <label>{__("Code")}
+        <input class="input code" bind:this={usrInput} bind:value={code} inputmode="numeric" autocomplete="one-time-code"
+          maxlength={offer?.emailCode?.length} pattern="[0-9]*" spellcheck="false" />
+      </label>
+      {#if error}<div class="err">{error}</div>{/if}
+      <button class="btn primary" bind:this={submit} disabled={busy || !code.trim()} style="width:100%;justify-content:center">{__("Sign in")}</button>
+      <div class="row small">
+        <button type="button" class="link" disabled={busy} onclick={() => { usr = codeSentTo; sendCode(); }}>{__("Send a new code")}</button>
+        <button type="button" class="link" onclick={otherEmail}>{__("Use another e-mail")}</button>
+      </div>
     {:else if passwordForm}
       <label>{__("Username")}<input class="input" bind:this={usrInput} bind:value={usr} autocomplete="username" /></label>
       <label>{__("Password")}<input class="input" type="password" bind:value={pwd} autocomplete="current-password" /></label>
@@ -149,6 +188,9 @@
   .notice .btn { align-self: flex-start; }
   .sep { text-align: center; color: var(--muted); }
   .link { background: none; border: 0; color: var(--muted); cursor: pointer; text-align: center; }
+  .row { display: flex; justify-content: space-between; gap: 8px; }
+  .sent { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .code { font-size: 18px; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
   .tabs { display: flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
   .tabs button { flex: 1; padding: 6px 8px; border: 0; border-radius: calc(var(--radius) - 2px); background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
   .tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }

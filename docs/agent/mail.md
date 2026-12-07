@@ -204,9 +204,11 @@ and it cannot be re-rendered after the fact.
 
 **Leaving `sensitive` off a template that mails a credential writes that
 credential into `tab_email_delivery`, where every System Manager can read it.**
-Nothing detects this for you. The framework's own two messages —
-`core/mail/invite.mail.ts` and `core/mail/reset.mail.ts` — are declared this
-way, and are the example to copy.
+Nothing detects this for you. The framework's own messages that carry a
+credential — `core/mail/invite.mail.ts`, `core/mail/reset.mail.ts` and the
+sign-in code, `core/mail/login_code.mail.ts` — are declared this way, and are
+the example to copy. Keep the credential out of the subject too: a sensitive
+message's subject is still stored.
 
 Note what this does *not* fix: the job payload is a column too. A live token
 sits in `ddcore_job` until the retention sweep removes the finished row — seven

@@ -54,6 +54,8 @@ export interface Boot {
       credentials?: { id: string; label: string }[];
       /** with credentials: the site has tenants, so the organization is asked for first (#117) */
       tenancy?: boolean;
+      /** sign-in with a one-time code sent by e-mail (#180) */
+      emailCode?: { ttlMinutes: number; length: number };
     };
     /** Present only while the site is paused (PRD-02). */
     maintenance?: { enabled: boolean; reason?: string } | null;

@@ -11,8 +11,8 @@ A CSV or Excel (.xlsx) file with an ID column naming the record each row changes
 A document cannot be shared with {0},Um documento não pode ser compartilhado com {0},# internal/engine/share.go:297
 A document is assigned to me,Um documento é atribuído a mim,# desk/src/lib/components/Profile.svelte:202
 A document is shared with me,Um documento é compartilhado comigo,# desk/src/lib/components/Profile.svelte:203
-A message needs a recipient,Uma mensagem precisa de um destinatário,# internal/engine/mailqueue.go:122
-A method declared raw must return a string,Um método declarado como raw deve retornar uma string,# internal/api/api.go:304
+A message needs a recipient,Uma mensagem precisa de um destinatário,# internal/engine/mailqueue.go:125
+A method declared raw must return a string,Um método declarado como raw deve retornar uma string,# internal/api/api.go:307
 A shared vault secret can only be changed from the platform space,Um segredo compartilhado do cofre só pode ser alterado a partir do espaço da plataforma,# internal/engine/vault.go:279
 A task assigned to me is due,Uma tarefa atribuída a mim vence,# desk/src/lib/components/Profile.svelte:204
 A tenant cannot enter another tenant,Uma conta não pode entrar em outra conta,# internal/engine/host.go:886
@@ -45,7 +45,7 @@ Add row,Adicionar linha,# desk/src/lib/controls/Grid.svelte:249
 Add {0},Adicionar {0},# desk/src/lib/controls/TableMultiSelectControl.svelte:89
 Address,Endereço,# desk/src/lib/components/Profile.svelte:243
 Admin has no account at the identity provider to change,Admin não tem conta no provedor de identidade para alterar,# internal/engine/pocketid.go:523
-Admin sign-in,Entrar como Admin,# desk/src/routes/login/+page.svelte:131
+Admin sign-in,Entrar como Admin,# desk/src/routes/login/+page.svelte:170
 Administering jobs requires the System Manager role,Administrar jobs exige o papel System Manager,# internal/api/jobs.go:21
 "Adopting into {0} would collide with rows the tenant already has, so nothing was moved: {1}. Run ddcore tenant adopt {0} --dry-run for the full list","Adotar para {0} colidiria com registros que a conta já tem, então nada foi movido: {1}. Rode ddcore tenant adopt {0} --dry-run para a lista completa",# internal/engine/tenancy.go:1367
 Advanced,Avançado,# desk/src/lib/controls/ColorControl.svelte:161
@@ -86,8 +86,8 @@ Attached to (DocType),Anexado a (DocType),# core.doctypes.file.file.doctype
 Attached to (ID),Anexado a (ID),# core.doctypes.file.file.doctype
 Attachment,Anexo,# core.doctypes.comment.comment.doctype
 Attachments,Anexos,# desk/src/lib/components/DocSidebar.svelte:306
-Attachments are too large,Anexos grandes demais,# internal/engine/mailqueue.go:210
-Attachments total more than the {0} bytes this site allows on one message,Os anexos somam mais que os {0} bytes que este site permite em uma mensagem,# internal/engine/mailqueue.go:209
+Attachments are too large,Anexos grandes demais,# internal/engine/mailqueue.go:213
+Attachments total more than the {0} bytes this site allows on one message,Os anexos somam mais que os {0} bytes que este site permite em uma mensagem,# internal/engine/mailqueue.go:212
 Attempts,Tentativas,# core.doctypes.email_delivery.email_delivery.doctype
 Audio transcript,Transcrição do áudio,# core/mail/feedback.mail.ts:50
 Audio transcription is not configured on this site,A transcrição de áudio não está configurada neste site,# internal/engine/feedback_assist.go:334
@@ -121,7 +121,7 @@ Cancelled,Cancelado,# desk/src/lib/components/ListView.svelte:593
 Cannot delete,Não é possível apagar,# internal/engine/doc.go:2441
 Cannot manually modify workflow state field '{0}'. Use workflow actions to transition.,Não é permitido alterar manualmente o campo de estado de workflow '{0}'. Use ações de workflow para a transição.,# internal/engine/doc.go:867
 Cannot sort by {0},Não é possível ordenar por {0},# internal/api/portal.go:311
-Card {0} does not exist,Card {0} não existe,# internal/api/api.go:1650
+Card {0} does not exist,Card {0} não existe,# internal/api/api.go:1662
 Cards,Cartões,# desk/src/lib/components/ListView.svelte:555
 Cell {0} of sheet {1} holds {2} characters; an XLSX cell holds at most {3},A célula {0} da planilha {1} tem {2} caracteres; uma célula XLSX comporta no máximo {3},# internal/engine/spreadsheet.go:188
 Center,Centro,# core.doctypes.letter_head.letter_head.doctype
@@ -164,6 +164,7 @@ Close menu,Fechar menu,# desk/src/lib/components/Sidebar.svelte:94
 Close the options list,Fechar lista de opções,# desk/src/lib/shortcuts.ts:122
 Closed,Fechado,# core.doctypes.todo.todo.doctype
 Code,Código,# desk/src/lib/controls/CodeControl.svelte:45
+Code by e-mail,Código por e-mail,# desk/src/routes/login/+page.svelte:24
 Collapse,Recolher,# desk/src/lib/components/views/TreeView.svelte:149
 Collapse all,Recolher tudo,# desk/src/lib/components/views/TreeView.svelte:134
 Collapse panel,Recolher painel,# desk/src/lib/components/DocSidebar.svelte:179
@@ -183,8 +184,8 @@ Confirm a dialog (its primary button),Confirmar um diálogo (seu botão principa
 Confirm the new password,Confirme a nova senha,# desk/src/lib/components/Profile.svelte:224
 Content,Conteúdo,# core.doctypes.comment.comment.doctype
 Context,Contexto,# core.doctypes.feedback.feedback.doctype
-Continue,Continuar,# desk/src/routes/login/+page.svelte:112
-Continue with {0},Continuar com {0},# desk/src/routes/login/+page.svelte:98
+Continue,Continuar,# desk/src/routes/login/+page.svelte:135
+Continue with {0},Continuar com {0},# desk/src/routes/login/+page.svelte:121
 Copy created — save it to keep it,Cópia criada — salve para gravar,# desk/src/lib/components/FormView.svelte:387
 Copy this key now — it is not shown again.,Copie esta chave agora — ela não é mostrada de novo.,# desk/src/lib/components/Profile.svelte:270
 Could not load the form script: {0},Falha ao carregar o script do formulário: {0},# desk/src/lib/form.svelte.ts:74
@@ -231,7 +232,7 @@ Discard,Descartar,# desk/src/lib/components/FormView.svelte:528
 Discard changes,Descartar alterações,# desk/src/lib/components/FormView.svelte:216
 Discard your unsaved changes?,Descartar suas alterações não salvas?,# desk/src/lib/components/FormView.svelte:223
 DocType,DocType,# core.doctypes.comment.comment.doctype
-DocType {0} does not exist,DocType {0} não existe,# internal/engine/engine.go:935
+DocType {0} does not exist,DocType {0} não existe,# internal/engine/engine.go:938
 Document,Documento,# core.doctypes.comment.comment.doctype
 Document Events,Eventos do Documento,# core.doctypes.webhook.webhook.doctype
 Document Share,Compartilhamento de Documento,# core.doctypes.document_share.document_share.doctype
@@ -254,7 +255,7 @@ Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:172
 Edit {0},Editar {0},# desk/src/lib/components/FormView.svelte:291
 Email,E-mail,# desk/src/lib/components/Profile.svelte:165
 Email Delivery,Entrega de E-mail,# core.doctypes.email_delivery.email_delivery.doctype
-Email Delivery {0} does not exist,A entrega de e-mail {0} não existe,# internal/engine/mailqueue.go:259
+Email Delivery {0} does not exist,A entrega de e-mail {0} não existe,# internal/engine/mailqueue.go:262
 Email is required,O e-mail é obrigatório,# internal/engine/users.go:48
 Email notifications,Notificações por e-mail,# desk/src/lib/components/Profile.svelte:199
 Enabled,Ativo,# core.doctypes.api_key.api_key.doctype
@@ -302,7 +303,7 @@ Field {0} does not exist on {1},Campo {0} não existe em {1},# internal/engine/b
 File,Arquivo,# desk/src/lib/components/DataImportModal.svelte:147
 File is too large (limit {0}),O arquivo é grande demais (limite {0}),# desk/src/lib/controls/FileControl.svelte:21
 File name {0} does not end in .{1},O nome de arquivo {0} não termina em .{1},# internal/engine/spreadsheet.go:132
-File {0} does not exist,O arquivo {0} não existe,# internal/engine/mailqueue.go:202
+File {0} does not exist,O arquivo {0} não existe,# internal/engine/mailqueue.go:205
 File {0} not found,Arquivo {0} não encontrado,# internal/engine/files_api.go:289
 Files are attached on the form,Arquivos são anexados no formulário,# internal/engine/data_import.go:352
 Fill in the email and the full name first,Preencha primeiro o e-mail e o nome completo,# core/doctypes/user/user.form.ts:103
@@ -313,7 +314,7 @@ Fill in {0},Preencha {0},# desk/src/lib/components/Dialogs.svelte:20
 Fill this in to set or change the password.,Preencha para definir ou trocar a senha.,# core.doctypes.user.user.doctype
 Filling in…,Preenchendo…,# desk/src/lib/components/FeedbackModal.svelte:336
 "Filter by field, value or user…","Filtrar por campo, valor ou usuário...",# desk/src/lib/components/DocHistory.svelte:79
-Filter {0} by {1} and {2},Filtre {0} por {1} e {2},# internal/api/api.go:1516
+Filter {0} by {1} and {2},Filtre {0} por {1} e {2},# internal/api/api.go:1528
 Filters,Filtros,# desk/src/lib/components/ListView.svelte:567
 Filters apply to the list view,Filtros valem para a visão em lista,# desk/src/lib/components/ListView.svelte:582
 Finish,Concluir,# desk/src/lib/controls/GeolocationControl.svelte:236
@@ -344,12 +345,13 @@ High,Alta,# core.doctypes.feedback.feedback.doctype
 History,Histórico,# desk/src/lib/components/DocSidebar.svelte:192
 How it works today,Como funciona hoje,# core/mail/feedback.mail.ts:46
 Hue,Matiz,# desk/src/lib/controls/ColorControl.svelte:204
-I forgot my password,Esqueci minha senha,# desk/src/routes/login/+page.svelte:124
+I forgot my password,Esqueci minha senha,# desk/src/routes/login/+page.svelte:163
 ID,ID,# desk/src/lib/components/DataImportModal.svelte:130
 IP Address,Endereço IP,# core.doctypes.audit_event.audit_event.doctype
 Idempotency Key,Chave de Idempotência,# core.doctypes.email_delivery.email_delivery.doctype
 "If that address belongs to an account, a link to choose a new password is on its way. The link can only be used once, and expires.","Se esse endereço pertence a uma conta, um link para escolher uma nova senha está a caminho. O link só pode ser usado uma vez e expira.",# desk/src/routes/login/forgot/+page.svelte:31
 "If you cannot sign in, choose “I forgot my password” on the sign-in page.","Se não conseguir entrar, escolha “Esqueci minha senha” na página de entrada.",# core/mail/access.mail.ts:20
+"If {0} can sign in here, a code is on its way. It expires in {1} minutes.","Se {0} pode entrar aqui, um código está a caminho. Ele expira em {1} minutos.",# desk/src/routes/login/+page.svelte:146
 Ignore,Ignorar,# desk/src/lib/components/DataImportModal.svelte:191
 Ignored,Ignorada,# internal/engine/data_import.go:410
 Image,Imagem,# desk/src/lib/controls/RichTextControl.svelte:124
@@ -364,10 +366,10 @@ Importing is limited to Admin and System Manager,A importação é restrita ao A
 Improvement,Melhoria,# core.doctypes.feedback.feedback.doctype
 In Review,Em análise,# core.doctypes.feedback.feedback.doctype
 Info,Informação,# core.doctypes.comment.comment.doctype
-Invalid API key,Chave de API inválida,# internal/api/api.go:501
+Invalid API key,Chave de API inválida,# internal/api/api.go:504
 "Invalid API key prefix {0}: lowercase letters, digits, - and _, starting with a letter or digit, at most 63 characters","Prefixo de chave de API inválido {0}: letras minúsculas, dígitos, - e _, começando por letra ou dígito, até 63 caracteres",# internal/engine/auth.go:407
 Invalid CSV separator: {0},Separador de CSV inválido: {0},# internal/api/data_import.go:132
-Invalid JSON: {0},JSON inválido: {0},# internal/api/api.go:420
+Invalid JSON: {0},JSON inválido: {0},# internal/api/api.go:423
 Invalid Single identity for {0},Identidade Single inválida para {0},# internal/engine/doc.go:443
 Invalid Single identity or status for {0},Identidade ou estado Single inválido para {0},# internal/engine/doc.go:1250
 Invalid URL,URL inválida,# internal/engine/webhooks.go:598
@@ -382,20 +384,22 @@ Invalid docstatus transition ({0} → {1}),Transição de docstatus inválida ({
 "Invalid duration in {0}: ""{1}""","Duração inválida em {0}: ""{1}""",# internal/engine/doc.go:265
 Invalid email,E-mail inválido,# desk/src/lib/controls/Control.svelte:112
 Invalid event,Evento inválido,# internal/engine/webhooks.go:289
-Invalid filters: {0},Filtros inválidos: {0},# internal/api/api.go:1501
+Invalid filters: {0},Filtros inválidos: {0},# internal/api/api.go:1513
 Invalid link,Link inválido,# internal/engine/bulk.go:488
 Invalid location,Localização inválida,# desk/src/lib/controls/GeolocationControl.svelte:255
 "Invalid month in {0}: ""{1}""","Mês/ano inválido em {0}: ""{1}""",# internal/engine/doc.go:309
 Invalid number of days,Número de dias inválido,# core/services/api_keys.ts:37
+Invalid or expired code. Ask for a new one.,Código inválido ou expirado. Peça um novo.,# internal/engine/emailcode.go:33
 Invalid signature,Assinatura inválida,# desk/src/lib/controls/SignatureControl.svelte:162
 Invalid slug,Slug inválido,# core/doctypes/site_tenant/site_tenant.controller.ts:8
 Invalid tenant id: {0},Id de conta inválido: {0},# internal/engine/tenancy.go:330
 "Invalid time in {0}: ""{1}""","Hora inválida em {0}: ""{1}""",# internal/engine/doc.go:333
-Invalid upload: {0},upload inválido: {0},# internal/api/api.go:1861
+Invalid upload: {0},upload inválido: {0},# internal/api/api.go:1873
 Invalid username or password,Usuário ou senha inválidos,# internal/engine/auth.go:124
-Invalid {0}: {1},{0} inválido: {1},# internal/api/api.go:432
+Invalid {0}: {1},{0} inválido: {1},# internal/api/api.go:435
 Invitation sent,Convite enviado,# core/doctypes/user/user.form.ts:56
 Is Default,É Padrão,# core.doctypes.letter_head.letter_head.doctype
+"It expires in {0} minutes and can only be used once. If you did not ask for it, ignore this message: nobody can sign in without it.","Ele expira em {0} minutos e só pode ser usado uma vez. Se não foi você quem pediu, ignore esta mensagem: ninguém entra sem ele.",# core/mail/login_code.mail.ts:21
 Italic,Itálico,# desk/src/lib/controls/RichTextControl.svelte:112
 Job,Job,# core.doctypes.email_delivery.email_delivery.doctype
 Job {0} does not exist,O job {0} não existe,# internal/engine/jobs_admin.go:59
@@ -436,7 +440,7 @@ Mail Footer,Rodapé do E-mail,# core.doctypes.letter_head.letter_head.doctype
 Mail Heading Color,Cor dos Títulos do E-mail,# core.doctypes.letter_head.letter_head.doctype
 "Mail Heading Color {0} is too light to read on white: its contrast is {1}:1, and a heading needs at least 3:1","A Cor dos Títulos do E-mail {0} é clara demais para ler sobre o branco: o contraste é {1}:1, e um título precisa de pelo menos 3:1",# core/doctypes/letter_head/letter_head.controller.ts:24
 Mail is not being delivered,O e-mail não está sendo entregue,# core/doctypes/user/user.form.ts:159
-Mail template {0} does not exist,O modelo de mensagem {0} não existe,# internal/engine/mailqueue.go:97
+Mail template {0} does not exist,O modelo de mensagem {0} não existe,# internal/engine/mailqueue.go:100
 Maintenance mode,Modo de manutenção,# desk/src/routes/+layout.svelte:269
 Map,Mapa,# desk/src/lib/controls/GeolocationControl.svelte:253
 Map tools,Ferramentas do mapa,# desk/src/lib/controls/GeolocationControl.svelte:228
@@ -452,11 +456,11 @@ Merge,Mesclar,# desk/src/lib/components/FormView.svelte:368
 Merge into,Mesclar em,# desk/src/lib/components/FormView.svelte:349
 Merge into…,Mesclar em…,# desk/src/lib/components/FormView.svelte:518
 Merge {0} into…,Mesclar {0} em…,# desk/src/lib/components/FormView.svelte:345
-Method {0} accepts only {1},O método {0} aceita apenas {1},# internal/api/api.go:1318
-Method {0} does not exist on {1},Método {0} não existe em {1},# internal/api/api.go:1265
-Method {0} does not exist or is not whitelisted,Método {0} não existe ou não é whitelisted,# internal/api/api.go:1304
+Method {0} accepts only {1},O método {0} aceita apenas {1},# internal/api/api.go:1330
+Method {0} does not exist on {1},Método {0} não existe em {1},# internal/api/api.go:1277
+Method {0} does not exist or is not whitelisted,Método {0} não existe ou não é whitelisted,# internal/api/api.go:1316
 Microphone access was denied. Allow it in the browser to record a note.,O acesso ao microfone foi negado. Permita-o no navegador para gravar um áudio.,# desk/src/lib/controls/AudioRecorder.svelte:45
-Missing file field,campo file ausente,# internal/api/api.go:1865
+Missing file field,campo file ausente,# internal/api/api.go:1877
 Modified,Modificado,# desk/src/lib/components/ListView.svelte:521
 Modified by,Modificado por,# desk/src/lib/components/DocSidebar.svelte:202
 Month,Mês,# desk/src/lib/components/views/GanttView.svelte:26
@@ -504,11 +508,11 @@ No location,Sem localização,# desk/src/lib/controls/GeolocationControl.svelte:
 No notifications,Nenhuma notificação,# desk/src/routes/app/notifications/+page.svelte:34
 No permission ({0}) on {1} {2},Sem permissão ({0}) em {1} {2},# internal/api/portal.go:520
 No permission ({0}) to import {1},Sem permissão ({0}) para importar {1},# internal/engine/data_import.go:280
-No permission for report {0},Sem permissão para o relatório {0},# internal/api/api.go:1550
-No permission for the file {0},Sem permissão para o arquivo {0},# internal/engine/mailqueue.go:205
-No permission for this file,Sem permissão para este arquivo,# internal/api/api.go:1936
-No permission for workspace {0},Sem permissão para o workspace {0},# internal/api/api.go:1709
-No permission for {0},Sem permissão para {0},# internal/api/api.go:1022
+No permission for report {0},Sem permissão para o relatório {0},# internal/api/api.go:1562
+No permission for the file {0},Sem permissão para o arquivo {0},# internal/engine/mailqueue.go:208
+No permission for this file,Sem permissão para este arquivo,# internal/api/api.go:1948
+No permission for workspace {0},Sem permissão para o workspace {0},# internal/api/api.go:1721
+No permission for {0},Sem permissão para {0},# internal/api/api.go:1034
 No permission to amend {0},Sem permissão para emendar {0},# internal/engine/doc.go:1147
 No permission to complete this task,Sem permissão para concluir esta tarefa,# internal/api/assignments.go:151
 No permission to create {0},Sem permissão para criar {0},# internal/api/portal.go:452
@@ -525,10 +529,10 @@ No permission to reopen this task,Sem permissão para reabrir esta tarefa,# inte
 No permission to revoke this task,Sem permissão para revogar esta tarefa,# internal/api/assignments.go:162
 No permission to submit {0},Sem permissão para enviar {0},# internal/engine/doc.go:713
 No permission to write {0},Sem permissão para alterar {0},# internal/engine/bulk.go:158
-No recipient,Sem destinatário,# internal/engine/mailqueue.go:122
+No recipient,Sem destinatário,# internal/engine/mailqueue.go:125
 No records,Nenhum registro,# desk/src/lib/components/ReportGrid.svelte:145
 No records in this period,Nenhum registro neste período,# desk/src/lib/components/views/GanttView.svelte:81
-No report permission on {0},Sem permissão de relatório em {0},# internal/api/api.go:1563
+No report permission on {0},Sem permissão de relatório em {0},# internal/api/api.go:1575
 No results,Nenhum resultado,# desk/src/lib/components/SearchPalette.svelte:109
 No rows,Nenhuma linha,# desk/src/lib/controls/Grid.svelte:243
 No rows match the filters,Nenhuma linha corresponde aos filtros,# desk/src/lib/components/ReportGrid.svelte:145
@@ -609,7 +613,7 @@ Pick a colour from the screen,Capturar uma cor da tela,# desk/src/lib/controls/C
 Pick the highlighted option,Selecionar opção destacada,# desk/src/lib/shortcuts.ts:121
 "Plain text under every message, such as who sends it and why the reader gets it","Texto simples ao fim de cada mensagem, como quem a envia e por que o leitor a recebe",# core.doctypes.letter_head.letter_head.doctype
 Planned,Planejado,# core.doctypes.feedback.feedback.doctype
-Platform,Plataforma,# desk/src/lib/boot.svelte.ts:153
+Platform,Plataforma,# desk/src/lib/boot.svelte.ts:155
 PocketID answered {0} with something that is not JSON,O PocketID respondeu a {0} com algo que não é JSON,# internal/engine/pocketid.go:140
 PocketID created group {0} but answered without its id,O PocketID criou o grupo {0} mas respondeu sem o id dele,# internal/engine/pocketid.go:255
 PocketID did not answer ({0}): {1},O PocketID não respondeu ({0}): {1},# internal/engine/pocketid.go:128
@@ -635,7 +639,7 @@ Private,Privado,# core.doctypes.file.file.doctype
 Problem to solve,Problema a resolver,# core/mail/feedback.mail.ts:48
 Profile saved,Perfil salvo,# desk/src/lib/components/Profile.svelte:84
 Provide the document ID,Informe o ID do documento,# internal/engine/bulk.go:845
-Provide the reference document,Informe o documento de referência,# internal/api/api.go:1474
+Provide the reference document,Informe o documento de referência,# internal/api/api.go:1486
 Queued,Na fila,# core.doctypes.email_delivery.email_delivery.doctype
 Quote,Citação,# desk/src/lib/controls/RichTextControl.svelte:120
 Rating,Avaliação,# desk/src/lib/controls/RatingControl.svelte:29
@@ -664,12 +668,12 @@ Rendering print preview...,Renderizando visualização de impressão...,# desk/s
 Reopen,Reabrir,# core/doctypes/todo/to_do.form.ts:31
 Replace,Substituir,# desk/src/lib/controls/AttachControl.svelte:82
 Replay,Reenviar,# core/doctypes/webhook_delivery/webhook_delivery.form.ts:8
-Report {0} does not exist,Relatório {0} não existe,# internal/api/api.go:1546
+Report {0} does not exist,Relatório {0} não existe,# internal/api/api.go:1558
 Reported by,Enviado por,# core.doctypes.feedback.feedback.doctype
 Reporter email,E-mail de quem enviou,# core.doctypes.feedback.feedback.doctype
 Reporter name,Nome de quem enviou,# core.doctypes.feedback.feedback.doctype
 Request ID,ID da Requisição,# core.doctypes.audit_event.audit_event.doctype
-Request without a CSRF header,Requisição sem cabeçalho CSRF,# internal/api/api.go:512
+Request without a CSRF header,Requisição sem cabeçalho CSRF,# internal/api/api.go:515
 Required,Obrigatório,# desk/src/lib/form.svelte.ts:518
 Required fields,Campos obrigatórios,# desk/src/lib/components/Dialogs.svelte:20
 Resend invitation,Reenviar convite,# core/doctypes/user/user.form.ts:55
@@ -689,7 +693,7 @@ Rights,Direitos,# desk/src/lib/components/ShareModal.svelte:48
 Role,Papel,# core.doctypes.has_role.has_role.doctype
 Role {0} is repeated,Papel {0} repetido,# core/doctypes/user/user.controller.ts:10
 Roles,Papéis,# desk/src/lib/components/Profile.svelte:169
-Route {0} does not exist,rota {0} não existe,# internal/api/api.go:2101
+Route {0} does not exist,rota {0} não existe,# internal/api/api.go:2113
 Row,Linha,# desk/src/lib/components/DataImportModal.svelte:212
 Row #{0} changed,Linha #{0} alterada,# desk/src/lib/components/DocHistory.svelte:151
 Row added,Linha adicionada,# desk/src/lib/components/DocHistory.svelte:48
@@ -721,6 +725,8 @@ Select row {0},Selecionar linha {0},# desk/src/lib/components/ReportGrid.svelte:
 Select {0},Selecionar {0},# desk/src/lib/components/views/CardView.svelte:53
 Self-approval is not allowed for action '{0}' on {1} {2},Auto-aprovação não é permitida para a ação '{0}' em {1} {2},# internal/engine/workflow.go:170
 Send,Enviar,# desk/src/lib/components/FeedbackModal.svelte:261
+Send a new code,Enviar um novo código,# desk/src/routes/login/+page.svelte:154
+Send code,Enviar código,# desk/src/routes/login/+page.svelte:144
 Send context data,Enviar dados de contexto,# desk/src/lib/components/FeedbackModal.svelte:388
 Send me an email when:,Enviar um e-mail para mim quando:,# desk/src/lib/components/Profile.svelte:200
 Send password reset,Enviar redefinição de senha,# core/doctypes/user/user.form.ts:51
@@ -759,15 +765,16 @@ Showing the first {0} of {1} records; narrow the filters to see the rest,Exibind
 Showing {0} of {1} rows with errors; download them all below.,Mostrando {0} de {1} linhas com erro; baixe todas abaixo.,# desk/src/lib/components/DataImportModal.svelte:219
 Shown to the author with the status,"Mostrada a quem enviou, junto com o status",# core.doctypes.feedback.feedback.doctype
 Sign again,Assinar novamente,# desk/src/lib/controls/SignatureControl.svelte:158
-Sign in,Entrar,# desk/src/routes/login/+page.svelte:83
+Sign in,Entrar,# desk/src/routes/login/+page.svelte:106
 Sign in to continue,Faça login para continuar,# core/services/api_keys.ts:14
-Sign in to upload files,Faça login para enviar arquivos,# internal/api/api.go:1850
+Sign in to upload files,Faça login para enviar arquivos,# internal/api/api.go:1862
 Sign in with the password you just chose.,Entre com a senha que você acabou de escolher.,# desk/src/routes/login/reset/+page.svelte:56
 Sign in with {0},Entrar com {0},# desk/src/routes/login/[provider]/[tenant]/+page.svelte:55
 Sign out,Sair,# desk/src/lib/components/UserMenuItems.svelte:41
 Sign out everywhere else,Sair dos outros dispositivos,# desk/src/lib/components/Profile.svelte:239
 Sign out of every other device?,Sair de todos os outros dispositivos?,# desk/src/lib/components/Profile.svelte:124
 Sign-in provider {0} is not configured,O provedor de login {0} não está configurado,# internal/engine/identity.go:64
+Sign-in with a code by e-mail is not enabled,O acesso com código por e-mail não está habilitado,# internal/api/emailcode.go:28
 Sign-in with {0} is not available here,O login com {0} não está disponível aqui,# internal/engine/credentials.go:399
 Sign-in with {0} is unavailable. Try again later.,O login com {0} está indisponível. Tente novamente mais tarde.,# internal/engine/credentials.go:424
 Signature,Assinatura,# desk/src/lib/controls/SignatureControl.svelte:154
@@ -776,7 +783,7 @@ Signatures are signed on the form,Assinaturas são feitas no formulário,# inter
 Signed,Assinado,# desk/src/lib/components/history.ts:120
 Signing Secret,Segredo de Assinatura,# core.doctypes.webhook.webhook.doctype
 Single DocTypes cannot be deleted or renamed,DocTypes Single não podem ser excluídos ou renomeados,# internal/engine/doc.go:651
-Single sign-on failed. Try again.,O login único (SSO) falhou. Tente novamente.,# desk/src/routes/login/+page.svelte:53
+Single sign-on failed. Try again.,O login único (SSO) falhou. Tente novamente.,# desk/src/routes/login/+page.svelte:67
 Size,Tamanho,# desk/src/lib/controls/AttachControl.svelte:72
 Slug,Slug,# core.doctypes.site_tenant.site_tenant.doctype
 "Someone asked to reset the password for this account on {0}. If it was not you, ignore this message: nothing has changed.","Alguém pediu para redefinir a senha desta conta em {0}. Se não foi você, ignore esta mensagem: nada mudou.",# core/mail/reset.mail.ts:16
@@ -846,21 +853,21 @@ The password cannot be blank,A senha não pode ficar em branco,# internal/engine
 The password cannot be the same as the username,A senha não pode ser igual ao nome de usuário,# internal/engine/password.go:44
 The password must have at least {0} characters,A senha precisa ter ao menos {0} caracteres,# internal/engine/password.go:35
 The password must have at most {0} characters,A senha pode ter no máximo {0} caracteres,# internal/engine/password.go:38
-The provider did not confirm this e-mail address.,O provedor não confirmou este endereço de e-mail.,# desk/src/routes/login/+page.svelte:48
+The provider did not confirm this e-mail address.,O provedor não confirmou este endereço de e-mail.,# desk/src/routes/login/+page.svelte:62
 The record has no id,O registro não tem id,# internal/engine/import_batch.go:299
-The sign-in expired or was started in another browser. Try again.,O acesso expirou ou foi iniciado em outro navegador. Tente novamente.,# desk/src/routes/login/+page.svelte:52
+The sign-in expired or was started in another browser. Try again.,O acesso expirou ou foi iniciado em outro navegador. Tente novamente.,# desk/src/routes/login/+page.svelte:66
 The sign-in provider is required,O provedor de login é obrigatório,# internal/engine/identity.go:135
 The signature in {0} is too large (at most {1} KiB),A assinatura em {0} é grande demais (no máximo {1} KiB),# internal/signature/signature.go:108
 The signature in {0} is too large (at most {1} by {2} pixels),A assinatura em {0} é grande demais (no máximo {1} por {2} pixels),# internal/signature/signature.go:110
 The site is in maintenance mode; changes are paused. Try again shortly.,O site está em modo de manutenção; as alterações estão pausadas. Tente novamente em instantes.,# internal/engine/maintenance.go:178
 The subject of the identity is required,O subject da identidade é obrigatório,# internal/engine/identity.go:67
 The tenant {0} is disabled,A conta {0} está desativada,# internal/engine/tenancy.go:361
-The text is too long to preview,O texto é longo demais para pré-visualizar,# internal/api/api.go:1423
+The text is too long to preview,O texto é longo demais para pré-visualizar,# internal/api/api.go:1435
 The upsert key must be id or a unique field of {0},A chave do upsert precisa ser id ou um campo único de {0},# internal/engine/bulk.go:188
 The vault has not been migrated to this version: run ddcore migrate,O cofre não foi migrado para esta versão: rode ddcore migrate,# internal/engine/vault.go:333
 The webhook of delivery {0} was deleted,O webhook da entrega {0} foi excluído,# internal/engine/webhooks.go:576
 Then sign in at {0} with the {1} button.,"Depois, entre em {0} pelo botão {1}.",# core/mail/invite_sso.mail.ts:22
-There is no account for this e-mail address. Ask an admin to invite you.,Não há conta para este endereço de e-mail. Peça a um administrador para convidar você.,# desk/src/routes/login/+page.svelte:47
+There is no account for this e-mail address. Ask an admin to invite you.,Não há conta para este endereço de e-mail. Peça a um administrador para convidar você.,# desk/src/routes/login/+page.svelte:61
 There is no account for this user here. Ask an administrator to add you.,Não há conta para este usuário aqui. Peça a um administrador para cadastrar você.,# internal/engine/credentials.go:447
 There is no import run {0},Não existe a execução de importação {0},# internal/engine/import_batch.go:65
 There is no organization {0} here,Não há organização {0} aqui,# desk/src/routes/login/[provider]/[tenant]/+page.svelte:64
@@ -869,10 +876,10 @@ These choices only affect email. Notifications always appear in your inbox.,Esta
 They already have a sign-in on this site; they were told they can now work here.,A pessoa já entra neste site; foi avisada de que agora pode trabalhar aqui.,# core/doctypes/user/user.form.ts:122
 This area is for system users,Esta área é para usuários do sistema,# internal/api/portal.go:88
 This device,Este dispositivo,# desk/src/lib/components/Profile.svelte:250
-This e-mail domain is not allowed to sign in here.,Este domínio de e-mail não tem permissão para entrar aqui.,# desk/src/routes/login/+page.svelte:50
-This endpoint is for the platform's own users,Este endpoint é para os usuários da própria plataforma,# internal/api/api.go:606
-This endpoint requires an API key (Authorization: token key:secret),Este endpoint exige uma chave de API (Authorization: token chave:segredo),# internal/api/api.go:590
-This endpoint requires the System Manager role,Este endpoint exige o papel System Manager,# internal/api/api.go:622
+This e-mail domain is not allowed to sign in here.,Este domínio de e-mail não tem permissão para entrar aqui.,# desk/src/routes/login/+page.svelte:64
+This endpoint is for the platform's own users,Este endpoint é para os usuários da própria plataforma,# internal/api/api.go:609
+This endpoint requires an API key (Authorization: token key:secret),Este endpoint exige uma chave de API (Authorization: token chave:segredo),# internal/api/api.go:593
+This endpoint requires the System Manager role,Este endpoint exige o papel System Manager,# internal/api/api.go:625
 "This export has {0} rows and the limit here is {1}. Narrow the filters, or run `ddcore export` for the whole set.","Esta exportação tem {0} linhas e o limite aqui é {1}. Restrinja os filtros, ou rode `ddcore export` para o conjunto inteiro.",# internal/api/export.go:129
 This field holds no value,Este campo não guarda valor,# internal/engine/data_import.go:356
 This field is read-only,Este campo é somente leitura,# internal/engine/data_import.go:358
@@ -904,7 +911,7 @@ To-Do,Tarefas,# desk/src/lib/components/Sidebar.svelte:161
 ToDo,Tarefa,# core.doctypes.todo.todo.doctype
 Today,Hoje,# desk/src/lib/components/views/CalendarView.svelte:83
 Too many attempts. Try again in {0} second(s),Tentativas demais. Tente de novo em {0} segundo(s),# internal/engine/throttle.go:69
-Too many attempts. Try again later.,Muitas tentativas. Tente novamente mais tarde.,# desk/src/routes/login/+page.svelte:51
+Too many attempts. Try again later.,Muitas tentativas. Tente novamente mais tarde.,# desk/src/routes/login/+page.svelte:65
 Too many changes in a short time. Try again later.,Muitas alterações em pouco tempo. Tente novamente mais tarde.,# internal/api/portal.go:148
 Too many feedbacks,Feedbacks demais,# internal/engine/feedback.go:215
 Too many files,Arquivos demais,# internal/api/feedback.go:78
@@ -924,7 +931,7 @@ Unknown export format: {0},Formato de exportação desconhecido: {0},# internal/
 Unknown field: {0},Campo desconhecido: {0},# internal/engine/export.go:190
 Unknown groupBy: {0},groupBy desconhecido: {0},# internal/engine/query.go:696
 Unknown import mode: {0},Modo de importação desconhecido: {0},# internal/engine/data_import.go:272
-Unknown sign-in provider,Provedor de acesso desconhecido,# internal/api/credentials.go:48
+Unknown sign-in provider,Provedor de acesso desconhecido,# internal/api/credentials.go:41
 Unread,Não lida,# desk/src/routes/app/notifications/+page.svelte:40
 Unread notifications,Não lidas,# desk/src/routes/app/notifications/+page.svelte:23
 Unreadable colour,Cor ilegível,# core/doctypes/letter_head/letter_head.controller.ts:25
@@ -937,17 +944,19 @@ Updating needs an ID column naming the record each row changes,A atualização p
 Uploaded,Enviado em,# desk/src/lib/controls/AttachControl.svelte:74
 Uploading…,Enviando...,# desk/src/lib/controls/AttachControl.svelte:82
 Urgent,Urgente,# core.doctypes.todo.todo.doctype
-Use demo account,Usar conta de demonstração,# desk/src/routes/login/+page.svelte:92
+Use another e-mail,Usar outro e-mail,# desk/src/routes/login/+page.svelte:155
+Use demo account,Usar conta de demonstração,# desk/src/routes/login/+page.svelte:115
 Use my location,Usar minha localização,# desk/src/lib/controls/GeolocationControl.svelte:243
+Use this code to sign in to {0}:,Use este código para entrar em {0}:,# core/mail/login_code.mail.ts:19
 User,Usuário,# internal/engine/users.go:367
 User Permission,Permissão de Usuário,# core.doctypes.user_permission.user_permission.doctype
-User is disabled,Usuário desativado,# desk/src/routes/login/+page.svelte:49
+User is disabled,Usuário desativado,# desk/src/routes/login/+page.svelte:63
 User menu,Menu do usuário,# desk/src/routes/+layout.svelte:243
 User {0} already exists,O usuário {0} já existe,# internal/engine/person.go:524
 User {0} does not exist,Usuário {0} não existe,# core/services/users.ts:94
 User {0} does not exist or is disabled,Usuário {0} não existe ou está desativado,# internal/api/assignments.go:42
 User {0} is disabled,O usuário {0} está desativado,# internal/engine/impersonate.go:182
-Username,Usuário,# desk/src/routes/login/+page.svelte:89
+Username,Usuário,# desk/src/routes/login/+page.svelte:112
 Users cannot be merged,Usuários não podem ser mesclados,# internal/engine/merge.go:363
 Vault secret key ({0}) is not configured on this site,Chave secreta do cofre ({0}) não está configurada neste site,# internal/engine/vault.go:67
 Vault secret name cannot be empty,Nome do segredo do cofre não pode ser vazio,# internal/engine/vault.go:151
@@ -975,14 +984,14 @@ Won't Do,Não será feito,# core.doctypes.feedback.feedback.doctype
 Workflow,Fluxo,# core.doctypes.comment.comment.doctype
 "Workspace ""{0}"" not found.","Workspace ""{0}"" não encontrado.",# desk/src/routes/app/[workspace]/+page.svelte:47
 Workspace not found,Workspace não encontrado,# desk/src/lib/components/Workspace.svelte:79
-Workspace {0} does not exist,Workspace {0} não existe,# internal/api/api.go:1702
+Workspace {0} does not exist,Workspace {0} não existe,# internal/api/api.go:1714
 Write,Escrever,# desk/src/lib/controls/MarkdownControl.svelte:42
 Write a comment,Escreva um comentário,# desk/src/lib/components/DocSidebar.svelte:360
 "Wrong check digit in {0}: ""{1}""","Dígito verificador incorreto em {0}: ""{1}""",# internal/barcode/barcode.go:166
 "XLSX cannot carry child tables or attachments: use format=ndjson, or `ddcore export --format xlsx`, which writes one workbook per table.","O XLSX não comporta tabelas filhas nem anexos: use format=ndjson, ou `ddcore export --format xlsx`, que grava uma planilha por tabela.",# internal/api/export.go:62
 Year/month/day,Ano/mês/dia,# desk/src/lib/components/DataImportModal.svelte:157
 Yes,Sim,# desk/src/lib/components/FormView.svelte:214
-You are not impersonating anyone,Você não está impersonando ninguém,# internal/api/api.go:1761
+You are not impersonating anyone,Você não está impersonando ninguém,# internal/api/api.go:1773
 "You are signed in as {0} in {1}, but none of your roles opens a module.","Você entrou como {0} em {1}, mas nenhum dos seus papéis dá acesso a um módulo.",# desk/src/routes/app/+page.svelte:32
 "You are signed in as {0}, but none of your roles opens a module.","Você entrou como {0}, mas nenhum dos seus papéis dá acesso a um módulo.",# desk/src/routes/app/+page.svelte:33
 You cannot change this field,Você não pode alterar este campo,# internal/engine/data_import.go:360
@@ -999,7 +1008,8 @@ Your account has no portal yet. Ask the people who invited you.,Sua conta ainda 
 Your account on {0} can now work in {1}. Sign in as usual and choose it from the user menu.,Sua conta em {0} agora pode trabalhar em {1}. Entre como de costume e escolha-a no menu do usuário.,# core/mail/access.mail.ts:18
 "Your audio notes and screenshots, and the page address and context data if checked below, are sent to an AI service.","Seus áudios e prints, e o endereço da página e os dados de contexto se marcados abaixo, são enviados a um serviço de IA.",# desk/src/lib/components/FeedbackModal.svelte:343
 Your location is not available,Sua localização não está disponível,# desk/src/lib/controls/GeolocationControl.svelte:197
-Your organization,Sua organização,# desk/src/routes/login/+page.svelte:109
+Your organization,Sua organização,# desk/src/routes/login/+page.svelte:132
+Your sign-in code for {0},Seu código de acesso a {0},# core/mail/login_code.mail.ts:17
 "Your user, roles and language, the site's version and apps, your browser and the last errors on this page.","Seu usuário, papéis e idioma, a versão e os apps do site, seu navegador e os últimos erros nesta página.",# desk/src/lib/components/FeedbackModal.svelte:393
 changes are paused until the site reopens.,as alterações estão pausadas até o site reabrir.,# desk/src/routes/+layout.svelte:269
 crypto: bytes must be an integer from 1 to {0},crypto: bytes deve ser um inteiro de 1 a {0},# internal/engine/cryptoops.go:127
@@ -1024,7 +1034,7 @@ ddcore.ai.transcribe: the audio is not valid base64,ddcore.ai.transcribe: o áud
 ddcore.ai.transcribe: {0},ddcore.ai.transcribe: {0},# internal/engine/ai.go:56
 ddcore.db.lock requires a transaction,ddcore.db.lock exige uma transação,# internal/engine/query.go:942
 ddcore.db.lock: provide a key,ddcore.db.lock: informe uma chave,# internal/engine/query.go:939
-ddcore.db.savepoint requires a transaction,ddcore.db.savepoint exige uma transação,# internal/engine/engine.go:1383
+ddcore.db.savepoint requires a transaction,ddcore.db.savepoint exige uma transação,# internal/engine/engine.go:1386
 ddcore.db.sql only accepts SELECT,ddcore.db.sql aceita apenas SELECT,# internal/engine/query.go:896
 ddcore.db.tryLock requires a transaction,ddcore.db.tryLock exige uma transação,# internal/engine/query.go:957
 ddcore.db.tryLock: provide a key,ddcore.db.tryLock: informe uma chave,# internal/engine/query.go:954
@@ -1090,13 +1100,13 @@ http: {0},http: {0},# internal/engine/host.go:1129
 id is required,id é obrigatório,# internal/api/assignments.go:114
 invalid arguments in {0}: {1},argumentos inválidos em {0}: {1},# internal/engine/cryptoops.go:145
 job {0} timed out,job {0} excedeu o tempo limite,# internal/engine/jobs.go:292
-"limit must be 0 (every row) or a positive number, not {0}","limit deve ser 0 (todas as linhas) ou um número positivo, não {0}",# internal/api/api.go:1123
+"limit must be 0 (every row) or a positive number, not {0}","limit deve ser 0 (todas as linhas) ou um número positivo, não {0}",# internal/api/api.go:1135
 m,min,# desk/src/lib/controls/DurationControl.svelte:23
 manifest.json is not readable: {0},manifest.json não pôde ser lido: {0},# internal/engine/import_source.go:64
 manifest.json lists no exports,manifest.json não lista nenhuma exportação,# internal/engine/import_source.go:70
 never,nunca,# desk/src/lib/components/Profile.svelte:282
-no savepoint is open,nenhum savepoint está aberto,# internal/engine/engine.go:1403
-or,ou,# desk/src/routes/login/+page.svelte:100
+no savepoint is open,nenhum savepoint está aberto,# internal/engine/engine.go:1406
+or,ou,# desk/src/routes/login/+page.svelte:123
 "or drag them here, or paste a screenshot","ou arraste-os para cá, ou cole uma captura de tela",# desk/src/lib/components/FeedbackModal.svelte:302
 patch sql: {0},sql do patch: {0},# internal/engine/query.go:879
 print.pdf needs a doctype and an id,print.pdf precisa de um doctype e um id,# internal/engine/print.go:257
@@ -1172,21 +1182,21 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} has too many shapes (at most {1}),{0} tem formas demais (no máximo {1}),# internal/geo/geo.go:402
 {0} is a Single; an export never carries one,{0} é um Single; uma exportação nunca leva um,# internal/engine/import.go:70
 {0} is a child table,{0} é uma tabela filha,# internal/engine/doc.go:676
-{0} is a child table: edit it through the parent document,{0} é uma tabela filha: edite pelo documento pai,# internal/api/api.go:1161
+{0} is a child table: edit it through the parent document,{0} é uma tabela filha: edite pelo documento pai,# internal/api/api.go:1173
 {0} is a child table: export the DocType that embeds it.,{0} é uma tabela filha: exporte o DocType que a contém.,# internal/engine/export.go:164
 {0} is a child table: import its parent document instead,{0} é uma tabela filha: importe o documento pai,# internal/engine/data_import.go:252
 {0} is a child table; its rows travel inside their parent,{0} é uma tabela filha; suas linhas viajam dentro do pai,# internal/engine/import.go:68
 {0} is a single record and has no rows to import,{0} é um registro único e não tem linhas para importar,# internal/engine/data_import.go:255
 {0} is a tool: nothing is saved,{0} é uma ferramenta: nada é salvo,# internal/engine/doc.go:621
-{0} is a virtual DocType and cannot be written,{0} é um DocType virtual e não pode ser gravado,# internal/api/api.go:1164
+{0} is a virtual DocType and cannot be written,{0} é um DocType virtual e não pode ser gravado,# internal/api/api.go:1176
 {0} is a virtual DocType and has no child tables,{0} é um DocType virtual e não tem tabelas filhas,# internal/engine/query.go:679
 {0} is a virtual DocType: restrict its sources instead,{0} é um DocType virtual: restrinja as origens dele,# internal/engine/doc.go:1849
 {0} is already used by another account,{0} já é usado por outra conta,# internal/engine/import.go:144
 {0} is created by the application and cannot be imported from a spreadsheet,{0} é criado pela aplicação e não pode ser importado de uma planilha,# internal/engine/data_import.go:267
-"{0} is created by the application, not directly","{0} é criado pela aplicação, não diretamente",# internal/api/api.go:1180
+"{0} is created by the application, not directly","{0} é criado pela aplicação, não diretamente",# internal/api/api.go:1192
 {0} is kept by the platform: inside a tenant only server code reaches it,{0} é mantido pela plataforma: dentro de uma conta só o código do servidor o alcança,# internal/engine/tenancy.go:530
 {0} is not a Single DocType,{0} não é um DocType Single,# internal/engine/query.go:825
-{0} is not a delivery status,{0} não é um status de entrega,# internal/engine/mailqueue.go:375
+{0} is not a delivery status,{0} não é um status de entrega,# internal/engine/mailqueue.go:378
 {0} is not a file url this site can hold,{0} não é uma url de arquivo que este site possa guardar,# internal/engine/import_files.go:81
 {0} is not a job id,{0} não é um id de job,# internal/api/jobs.go:30
 {0} is not a language this site serves,{0} não é um idioma que este site oferece,# core/services/i18n.ts:25
@@ -1194,7 +1204,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 "{0} is not a number: ""{1}""","{0} não é um número: ""{1}""",# internal/engine/doc.go:123
 {0} is not a tree,{0} não é uma árvore,# internal/engine/tree.go:203
 {0} is not a user type,{0} não é um tipo de usuário,# internal/engine/users.go:76
-{0} is not a valid email address,{0} não é um endereço de e-mail válido,# internal/engine/mailqueue.go:107
+{0} is not a valid email address,{0} não é um endereço de e-mail válido,# internal/engine/emailcode.go:76
 {0} is not a valid webhook event name,{0} não é um nome de evento de webhook válido,# internal/engine/webhooks.go:289
 {0} is not an export directory: manifest.json is missing,{0} não é um diretório de exportação: falta o manifest.json,# internal/engine/import_source.go:58
 {0} is not an http or https address,{0} não é um endereço http ou https,# internal/engine/webhooks.go:598

@@ -153,6 +153,12 @@ export const api = {
   credentialTenant: (provider: string, tenant: string) =>
     request<{ data: { id: string; title: string } | null; tenancy: boolean }>("GET",
       `/api/auth/credentials/${encodeURIComponent(provider)}/tenants/${encodeURIComponent(tenant)}`, undefined, { raw: true }),
+  /** Mails a sign-in code; answers the same whether or not the address has an account (#180). */
+  emailCodeRequest: (email: string, redirect?: string | null) =>
+    request<{ ttlMinutes: number }>("POST", "/api/auth/email-code/request", { email, redirect: redirect || "" }),
+  /** Signs in with the code; answered like `login`. */
+  emailCodeLogin: (email: string, code: string) =>
+    request<{ ok: boolean; home?: string }>("POST", "/api/auth/email-code/login", { email, code }),
   logout: () => request("POST", "/api/logout"),
   /** An operator enters a tenant; "" returns to the platform space. */
   enterTenant: (tenant: string) => request("POST", "/api/tenant/enter", { tenant }),

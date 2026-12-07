@@ -23,7 +23,7 @@ const (
 	MailUncertain = "Uncertain"
 )
 
-// The framework's own two messages. Both are declared sensitive in
+// The framework's own messages. Those carrying a credential are declared sensitive in
 // core/mail/: their argument is a single-use link, and a link that can set
 // somebody's password has no business sitting in a table.
 const (
@@ -35,6 +35,9 @@ const (
 	// MailTemplateAccess tells a person who already signs in to the site that
 	// a tenant added them (#167). It carries no token.
 	MailTemplateAccess = "core.access_granted"
+	// MailTemplateLoginCode carries a sign-in code (#180); a site may name
+	// its own instead (auth.emailCode.template).
+	MailTemplateLoginCode = "core.login_code"
 	// MailTemplateFeedback is the copy of a user's feedback mailed to the
 	// site's feedback addresses.
 	MailTemplateFeedback = "core.feedback"

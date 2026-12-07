@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOIDCFromEnv(t *testing.T) {
@@ -202,5 +203,51 @@ func TestLoadValidatesSSOPolicy(t *testing.T) {
 	// a group is due only when every one of its roles is held
 	if g := pol.GroupsFor(map[string]bool{"Gestor": true, "System Manager": true}); len(g) != 1 || !g["erp-sm"] {
 		t.Errorf("GroupsFor: %v", g)
+	}
+}
+
+func TestLoadValidatesEmailCode(t *testing.T) {
+	dir := t.TempDir()
+	write := func(s string) {
+		if err := os.WriteFile(filepath.Join(dir, Name), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for body, want := range map[string]string{
+		`{"auth": {"emailCode": {"enabled": true, "ttlMinutes": 61}}}`:                                "ttlMinutes",
+		`{"auth": {"emailCode": {"enabled": true, "ttlMinutes": -1}}}`:                                "ttlMinutes",
+		`{"auth": {"emailCode": {"enabled": true, "length": 4}}}`:                                     "length",
+		`{"auth": {"emailCode": {"enabled": true, "length": 11}}}`:                                    "length",
+		`{"auth": {"emailCode": {"enabled": true, "provision": {"roles": ["System Manager"]}}}}`:      "cannot be given to everyone",
+		`{"auth": {"emailCode": {"enabled": true, "provision": {"userType": "Guest"}}}}`:              "provision.userType",
+		`{"tenancy": true, "auth": {"emailCode": {"enabled": true, "provision": {}}}}`:                `set "space": "platform"`,
+		`{"tenancy": true, "auth": {"emailCode": {"enabled": true, "provision": {"space": "alfa"}}}}`: "carries no tenant",
+		`{"auth": {"passwordLogin": false, "emailCode": {"enabled": false}}}`:                         "passwordLogin",
+	} {
+		write(body)
+		if _, _, err := Load(dir); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+
+	write(`{"auth": {"emailCode": {"enabled": true}}}`)
+	f, _, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ec := f.Auth.EmailCode
+	if ec.TTL() != 10*time.Minute || ec.CodeLength() != 6 || ec.MailTemplate() != "core.login_code" || ec.Provision != nil {
+		t.Errorf("defaults: %+v", ec)
+	}
+
+	// a code by e-mail is a way in for everyone, so password sign-in may be off
+	write(`{"tenancy": true, "auth": {"passwordLogin": false, "emailCode": {"enabled": true, "ttlMinutes": 15, "length": 8,
+		"template": "zap.login_code", "provision": {"space": "platform", "roles": ["Buyer"]}}}}`)
+	if f, _, err = Load(dir); err != nil {
+		t.Fatal(err)
+	}
+	ec = f.Auth.EmailCode
+	if ec.TTL() != 15*time.Minute || ec.CodeLength() != 8 || ec.MailTemplate() != "zap.login_code" || ec.Provision.Roles[0] != "Buyer" {
+		t.Errorf("read: %+v", ec)
 	}
 }

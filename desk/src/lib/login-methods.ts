@@ -6,12 +6,14 @@ export interface LoginOffer {
   /** the site has tenants: a credential provider asks for the organization first */
   tenancy?: boolean;
   credentials?: { id: string; label: string }[];
+  /** sign-in with a one-time code sent by e-mail (#180) */
+  emailCode?: { ttlMinutes: number; length: number };
 }
 
 /** A tab of the sign-in screen: the e-mail and password form, or an app's credential provider. */
 export interface LoginMethod {
   key: string;
-  kind: "password" | "credential";
+  kind: "password" | "emailCode" | "credential";
   /** the provider's id, for a credential method */
   id?: string;
   label: string;
@@ -22,12 +24,14 @@ export const tenantKey = (provider: string) => "ddcore.login.tenant." + provider
 
 /**
  * The tabs, in order: the e-mail form when the site offers password sign-in,
- * then one per credential provider. Admin's own form, when password sign-in
- * is off, is not a tab: it is reached through its own link.
+ * the code by e-mail when it offers that, then one per credential provider.
+ * Admin's own form, when password sign-in is off, is not a tab: it is reached
+ * through its own link.
  */
-export function loginMethods(offer: LoginOffer | undefined, emailLabel: string): LoginMethod[] {
+export function loginMethods(offer: LoginOffer | undefined, emailLabel: string, codeLabel = "Code by e-mail"): LoginMethod[] {
   const out: LoginMethod[] = [];
   if (offer?.password !== false) out.push({ key: "password", kind: "password", label: emailLabel });
+  if (offer?.emailCode) out.push({ key: "emailCode", kind: "emailCode", label: codeLabel });
   for (const c of offer?.credentials ?? []) {
     out.push({ key: "cred:" + c.id, kind: "credential", id: c.id, label: c.label });
   }

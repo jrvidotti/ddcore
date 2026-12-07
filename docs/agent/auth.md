@@ -18,7 +18,8 @@ account out exactly as production does or the rehearsal proves nothing:
   "inviteHours": 72,
   "secureCookie": null,       // null = decide per request
   "selfServiceApiKeys": true,
-  "passwordLogin": true       // false = single sign-on only (Admin keeps a password)
+  "passwordLogin": true,      // false = no password sign-in (Admin keeps a password)
+  "emailCode": { "enabled": false }  // sign-in with a code sent by e-mail; see below
 }
 ```
 
@@ -299,7 +300,7 @@ the reason a disabled account is. The desk hides the form behind an
 *Admin sign-in* link.
 Admin keeps a password so that an outage at the provider is not also an
 outage of the site's administration. Setting `false` with no provider
-configured is refused at load.
+configured and `emailCode` off is refused at load.
 
 `/api/boot` exposes `site.login.password` and `site.login.providers`
 (`{id, label}` only) to the sign-in screen.
@@ -406,6 +407,90 @@ provider may carry it. The admin API is reached at the issuer URL with the
   (`groupsToCreate` in `--json`) as created on first use: that list is not a
   warning, and the doctor never creates anything itself.
 
+## Sign-in with a code by e-mail
+
+A visitor types their address, receives a short code there, and types it back. They are then
+signed in **as the person**, the way a password or single sign-on signs them in (#180). The
+framework owns the parts that make this safe: storing the code, the throttle, the lockout and the
+audit.
+
+```jsonc
+"auth": {
+  "emailCode": {
+    "enabled": true,
+    "ttlMinutes": 10,               // 1–60, default 10
+    "length": 6,                    // digits, 6–10, default 6
+    "template": "zap.login_code",   // optional: an app's own template; default core.login_code
+    "provision": { "space": "platform", "userType": "Website User", "roles": ["Buyer"] }  // optional
+  }
+}
+```
+
+**The flow.**
+
+- `POST /api/auth/email-code/request` with `{email, redirect}` answers `200 {ttlMinutes}` for
+  every well-formed address. The answer is the same whether or not the address has an account,
+  is disabled, or is a `.invalid` placeholder: the endpoint cannot be asked who has an account. A
+  code is mailed only to an enabled person with that address, or, with `provision`, to an address
+  nobody on the site has. A malformed address is a `ValidationError`. With `emailCode` off, both
+  routes answer 404.
+- `POST /api/auth/email-code/login` with `{email, code}` is answered like `POST /api/login`: the
+  `sid` cookie and `{ok, home}`. `home` follows the `redirect` the code was requested with,
+  checked as a single sign-on redirect is. A Website User lands there when it is `/portal/…` or an
+  app's static site, and in `/portal` otherwise.
+- The session works where a password session would. On a site with tenancy, that is the tenant
+  the person last worked in, and they can move between their own tenants (`tenancy`, "People in
+  several tenants"). It is never bound to one tenant the way a credential provider's session is.
+- `/api/boot` carries `site.login.emailCode: {ttlMinutes, length}`. The desk's `/login` then
+  offers a *Code by e-mail* tab: the address, then the code.
+
+**The code.**
+
+- Each address has one live code. Asking again replaces the previous code, along with its count
+  of tries.
+- The right code is spent at once. A wrong one counts against the code, and five wrong tries
+  burn it.
+- Wrong, expired, spent, replaced and never-issued codes all get the same refusal.
+- Codes are kept in `ddcore_login_code`, hashed with a salt for each row. Like a person's
+  password, that table is the site's: no tenant code can read it, `ddcore.db.sql` included. A
+  six-digit code cannot resist an offline guess from a dump of that table. What protects it is
+  that the table is out of reach, that the code lives only minutes, and that it is burnt after a
+  few wrong tries.
+- The hourly sweep (`Housekeeping`) deletes expired codes.
+
+**Throttle.**
+
+- *Asking* for a code is throttled like forgot-password, since it sends mail: three requests per
+  address and ten per client address in the lockout window.
+- *Signing in* with a code passes a password sign-in's throttle, **under the same keys**:
+  `maxLoginAttempts` failures per address and `maxLoginAttempts × 5` per client address. A code
+  and a password are two ways to guess the same account, so switching between them resets
+  nothing, a lockout holds against both, and `ddcore user unlock` lifts both.
+
+**The message** is `core.login_code`, declared `sensitive`. The code goes out with the job and is
+never written to `tab_email_delivery`, and the subject does not contain it. To send it with an
+app's own wording, set `template` to the name of one of the app's templates. That template
+receives `{code, minutes}` and must be declared `sensitive: true`. A missing or non-sensitive
+template fails the load. With the `log` transport (development), the code is written to the log
+in place of being mailed, as a recovery link is. `ddcore doctor` warns when `emailCode` is on but
+mail is not delivered.
+
+**Creating the account.** `provision` takes the same policy as single sign-on's (see
+*Creating the account on the first sign-in*), with the same refusals at load. On a site with
+tenancy it requires `"space": "platform"`. When a code comes back for an address nobody on the
+site has, the account is created as the policy says, with the address's local part as its name.
+The session then opens, and `account.provision` records `{"method": "emailCode"}`. The account
+is created when the code comes back, never when it is asked for, so asking for codes creates
+nothing.
+
+**Audit.** Each sign-in attempt writes `account.login_email_code`, `Allowed` or `Denied`, with the
+address and, when denied, a `reason`: `invalid`, `no_account`, `ambiguous`, `disabled` or `error`.
+It is filed in the space the person landed in, or in the platform space when no one signed in. The
+code itself is never recorded. A throttled attempt writes nothing, as with single sign-on.
+
+**`passwordLogin: false`** does not affect the code sign-in. A site whose only ways in are codes
+(and Admin's password) may set it without configuring any OIDC provider.
+
 ## Sign-in through an app (credential providers)
 
 Some people sign in with the username and password of **another system** — an
@@ -501,7 +586,7 @@ sign-in:
   `ambiguous`, `disabled`, `not_offered`, `tenant` or `unavailable`. A
   throttled attempt writes nothing, as with single sign-on.
 - **`passwordLogin: false`** does not touch credential providers. The check
-  that refuses `false` with no OIDC provider configured still applies.
+  that refuses `false` with no OIDC provider and no `emailCode` still applies.
 - **The endpoint** is `POST /api/auth/credentials/<id>/login` with
   `{tenant, usr, pwd}`, answered like `/api/login`. A tenant that does not
   exist or is disabled is answered like a wrong password. `/api/boot` lists
@@ -717,7 +802,7 @@ every read through the API, absent from `Version`, absent from an export.
 ## Housekeeping
 
 `core.services.auth.sweep` deletes expired sessions, old tokens, old
-attempts and expired single sign-on states, hourly, where the site enables the scheduler. It is hygiene and never
+attempts, expired single sign-on states and expired sign-in codes, hourly, where the site enables the scheduler. It is hygiene and never
 correctness: every read path filters on expiry itself, so if it never ran
 nothing would become valid again — the tables would only grow.
 

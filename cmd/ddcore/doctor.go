@@ -369,6 +369,21 @@ func gatherDoctor(ctx context.Context, cfg *config.File, windowMin int, updateCh
 		rep.SSO.Providers = append(rep.SSO.Providers, sp)
 	}
 
+	if ec := cfg.Auth.EmailCode; ec.Enabled {
+		// a sign-in that arrives by mail is only as good as the mail
+		if !e.MailDelivers() {
+			rep.Warnings = append(rep.Warnings, "auth.emailCode is on but mail is not delivered (transport "+mailSummary(cfg)+"): nobody receives a sign-in code")
+		}
+		if ec.Provision != nil {
+			for _, r := range ec.Provision.Roles {
+				rows, err := db.Select(ctx, e.DB.Pool, `SELECT 1 FROM tab_role WHERE id = $1`, r)
+				if err == nil && len(rows) == 0 {
+					rep.Warnings = append(rep.Warnings, fmt.Sprintf("auth.emailCode.provision gives role %q, which does not exist", r))
+				}
+			}
+		}
+	}
+
 	for _, x := range e.ExternalDBs() {
 		// Like an SSO provider, an external database that does not answer is
 		// a warning: only the reports that read it are affected.

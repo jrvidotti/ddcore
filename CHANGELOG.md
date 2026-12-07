@@ -23,6 +23,19 @@ older series, and `whats_new` reads across every one of them.
   the identity and opens the session there. Someone with a row in any space is never provisioned,
   and a tenant that later adds the address joins the same person. A `space` other than `"platform"`
   is refused at load. See `auth`, "Creating the account on the first sign-in".
+- **Sign-in with a one-time code by e-mail (#180).** `auth.emailCode` (`enabled`, `ttlMinutes`,
+  `length`) offers a passwordless sign-in. `POST /api/auth/email-code/request` with
+  `{email, redirect}` mails a code and answers the same for every address. `POST
+  /api/auth/email-code/login` with `{email, code}` signs in **as the person**, answered like
+  `/api/login`: on a site with tenancy the session lands where the person last worked and can move
+  between their own tenants. The framework keeps the code (`ddcore_login_code`: hashed, one per
+  address, burnt after five wrong tries, out of tenant code's reach). Signing in with a code uses
+  the password throttle under the same keys, so a lockout holds against both and
+  `ddcore user unlock` lifts both. Each attempt is audited as `account.login_email_code`. The code
+  is mailed with the sensitive `core.login_code`, or with an app's own template named in
+  `template`, which must be sensitive. `provision` takes the single sign-on policy, platform space
+  included. `passwordLogin: false` does not affect it, and the desk's `/login` gains a *Code by
+  e-mail* tab. See `auth`, "Sign-in with a code by e-mail".
 
 ## 0.33.7 — 2026-12-03
 
