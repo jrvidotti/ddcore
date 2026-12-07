@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.10 — 2026-12-07
+
 ### Added
 
 - **Work in one of your own spaces per request with `X-Tenant` (#181).** A session of someone who
