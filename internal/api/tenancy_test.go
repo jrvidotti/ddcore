@@ -83,11 +83,13 @@ func TestTenantAPI_RequestsStayInTheirTenant(t *testing.T) {
 	x.expect(x.call("PUT", "/api/resource/Pessoa/Cliente%20de%20alfa", map[string]any{"tipo": "PJ"}, b), 404, "")
 	x.expect(x.call("DELETE", "/api/resource/Pessoa/Cliente%20de%20alfa", nil, b), 404, "")
 
-	// naming another tenant in the header changes nothing for a tenant's user
-	r = x.call("GET", "/api/resource/Pessoa", nil, b, "X-Tenant", "alfa")
+	// naming a tenant she does not work in is refused (#181), and leaves
+	// her where she was
+	x.expect(x.call("GET", "/api/resource/Pessoa", nil, b, "X-Tenant", "alfa"), 403, "")
+	r = x.call("GET", "/api/resource/Pessoa", nil, b, "X-Tenant", "beta")
 	x.expect(r, 200, "")
 	if got := ids(r); got != "Cliente de beta" {
-		t.Fatalf("beta, naming alfa, lists %q", got)
+		t.Fatalf("beta, naming beta, lists %q", got)
 	}
 
 	// an API key works in its user's tenant too
@@ -148,6 +150,19 @@ func TestTenantAPI_TheOperatorEntersATenant(t *testing.T) {
 	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, key, "X-Tenant", "beta")); got != "Cliente de beta" {
 		t.Fatalf("the operator's key, naming beta, lists %q", got)
 	}
+	// and with the session: a request names its tenant without moving it,
+	// and an empty header names the platform space (#181)
+	x.expect(x.call("POST", "/api/tenant/enter", map[string]any{"tenant": "alfa"}, admin), 200, "")
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, admin, "X-Tenant", "beta")); got != "Cliente de beta" {
+		t.Fatalf("the operator's session, naming beta, lists %q", got)
+	}
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, admin, "X-Tenant", "")); got != "" {
+		t.Fatalf("the operator's session, naming the platform space, lists %q", got)
+	}
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, admin)); got != "Cliente de alfa" {
+		t.Fatalf("without the header the operator's session lists %q", got)
+	}
+	x.expect(x.call("POST", "/api/tenant/enter", map[string]any{"tenant": ""}, admin), 200, "")
 
 	// a platform System Manager is an operator and keeps the role inside
 	root := "sid:" + x.sid("root@x.com")

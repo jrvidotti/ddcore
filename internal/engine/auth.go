@@ -577,14 +577,15 @@ func (e *Engine) DropSessions(ctx context.Context, q db.Querier, user, exceptSid
 // DropSessionsIn is DropSessions for the sessions working in one space
 // (#167): what disabling or deleting a person's row in a tenant ends, while
 // their sessions elsewhere go on. A session that recorded no space yet is
-// taken to be in any.
+// taken to be in any, and one that reached the space through X-Tenant is
+// in it too (#181).
 func (e *Engine) DropSessionsIn(ctx context.Context, q db.Querier, user, tenant string) (int, error) {
 	return e.dropSessionsIn(ctx, q, user, "", &tenant)
 }
 
 func (e *Engine) dropSessionsIn(ctx context.Context, q db.Querier, user, exceptSid string, tenant *string) (int, error) {
 	rows, err := db.Select(ctx, q, `DELETE FROM ddcore_session WHERE "user" = $1 AND sid <> $2
-		AND ($3::text IS NULL OR coalesce(data->>'tenant', $3) = $3) RETURNING sid`, user, exceptSid, tenant)
+		AND (`+sessionInSpace("$3")+`) RETURNING sid`, user, exceptSid, tenant)
 	if err != nil {
 		return 0, err
 	}
@@ -596,6 +597,14 @@ func (e *Engine) dropSessionsIn(ctx context.Context, q db.Querier, user, exceptS
 		return 0, err
 	}
 	return len(sids), e.forgetSessions(ctx, q, sids)
+}
+
+// sessionInSpace is the condition a ddcore_session row meets when it works
+// in the space the text parameter p names, or p is NULL: the space it
+// entered, none recorded yet, or one it reached through X-Tenant (#181).
+func sessionInSpace(p string) string {
+	return p + `::text IS NULL OR coalesce(data->>'tenant', ` + p + `) = ` + p +
+		` OR (jsonb_typeof(data->'spaces') = 'array' AND data->'spaces' ? ` + p + `)`
 }
 
 // endSessions deletes a session and forgets it.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -831,8 +832,18 @@ func (e *Engine) Spaces(ctx context.Context) ([]string, error) {
 
 // SpaceReq is what a request says about the space it wants.
 type SpaceReq struct {
-	// Header is the X-Tenant header, which only an operator may use.
-	Header string
+	// Header is the X-Tenant header, when HeaderSet: the space this one
+	// request works in, without moving the session (#181). An operator names
+	// any tenant; anyone else one of their own enabled spaces. Empty names
+	// the platform space; an absent header names nothing.
+	Header    string
+	HeaderSet bool
+	// Sid is the session the request came with, and Visited the spaces it
+	// has already reached through the header: one it reaches for the first
+	// time is recorded on the session, so that what ends that tenant's
+	// sessions ends it too.
+	Sid     string
+	Visited []string
 	// Session is the space the session row records, when SessionSet.
 	Session    string
 	SessionSet bool
@@ -845,10 +856,12 @@ type SpaceReq struct {
 // RequestSpace is how a request finds where it works. An operator works in
 // the platform space or the tenant named. Anyone else works in one of their
 // own enabled memberships: the one the session records, or else where they
-// land (LandingSpace). A credential bound to a space stays there; only an
-// operator's platform key moves, with X-Tenant. Everything the request does
-// afterwards, in a transaction or outside one, reads its space from the
-// context returned. A disabled tenant is refused here.
+// land (LandingSpace). X-Tenant names the space for one request, among the
+// same ones, and is refused like EnterTenant otherwise (#181). A credential
+// bound to a space stays there; of those only an operator's platform key
+// moves, with X-Tenant. Everything the request does afterwards, in a
+// transaction or outside one, reads its space from the context returned. A
+// disabled tenant is refused here.
 func (e *Engine) RequestSpace(ctx context.Context, user string, req SpaceReq) (context.Context, error) {
 	on, err := e.tenancy(ctx)
 	if err != nil || !on {
@@ -876,7 +889,7 @@ func (e *Engine) RequestSpace(ctx context.Context, user string, req SpaceReq) (c
 				return ctx, cerr.Auth("User is disabled")
 			}
 		}
-	case operator && req.Header != "":
+	case operator && req.HeaderSet:
 		space = req.Header
 	case operator && req.Fixed != nil:
 		space = ""
@@ -894,11 +907,40 @@ func (e *Engine) RequestSpace(ctx context.Context, user string, req SpaceReq) (c
 		} else if space, err = e.LandingSpace(ctx, user); err != nil {
 			return ctx, err
 		}
+		if req.HeaderSet {
+			// one of their own, or refused exactly as EnterTenant refuses:
+			// a tenant they do not work in reads as one that does not exist
+			if m, ok := membershipIn(ms, req.Header); !ok || !m.Enabled || e.checkNamed(ctx, req.Header) != nil {
+				if err := e.RecordAudit(WithTenant(ctx, space), user, "tenant.enter", "Denied", meta.TenantDocType, req.Header, map[string]any{"via": "header"}); err != nil {
+					e.Log.Warn("could not record a refused action", "action", "tenant.enter", "err", err)
+				}
+				return ctx, cerr.Permission("You do not work in tenant {0}", req.Header)
+			}
+			space = req.Header
+		}
 	}
 	if err := e.checkNamed(ctx, space); err != nil {
 		return ctx, err
 	}
+	if req.HeaderSet && req.Sid != "" && req.SessionSet && space != req.Session && !slices.Contains(req.Visited, space) {
+		if err := e.noteVisit(ctx, req.Sid, space); err != nil {
+			return ctx, err
+		}
+	}
 	return WithTenant(ctx, space), nil
+}
+
+// noteVisit records on a session a space it reached through X-Tenant, once:
+// what ends the sessions working in that tenant ends this one too (#181).
+func (e *Engine) noteVisit(ctx context.Context, sid, space string) error {
+	if _, err := e.DB.Pool.Exec(ctx, `UPDATE ddcore_session
+		SET data = coalesce(data, '{}'::jsonb) || jsonb_build_object('spaces', coalesce(data->'spaces', '[]'::jsonb) || to_jsonb($2::text))
+		WHERE sid = $1 AND NOT coalesce(data->'spaces', '[]'::jsonb) ? $2`, sid, space); err != nil {
+		return err
+	}
+	key := "sidtenant:" + sid
+	e.Cache.Del(key)
+	return broadcastInvalidation(ctx, e.DB.Pool, []string{key}, nil)
 }
 
 // SessionSpace is what a session row says about its space.
@@ -909,6 +951,8 @@ type SessionSpace struct {
 	// Bound is whether the session may not leave it: one a tenant's
 	// credential provider opened.
 	Bound bool
+	// Visited is the other spaces it has worked in through X-Tenant.
+	Visited []string
 }
 
 // SessionTenant is the space a session works in, as its row records it.
@@ -922,10 +966,13 @@ func (e *Engine) SessionTenant(ctx context.Context, sid string) SessionSpace {
 	}
 	var tenant *string
 	var bound bool
-	if err := e.DB.Pool.QueryRow(ctx, `SELECT data->>'tenant', coalesce(data->>'bound', '') <> '' FROM ddcore_session WHERE sid = $1`, sid).Scan(&tenant, &bound); err != nil {
+	var visited []string
+	if err := e.DB.Pool.QueryRow(ctx, `SELECT data->>'tenant', coalesce(data->>'bound', '') <> '',
+		coalesce((SELECT array_agg(v) FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(data->'spaces') = 'array' THEN data->'spaces' END) v), '{}')
+		FROM ddcore_session WHERE sid = $1`, sid).Scan(&tenant, &bound, &visited); err != nil {
 		return SessionSpace{}
 	}
-	out := SessionSpace{Bound: bound}
+	out := SessionSpace{Bound: bound, Visited: visited}
 	if tenant != nil {
 		out.Tenant, out.Set = *tenant, true
 	}

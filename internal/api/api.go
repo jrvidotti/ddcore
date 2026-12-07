@@ -526,6 +526,7 @@ func (s *Server) auth(next http.Handler) http.Handler {
 			} else if u != "" {
 				sp := s.E.SessionTenant(r.Context(), ck.Value)
 				req.Session, req.SessionSet = sp.Tenant, sp.Set
+				req.Sid, req.Visited = ck.Value, sp.Visited
 				if sp.Bound {
 					req.Fixed = &sp.Tenant
 					bound = true
@@ -542,11 +543,13 @@ func (s *Server) auth(next http.Handler) http.Handler {
 			info.user, info.by = u, real
 		}
 		// On a site with tenancy the request works in one space: the one its
-		// session works in, among its user's own (#167); for an operator also
-		// any tenant, entered with the session or, with a platform API key,
-		// named per request by a header.
-		if real == "" {
-			req.Header = r.Header.Get("X-Tenant")
+		// session works in, among its user's own (#167), or another of them
+		// that X-Tenant names for this request alone (#181); for an operator
+		// also any tenant, entered with the session or named by the header.
+		// A credential bound to its space, or an impersonation, stays put.
+		// An empty header names the platform space; no header names nothing.
+		if _, ok := r.Header["X-Tenant"]; ok && real == "" {
+			req.Header, req.HeaderSet = strings.TrimSpace(r.Header.Get("X-Tenant")), true
 		}
 		ctx, err := s.E.RequestSpace(r.Context(), u, req)
 		if err != nil {

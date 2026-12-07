@@ -27,7 +27,7 @@ Code always runs in exactly one space:
 
 | Who | Space |
 | --- | --- |
-| A user | One of the person's own tenants: the one the session entered, or where they landed when they signed in. Most people work in one tenant; one person may work in several (see [People in several tenants](#people-in-several-tenants)) |
+| A user | One of the person's own tenants: the one the session entered, or where they landed when they signed in, or the one a request names with `X-Tenant`. Most people work in one tenant; one person may work in several (see [People in several tenants](#people-in-several-tenants)) |
 | `Admin`, and a System Manager whose account is in the platform space (an **operator**) | The platform space, until they *enter* a tenant |
 | A background job | The space it was enqueued in |
 | A scheduled method, a migration's fixtures, `afterInstall`, `afterMigrate` | The platform space |
@@ -35,8 +35,9 @@ Code always runs in exactly one space:
 
 Nothing reads the documents of two spaces at once. The operator works in a tenant by entering
 it: the tenant menu in the Desk's user menu, `--tenant` on the command line, the
-`X-Tenant` header with an API key, or `ddcore.tenant.run` in server code. A person who works
-in several tenants moves between their own tenants with the same menu.
+`X-Tenant` header, or `ddcore.tenant.run` in server code. A person who works
+in several tenants moves between their own tenants with the same menu, or names one of them per
+request with `X-Tenant` (see [HTTP](#http)).
 
 A site with tenancy on and no tenant created behaves like a site without it: everything is in
 the platform space.
@@ -273,7 +274,9 @@ Per person, across the site:
 then **lands** in the tenant they last worked in, or else the first of their tenants by title. A
 person whose every row is disabled, or whose every tenant is switched off, is disabled. The
 desk's user menu lists the person's own tenants (and only those) when there is more than one. Picking
-one moves the session, and every open tab with it, as it does for the operator. A session opened by an
+one moves the session, and every open tab with it, as it does for the operator. A client that works in
+several of them at once (a server in between serving several areas, say) names one per request
+with `X-Tenant` instead, and moves nothing (see [HTTP](#http)). A session opened by an
 app's credential provider (`/login/<provider>/<tenant>`) stays in that tenant. The tenant decides whom
 its provider signs in, so that session cannot reach the person's other tenants.
 
@@ -303,8 +306,9 @@ the password cannot be changed. An operator's power comes from the platform spac
 tenant that gave their address a row of its own, the operator is that tenant's member.
 Only another operator may impersonate an operator.
 
-**Disabling or deleting** a person's row in a tenant ends the sessions working in that tenant. Their
-sessions in their other tenants go on. Their password and identities go with their last row only.
+**Disabling or deleting** a person's row in a tenant ends the sessions working in that tenant. So
+does that tenant's administrator revoking their sessions. A session that worked there through
+`X-Tenant` counts as working there, so it ends too. Their sessions in their other tenants go on. Their password and identities go with their last row only.
 
 **Groups as roles.** Single sign-on does not map groups to roles for a person in more than one
 space, and the PocketID role sync leaves them alone: each tenant gives such a person their roles
@@ -521,12 +525,30 @@ operator is still refused.
 A request works in one of its user's own tenants: the one the session entered
 (`POST /api/tenant/enter {"tenant": "acme"}`), or the one it landed in at sign-in. For an
 operator it works in the platform space, or in any tenant the session entered (an empty tenant
-leaves), or — with a platform API key — in the tenant named by `X-Tenant`. The header is
-ignored for anyone who is not an operator. An API key works in the tenant of the row it was made
-for. An impersonation works in the tenant it began in.
+leaves).
 
-`/api/tenant/enter` refuses a tenant the person does not work in exactly as one that does not
-exist ("You do not work in tenant …"), so it tells them nothing about it.
+The `X-Tenant` header names the space of **one request**, without moving the session:
+
+```
+GET /api/method/eventos.services.promoter.dashboard?org=paroquia-x
+X-Tenant: paroquia-x
+Cookie: sid=...
+```
+
+- On a session, it names one of the person's own spaces: a tenant where their row is enabled, or
+  `""` (the header present and empty) for their platform row. An operator names any tenant, and
+  `""` for the platform space, with a session or a platform API key.
+- Without the header, nothing changes. With it, the session's space stays the same, and so
+  does where the next sign-in lands. Other tabs and requests on the same session are not affected.
+- Everything the request does works in that space, including `GET /api/boot` (its `site.tenant`)
+  and `/api/events`.
+- The header is ignored by a credential that stays in its tenant: an API key (it works in the
+  tenant of the row it was made for), a session a tenant's credential provider opened, and an
+  impersonation (it works in the tenant it began in).
+
+`/api/tenant/enter` and `X-Tenant` refuse a tenant the person does not work in exactly as one
+that does not exist ("You do not work in tenant …", 403), so it tells them nothing about it. A
+disabled tenant, a disabled row and a platform row they do not have are refused the same way.
 
 `GET /api/boot` carries `site.tenant`: `{ id, title, platform }`, plus `tenants`. For an
 operator, `tenants` is every tenant. For a person who works in more than one, it is their own

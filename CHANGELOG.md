@@ -14,6 +14,27 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **Work in one of your own spaces per request with `X-Tenant` (#181).** A session of someone who
+  works in several spaces may name one of them on each request. It can be a tenant where their row
+  is enabled, or `""` (the header present and empty) for their platform row. The session does not
+  move, so other tabs, and a server in between serving several areas at once, keep working where
+  they are. Without the header nothing changes. A space they do not work in is refused as
+  `/api/tenant/enter` refuses it ("You do not work in tenant …", 403). API keys, sessions opened by
+  a tenant's credential provider, and impersonations still ignore the header. A session that
+  reached a tenant this way ends when that tenant disables, deletes or revokes the person. See
+  [tenancy](docs/agent/tenancy.md#http).
+
+### Changed
+
+- **`X-Tenant` from a tenant's user who does not work in the named tenant is refused (#181).**
+  Before, the header was ignored for anyone but an operator, and the request quietly worked in
+  the session's tenant. Now it gets a 403. A client that sends the header must name a space the
+  person works in, or leave the header out.
+- **An empty `X-Tenant` from an operator's session names the platform space (#181).** Before, it
+  meant the tenant the session had entered. Leave the header out to keep that.
+
 ## 0.33.9 — 2026-12-07
 
 ### Added
