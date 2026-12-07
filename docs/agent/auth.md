@@ -181,6 +181,8 @@ provider's button — anyone with a Google account may use it — declares it pe
 "auth": { "sso": { "google": { "provision": { "userType": "Website User", "roles": [] } } } }
 ```
 
+On a site with tenancy, add `"space": "platform"` (#179); see the last bullet.
+
 - When a sign-in would end in `no_account`, the address is present, `email_verified` is true
   and it passes `_ALLOWED_DOMAINS`, the callback creates the User in its own transaction: enabled,
   with no password, `full_name` from the `name` claim (the address's local part without one), the
@@ -190,8 +192,14 @@ provider's button — anyone with a Google account may use it — declares it pe
   an existing account is linked, never duplicated.
 - **Refused at load:** `Admin`, `Guest`, `All` or `System Manager` in `roles` (whoever has an
   account at the provider would get it), a `userType` other than `Website User` or `System User`,
-  a policy for a provider not configured, and a site with tenancy (a sign-in carries no tenant to
-  create the person in). `ddcore doctor` warns about a role that does not exist.
+  a policy for a provider not configured, and a `space` other than `"platform"`.
+  `ddcore doctor` warns about a role that does not exist.
+- **On a site with tenancy** the policy must say `"space": "platform"`, or the load stops. A sign-in
+  carries no tenant, so the person is created in the **platform space**, as a customer of the
+  platform rather than a member of a tenant; the session works there. Someone who already has a row
+  in any space is never provisioned: the sign-in finds them and lands them as usual. A tenant that
+  later adds the same address joins the same person (`tenancy`, "People in several tenants"). With
+  `System Manager` refused, a person created this way is never an operator.
 - A Website User created this way lands where the sign-in asked when that is `/portal/…` or an
   app's static site (`www`, e.g. `/api/auth/oidc/google/start?redirect=/app-site/`); anywhere
   else, in `/portal`.
@@ -716,9 +724,9 @@ nothing would become valid again — the tables would only grow.
 ## Not here yet
 
 A real CSRF token (the check is header-presence only), MFA, LDAP,
-creating the account on a first sign-in on a site with tenancy (without
-tenancy it is `auth.sso.<id>.provision`; an app's credential provider covers
-signing in against another system, not creating the account), a User without an e-mail (a
+creating the account on a first sign-in **inside a tenant** (a sign-in creates it in the platform
+space; an app's credential provider covers signing in against another system, not creating the
+account), a User without an e-mail (a
 placeholder `.invalid` address stands in), choosing the tenant by hostname, provisioning at providers other than PocketID, provider-initiated (single) logout, a screen to see or remove one's
 linked identities (an administrator links and unlinks with `ddcore user link|unlink` or
 `core.services.users`), matching a first sign-in on a claim other than the e-mail, e-mail

@@ -601,11 +601,13 @@ as "no data". A tenant-only DocType (`space: "tenant"`) is refused there with th
   place a person names a tenant is an app's credential provider (`auth`, "Sign-in through an
   app"): its tab asks for the organization's id and signs in at `/login/<provider>/<tenant>`.
   No tenant is ever listed to a visitor.
-- **`Guest` is in the platform space.** Anonymous pages see no tenant's documents; signed-in
-  portals work, since a Website User belongs to a tenant.
-- **Single sign-on** and **credential providers** sign in accounts that exist. They do not
-  create them (single sign-on has no tenant to put them in). Single sign-on finds the person, then
-  lands them like a password sign-in does.
+- **`Guest` is in the platform space.** Anonymous pages see no tenant's documents. Signed-in
+  portals work: a Website User belongs to a tenant, or to the platform space when a sign-in
+  created them there.
+- **Credential providers** sign in accounts that exist; they do not create them. **Single
+  sign-on** finds the person, then lands them like a password sign-in does. It creates someone it
+  does not find only with `auth.sso.<id>.provision` and `"space": "platform"`, and then in the
+  platform space, never in a tenant: a sign-in carries no tenant (#179).
 - **Files** are checked through their `File` document, which is the tenant's. A *public* file's
   URL is unguessable but answers anyone who has it, as on any site. Storage keys carry no tenant.
 - **Backup and restore** are of the whole database. There is no per-tenant backup or quota.

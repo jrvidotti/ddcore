@@ -137,23 +137,38 @@ func TestLoadValidatesSSOPolicy(t *testing.T) {
 	t.Setenv("DDCORE_OIDC_POCKETID_CLIENT_SECRET", "s")
 
 	for body, want := range map[string]string{
-		`{"auth": {"sso": {"google": {"groupRoles": {"a": ["Gestor"]}}}}}`:               "no provider",
-		`{"auth": {"sso": {"pocketid": {"groupRoles": {"a": ["Admin"]}}}}}`:              "cannot be granted",
-		`{"auth": {"sso": {"pocketid": {"groupRoles": {"a": []}}}}}`:                     "maps to no role",
-		`{"auth": {"sso": {"pocketid": {"groupRoles": {"a": ["System Manager", ""]}}}}}`: "role name is empty",
-		`{"auth": {"sso": {"pocketid": {"missingGroups": "none"}}}}`:                     "missingGroups",
-		`{"auth": {"sso": {"pocketid": {"provision": {"roles": ["System Manager"]}}}}}`:  "cannot be given to everyone",
-		`{"auth": {"sso": {"pocketid": {"provision": {"roles": ["admin"]}}}}}`:           "cannot be given to everyone",
-		`{"auth": {"sso": {"pocketid": {"provision": {"userType": "Guest"}}}}}`:          "provision.userType",
-		`{"auth": {"sso": {"google": {"provision": {}}}}}`:                               "no provider",
-		`{"tenancy": true, "auth": {"sso": {"pocketid": {"provision": {}}}}}`:            "not available on a site with tenancy",
-		`{"auth": {"sso": {"pocketid": {"errorRedirect": "//evil.example"}}}}`:           "errorRedirect",
-		`{"auth": {"sso": {"pocketid": {"errorRedirect": "https://evil.example/x"}}}}`:   "errorRedirect",
-		`{"auth": {"sso": {"pocketid": {"errorRedirect": "atleta/entrar"}}}}`:            "errorRedirect",
-		`{"auth": {"sso": {"pocketid": {"errorRedirect": "/\\evil.example"}}}}`:          "errorRedirect",
+		`{"auth": {"sso": {"google": {"groupRoles": {"a": ["Gestor"]}}}}}`:                     "no provider",
+		`{"auth": {"sso": {"pocketid": {"groupRoles": {"a": ["Admin"]}}}}}`:                    "cannot be granted",
+		`{"auth": {"sso": {"pocketid": {"groupRoles": {"a": []}}}}}`:                           "maps to no role",
+		`{"auth": {"sso": {"pocketid": {"groupRoles": {"a": ["System Manager", ""]}}}}}`:       "role name is empty",
+		`{"auth": {"sso": {"pocketid": {"missingGroups": "none"}}}}`:                           "missingGroups",
+		`{"auth": {"sso": {"pocketid": {"provision": {"roles": ["System Manager"]}}}}}`:        "cannot be given to everyone",
+		`{"auth": {"sso": {"pocketid": {"provision": {"roles": ["admin"]}}}}}`:                 "cannot be given to everyone",
+		`{"auth": {"sso": {"pocketid": {"provision": {"userType": "Guest"}}}}}`:                "provision.userType",
+		`{"auth": {"sso": {"google": {"provision": {}}}}}`:                                     "no provider",
+		`{"tenancy": true, "auth": {"sso": {"pocketid": {"provision": {}}}}}`:                  `set "space": "platform"`,
+		`{"tenancy": true, "auth": {"sso": {"pocketid": {"provision": {"space": "tenant"}}}}}`: "carries no tenant",
+		`{"auth": {"sso": {"pocketid": {"provision": {"space": "alfa"}}}}}`:                    "carries no tenant",
+		`{"auth": {"sso": {"pocketid": {"errorRedirect": "//evil.example"}}}}`:                 "errorRedirect",
+		`{"auth": {"sso": {"pocketid": {"errorRedirect": "https://evil.example/x"}}}}`:         "errorRedirect",
+		`{"auth": {"sso": {"pocketid": {"errorRedirect": "atleta/entrar"}}}}`:                  "errorRedirect",
+		`{"auth": {"sso": {"pocketid": {"errorRedirect": "/\\evil.example"}}}}`:                "errorRedirect",
 	} {
 		write(body)
 		if _, _, err := Load(dir); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+
+	// a site with tenancy creates the person in the platform space (#179);
+	// without tenancy the platform is the only space, so naming it is fine
+	for _, body := range []string{
+		`{"tenancy": true, "auth": {"sso": {"pocketid": {"provision": {"space": "platform", "roles": ["Buyer"]}}}}}`,
+		`{"auth": {"sso": {"pocketid": {"provision": {"space": "platform"}}}}}`,
+		`{"auth": {"sso": {"pocketid": {"provision": {}}}}}`,
+	} {
+		write(body)
+		if f, _, err := Load(dir); err != nil || f.Auth.SSO["pocketid"].Provision == nil {
 			t.Errorf("%s: %v", body, err)
 		}
 	}

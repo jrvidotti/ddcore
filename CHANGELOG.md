@@ -14,6 +14,16 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **Single sign-on creates the account on a site with tenancy, in the platform space (#179).**
+  `auth.sso.<id>.provision` was refused at load on a site with tenancy. It now takes
+  `"space": "platform"`, which such a site must set: a first verified sign-in that finds nobody on
+  the site creates the person in the platform space, with the policy's `userType` and `roles`, links
+  the identity and opens the session there. Someone with a row in any space is never provisioned,
+  and a tenant that later adds the address joins the same person. A `space` other than `"platform"`
+  is refused at load. See `auth`, "Creating the account on the first sign-in".
+
 ## 0.33.7 — 2026-12-03
 
 ### Fixed

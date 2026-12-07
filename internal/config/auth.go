@@ -72,7 +72,15 @@ type SSOProvision struct {
 	// Roles are given to the new User. Never Admin, Guest, All or System
 	// Manager: anyone the provider knows could otherwise make themselves one.
 	Roles []string `json:"roles,omitempty"`
+	// Space is where the User is created: "platform", the only value. A
+	// sign-in carries no tenant, so on a site with tenancy the person is
+	// created in the platform space and tenants add their own rows later
+	// (#179); the site must say so. Without tenancy it may be left out.
+	Space string `json:"space,omitempty"`
 }
+
+// SpacePlatform is the one space a sign-in may create a person in.
+const SpacePlatform = "platform"
 
 // Type is the user type a provisioned User gets.
 func (p SSOProvision) Type() string {
@@ -198,21 +206,8 @@ func (a AuthPolicy) validate() error {
 		default:
 			return fmt.Errorf("auth.sso.%s.missingGroups: %q is not %q or %q", id, pol.MissingGroups, MissingGroupsKeep, MissingGroupsEmpty)
 		}
-		if pv := pol.Provision; pv != nil {
-			switch pv.UserType {
-			case "", "Website User", "System User":
-			default:
-				return fmt.Errorf("auth.sso.%s.provision.userType: %q is not \"Website User\" or \"System User\"", id, pv.UserType)
-			}
-			for _, r := range pv.Roles {
-				switch strings.ToLower(strings.TrimSpace(r)) {
-				case "":
-					return fmt.Errorf("auth.sso.%s.provision.roles: a role name is empty", id)
-				case "admin", "guest", "all", "system manager":
-					// whoever has an account at the provider would get it
-					return fmt.Errorf("auth.sso.%s.provision.roles: %q cannot be given to everyone who signs in", id, r)
-				}
-			}
+		if err := pol.Provision.validate("auth.sso." + id + ".provision"); err != nil {
+			return err
 		}
 		for g, roles := range pol.GroupRoles {
 			if strings.TrimSpace(g) == "" {
@@ -232,6 +227,46 @@ func (a AuthPolicy) validate() error {
 				}
 			}
 		}
+	}
+	return nil
+}
+
+// validate checks a provisioning policy on its own; where it may create the
+// person is checked with the rest of the file (validateTenancy).
+func (pv *SSOProvision) validate(prefix string) error {
+	if pv == nil {
+		return nil
+	}
+	switch pv.UserType {
+	case "", "Website User", "System User":
+	default:
+		return fmt.Errorf("%s.userType: %q is not \"Website User\" or \"System User\"", prefix, pv.UserType)
+	}
+	for _, r := range pv.Roles {
+		switch strings.ToLower(strings.TrimSpace(r)) {
+		case "":
+			return fmt.Errorf("%s.roles: a role name is empty", prefix)
+		case "admin", "guest", "all", "system manager":
+			// whoever can sign in would get it
+			return fmt.Errorf("%s.roles: %q cannot be given to everyone who signs in", prefix, r)
+		}
+	}
+	return nil
+}
+
+// validateSpace checks where a provisioning policy creates the person. A
+// sign-in carries no tenant: on a site with tenancy the only place is the
+// platform space, and the policy must name it, so nobody reads the setting
+// as "in the tenant the person picks".
+func (pv *SSOProvision) validateSpace(prefix string, tenancy bool) error {
+	if pv == nil {
+		return nil
+	}
+	switch {
+	case pv.Space != "" && pv.Space != SpacePlatform:
+		return fmt.Errorf("%s.space: %q is not %q (a sign-in carries no tenant to create the person in)", prefix, pv.Space, SpacePlatform)
+	case tenancy && pv.Space == "":
+		return fmt.Errorf("%s.space: a site with tenancy creates the account in the platform space; set \"space\": %q", prefix, SpacePlatform)
 	}
 	return nil
 }

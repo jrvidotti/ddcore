@@ -18,6 +18,7 @@ import (
 	"github.com/go-jose/go-jose/v4"
 
 	"github.com/jrvidotti/ddcore/internal/config"
+	"github.com/jrvidotti/ddcore/internal/db"
 	"github.com/jrvidotti/ddcore/internal/engine"
 )
 
@@ -183,6 +184,18 @@ func (x *env) countSQL(sql string, args ...any) int {
 	x.t.Helper()
 	var n int
 	if err := x.e.DB.Pool.QueryRow(x.ctx, sql, args...).Scan(&n); err != nil {
+		x.t.Fatal(err)
+	}
+	return n
+}
+
+// countSite is countSQL across every space of a site with tenancy.
+func (x *env) countSite(sql string, args ...any) int {
+	x.t.Helper()
+	var n int
+	if err := x.e.System(x.ctx, func(q db.Querier) error {
+		return q.QueryRow(x.ctx, sql, args...).Scan(&n)
+	}); err != nil {
 		x.t.Fatal(err)
 	}
 	return n
@@ -722,5 +735,67 @@ func TestSEC05_OneIdentityManyTenants(t *testing.T) {
 	x.expect(r, 403, "PermissionError")
 	if n := x.countSQL(`SELECT count(*) FROM ddcore_user_identity WHERE "user" = $1`, alfaUser); n != 1 {
 		t.Fatal("alfa's administrator unlinked a person of beta")
+	}
+}
+
+// On a site with tenancy a first sign-in creates the person in the platform
+// space (#179): a sign-in carries no tenant, and tenants add their own rows
+// for the person later. A person who exists in any space is not provisioned.
+func TestSEC05_ProvisionInPlatformSpace(t *testing.T) {
+	x, idp := ssoOn(t, setupTenants(t))
+	x.e.Cfg.Auth.SSO = map[string]config.SSOPolicy{"fake": {Provision: &config.SSOProvision{
+		Space: config.SpacePlatform, Roles: []string{"Gestor"}}}}
+	buyer := map[string]any{"sub": "sub-comprador", "email": "comprador@gmail.com", "name": "Comprador"}
+
+	_, sid := x.ssoLogin(idp, "/portal", buyer)
+	if sid == "" {
+		t.Fatal("first sign-in refused")
+	}
+	if n := x.countSite(`SELECT count(*) FROM tab_user WHERE id='comprador@gmail.com'`); n != 1 {
+		t.Fatalf("rows for the new person: %d", n)
+	}
+	if n := x.countSQL(`SELECT count(*) FROM tab_user WHERE id='comprador@gmail.com' AND tenant='' AND user_type='Website User'`); n != 1 {
+		t.Fatal("the new person is not a Website User of the platform space")
+	}
+	if n := x.countSQL(`SELECT count(*) FROM tab_has_role WHERE parent='comprador@gmail.com' AND role='Gestor' AND tenant=''`); n != 1 {
+		t.Fatal("the policy's role was not given in the platform space")
+	}
+	if n := x.countSQL(`SELECT count(*) FROM tab_audit_event WHERE action='account.provision' AND target_id='comprador@gmail.com' AND tenant=''`); n != 1 {
+		t.Fatalf("provision audit in the platform space: %d", n)
+	}
+	if sp := x.e.SessionTenant(x.ctx, sid); !sp.Set || sp.Tenant != "" {
+		t.Fatalf("the session works in %+v, not the platform space", sp)
+	}
+	if ok, _ := x.e.CanEnterTenants(x.ctx, "comprador@gmail.com"); ok {
+		t.Fatal("a provisioned person became an operator")
+	}
+
+	// the next sign-in finds the person and creates nothing
+	if _, sid := x.ssoLogin(idp, "", buyer); sid == "" {
+		t.Fatal("second sign-in refused")
+	}
+	// a person who works only in a tenant is not given a platform row
+	if _, sid := x.ssoLogin(idp, "", map[string]any{"sub": "sub-ana-alfa", "email": alfaUser}); sid == "" {
+		t.Fatal("a tenant's person was refused")
+	} else if sp := x.e.SessionTenant(x.ctx, sid); sp.Tenant != "alfa" {
+		t.Fatalf("a tenant's person landed in %q", sp.Tenant)
+	}
+	if n := x.countSQL(`SELECT count(*) FROM tab_audit_event WHERE action='account.provision'`); n != 1 {
+		t.Fatalf("provisioned %d times", n)
+	}
+	if n := x.countSite(`SELECT count(*) FROM tab_user WHERE id=$1`, alfaUser); n != 1 {
+		t.Fatalf("rows for alfa's person: %d", n)
+	}
+
+	// a tenant adding the buyer later joins the same person
+	if err := x.e.Run(engine.WithTenant(x.ctx, "alfa"), "Admin", func(c *engine.Ctx) error {
+		d, _ := c.NewDoc("User", engine.Doc{"email": "comprador@gmail.com", "full_name": "Comprador"})
+		_, err := c.Insert(d, engine.SaveOpts{})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n := x.countSite(`SELECT count(DISTINCT tenant) FROM tab_user WHERE id='comprador@gmail.com'`); n != 2 {
+		t.Fatalf("the person is in %d spaces", n)
 	}
 }

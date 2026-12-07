@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -366,7 +367,7 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 			// Nobody has this address and the site said a sign-in may create
 			// the account (#168). The address is verified and passed the
 			// domain list above; the identity is linked below as for anyone.
-			user, err = e.provisionSSOUser(c, id, idt.Subject, email, claims.Name, *pol.Provision)
+			user, err = e.provisionUser(c, map[string]any{"provider": id, "subject": idt.Subject}, email, claims.Name, *pol.Provision)
 			linked = false
 		}
 		if err != nil {
@@ -467,10 +468,18 @@ func (e *Engine) resolveIdentity(c *Ctx, provider, subject, email string, emailO
 	return name, linked, nil
 }
 
-// provisionSSOUser creates the User a first sign-in found no account for
+// provisionUser creates the User a first sign-in found no account for
 // (#168): enabled, with no password, of the policy's type and roles. The
-// caller has checked that the provider vouches for the address.
-func (e *Engine) provisionSSOUser(c *Ctx, provider, subject, email, name string, pv config.SSOProvision) (string, error) {
+// caller has checked that the address is the person's — a provider vouched
+// for it, or a code mailed to it came back — and that nobody on the site has
+// it. via says how they signed in, for the account.provision record.
+//
+// On a site with tenancy the row is the platform space's (#179): a sign-in
+// carries no tenant, and tenants add their own rows for the person later.
+func (e *Engine) provisionUser(c *Ctx, via map[string]any, email, name string, pv config.SSOProvision) (string, error) {
+	if c.Tenancy() && c.Tenant != "" {
+		return "", fmt.Errorf("a sign-in creates an account in the platform space, not in tenant %q", c.Tenant)
+	}
 	fullName := strings.TrimSpace(name)
 	if fullName == "" {
 		fullName, _, _ = strings.Cut(email, "@")
@@ -493,9 +502,23 @@ func (e *Engine) provisionSSOUser(c *Ctx, provider, subject, email, name string,
 		return "", err
 	}
 	user := saved.ID()
-	if err := c.Audit("account.provision", "User", user, map[string]any{
-		"provider": provider, "subject": subject, "userType": pv.Type(), "roles": pv.Roles,
-	}); err != nil {
+	// The site was searched for the address before this transaction began.
+	// A tenant that added the same person since would have had this row
+	// join them (#167), handing an existing person the policy's roles here:
+	// an existing person is never provisioned. Rolled back; their next
+	// sign-in finds them.
+	ms, err := c.memberships(user)
+	if err != nil {
+		return "", err
+	}
+	if elsewhere(ms, c.Tenant) {
+		return "", fmt.Errorf("%s was added elsewhere on the site while signing in; try again", email)
+	}
+	detail := map[string]any{"userType": pv.Type(), "roles": pv.Roles}
+	for k, v := range via {
+		detail[k] = v
+	}
+	if err := c.Audit("account.provision", "User", user, detail); err != nil {
 		return "", err
 	}
 	return user, nil
