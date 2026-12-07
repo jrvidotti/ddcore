@@ -96,10 +96,96 @@ func TestMembershipAPI_SwitcherListsOwnTenantsOnly(t *testing.T) {
 	if tb := x.tenantBoot("sid:" + x.sid(betaUser)); tb["tenants"] != nil {
 		t.Fatalf("a person in one tenant is told %v", tb)
 	}
-	// X-Tenant moves nobody but the operator
+	// X-Tenant names one of her own for one request, and moves nothing (#181)
 	r := x.call("GET", "/api/resource/Pessoa", nil, sid, "X-Tenant", "beta")
-	if got := ids(r); got != "Cliente de alfa" {
+	if got := ids(r); got != "Cliente de beta" {
+		t.Fatalf("naming beta she lists %q", got)
+	}
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, sid)); got != "Cliente de alfa" {
 		t.Fatalf("the header moved her: %q", got)
+	}
+}
+
+func TestMembershipAPI_XTenantPerRequest(t *testing.T) {
+	x := setupMembers(t)
+	sid := "sid:" + x.sid(alfaUser)
+	// the issue's example: two areas at once, from one session
+	if tb := x.tenantBoot(sid); tb["id"] != "alfa" {
+		t.Fatalf("she starts in %v", tb["id"])
+	}
+	r := x.call("GET", "/api/boot", nil, sid, "X-Tenant", "beta")
+	x.expect(r, 200, "")
+	if !strings.Contains(r.Raw, `"id":"beta"`) {
+		t.Fatalf("the boot, naming beta: %s", r.Raw)
+	}
+	// beta's System Manager may read Users; alfa's Gestor may not
+	x.expect(x.call("GET", "/api/resource/User", nil, sid, "X-Tenant", "beta"), 200, "")
+	x.expect(x.call("GET", "/api/resource/User", nil, sid), 403, "")
+	// a write too, in beta only
+	x.expect(x.call("POST", "/api/resource/Pessoa", map[string]any{"nome": "Nova de beta"}, sid, "X-Tenant", "beta"), 200, "")
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, sid, "X-Tenant", "beta")); got != "Cliente de beta,Nova de beta" {
+		t.Fatalf("beta lists %q", got)
+	}
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, sid)); got != "Cliente de alfa" {
+		t.Fatalf("alfa lists %q", got)
+	}
+	// the session stays where it was, and so does where she lands
+	if tb := x.tenantBoot(sid); tb["id"] != "alfa" {
+		t.Fatalf("after naming beta the session is in %v", tb["id"])
+	}
+	if tb := x.tenantBoot("sid:" + x.sid(alfaUser)); tb["id"] != "alfa" {
+		t.Fatalf("a new sign-in lands in %v", tb["id"])
+	}
+
+	// a tenant she does not work in reads as one that does not exist
+	foreign := x.call("GET", "/api/resource/Pessoa", nil, sid, "X-Tenant", "gama")
+	missing := x.call("GET", "/api/resource/Pessoa", nil, sid, "X-Tenant", "zzz")
+	x.expect(foreign, 403, "")
+	x.expect(missing, 403, "")
+	if strings.ReplaceAll(msg(foreign), "gama", "?") != strings.ReplaceAll(msg(missing), "zzz", "?") {
+		t.Fatalf("a tenant she is not in and one that does not exist are told apart: %q vs %q", msg(foreign), msg(missing))
+	}
+	// so does the platform space while she has no row there
+	x.expect(x.call("GET", "/api/boot", nil, sid, "X-Tenant", ""), 403, "")
+	if err := x.e.Run(engine.WithTenant(x.ctx, ""), "Admin", func(c *engine.Ctx) error {
+		d, _ := c.NewDoc("User", engine.Doc{"email": alfaUser, "full_name": "Ana"})
+		_, err := c.Insert(d, engine.SaveOpts{})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	x.e.Cache.Clear()
+	r = x.call("GET", "/api/boot", nil, sid, "X-Tenant", "")
+	x.expect(r, 200, "")
+	if !strings.Contains(r.Raw, `"tenant":{"id":""`) {
+		t.Fatalf("the boot, naming her platform row: %s", r.Raw)
+	}
+
+	// a row disabled in beta closes beta to the header
+	if err := x.e.Run(engine.WithTenant(x.ctx, "beta"), "Admin", func(c *engine.Ctx) error {
+		return c.SetValue("User", alfaUser, engine.Doc{"enabled": false})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	x.e.Cache.Clear()
+	x.expect(x.call("GET", "/api/resource/Pessoa", nil, sid, "X-Tenant", "beta"), 403, "")
+	x.expect(x.call("GET", "/api/resource/Pessoa", nil, sid), 200, "")
+}
+
+func TestMembershipAPI_RevokeReachesVisitedSessions(t *testing.T) {
+	x := setupMembers(t)
+	visited := "sid:" + x.sid(alfaUser)
+	stayed := "sid:" + x.sid(alfaUser)
+	x.expect(x.call("GET", "/api/resource/Pessoa", nil, visited, "X-Tenant", "beta"), 200, "")
+	// beta's administrator ends her sessions: the one that worked there too
+	r := x.call("POST", "/api/method/core.services.users.revokeUserSessions", map[string]any{"user": alfaUser}, "sid:"+x.sid(betaAdmin))
+	x.expect(r, 200, "")
+	x.e.Cache.Clear()
+	if tb := x.call("GET", "/api/boot", nil, visited); tb.Status == 200 && strings.Contains(tb.Raw, `"user":"`+alfaUser) {
+		t.Fatal("the session that worked in beta survived beta revoking it")
+	}
+	if got := ids(x.call("GET", "/api/resource/Pessoa", nil, stayed)); got != "Cliente de alfa" {
+		t.Fatalf("her session that never left alfa lists %q", got)
 	}
 }
 

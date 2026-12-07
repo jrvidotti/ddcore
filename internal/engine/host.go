@@ -488,7 +488,7 @@ func (e *Engine) HostCall(rt *js.Runtime, op string, raw json.RawMessage) (any, 
 		rows, err := db.Select(c.Ctx, e.DB.Pool,
 			`SELECT sid, ip, user_agent, created, last_seen, expires FROM ddcore_session
 			 WHERE "user" = $1 AND expires > now()
-			   AND ($2::text IS NULL OR coalesce(data->>'tenant', $2) = $2) ORDER BY last_seen DESC`, a.User, scope)
+			   AND (`+sessionInSpace("$2")+`) ORDER BY last_seen DESC`, a.User, scope)
 		if err != nil {
 			return nil, err
 		}
