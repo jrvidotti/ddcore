@@ -287,6 +287,9 @@ the tenant's own row (roles, enable, disable, delete), and nothing to how the pe
 - An invitation to such a person sends `core.access_granted` ("You now have access to …") with no
   link in it. The call answers `{ user, access: true }`.
 - A reset link the administrator issued before the person joined another tenant stops working.
+- So does an e-mail address a tenant's administrator wrote on their row, as a way to sign in: single
+  sign-on links through the person's id or their platform row's address only, and a code by e-mail
+  goes to their id (#182).
 - So does a password a tenant's administrator chose for them. When they join another space, it is
   dropped with their sessions, since that tenant knows it, and they choose their own with "I forgot
   my password". A password they chose themselves, or that the operator set, stays.

@@ -18,6 +18,7 @@ import (
 	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/config"
 	"github.com/jrvidotti/ddcore/internal/db"
+	"github.com/jrvidotti/ddcore/internal/meta"
 )
 
 // Single sign-on through OpenID Connect.
@@ -339,11 +340,15 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 	// the session — is then done in the space they land in (#167). A person
 	// is one id in every space, so the identity names them once.
 	var account string
+	tenancy, err := e.tenancy(ctx)
+	if err != nil {
+		return "", redirect, err
+	}
 	if err := e.System(ctx, func(q db.Querier) error {
 		return q.QueryRow(ctx, `SELECT coalesce(
 			(SELECT i."user" FROM ddcore_user_identity i WHERE i.provider = $1 AND i.subject = $2
 			   AND EXISTS (SELECT 1 FROM tab_user u WHERE u.id = i."user")),
-			(SELECT id FROM tab_user WHERE $4 AND (lower(email) = $3 OR lower(id) = $3) ORDER BY (lower(email) = $3) DESC LIMIT 1),
+			(SELECT id FROM tab_user WHERE $4 AND `+linkableAddressSQL("$3", tenancy)+` ORDER BY (lower(email) = $3) DESC LIMIT 1),
 			'')`, id, idt.Subject, email, emailOK).Scan(&account)
 	}); err != nil {
 		return "", redirect, err
@@ -361,13 +366,16 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 	landed = &space
 	err = e.Run(WithTenant(ctx, space), "Admin", func(c *Ctx) error {
 		var linked bool
-		user, linked, err = e.resolveIdentity(c, id, idt.Subject, email, emailOK)
+		user, linked, err = e.resolveIdentity(c, id, idt.Subject, account, emailOK)
 		var oe *OIDCError
 		if err != nil && pol.Provision != nil && emailOK && account == "" && errors.As(err, &oe) && oe.Code == OIDCErrNoAccount {
 			// Nobody has this address and the site said a sign-in may create
 			// the account (#168). The address is verified and passed the
 			// domain list above; the identity is linked below as for anyone.
 			user, err = e.provisionUser(c, map[string]any{"provider": id, "subject": idt.Subject}, email, claims.Name, *pol.Provision)
+			if errors.Is(err, errPersonExists) {
+				err = oidcErr(OIDCErrNoAccount, err)
+			}
 			linked = false
 		}
 		if err != nil {
@@ -429,11 +437,30 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 	return sid, redirect, nil
 }
 
+// linkableAddressSQL is the condition, over tab_user, under which a verified
+// address arg finds an account to link a first sign-in to: the User whose
+// e-mail it is, or failing that whose id. On a site with tenancy the e-mail
+// counts only on the platform space's row (#182): a tenant's administrator
+// may edit the e-mail of a person who works only in that tenant, and the row
+// keeps it when the person comes to work elsewhere too (#167). Linking
+// through it would hand whoever owns that address at the provider the
+// person's sign-in in every tenant — the way a password a tenant chose would,
+// which is why that password is dropped. The id is the address the person
+// was created with, and the platform row only the operator or the person
+// writes.
+func linkableAddressSQL(arg string, tenancy bool) string {
+	if !tenancy {
+		return "(lower(email) = " + arg + " OR lower(id) = " + arg + ")"
+	}
+	return "(lower(id) = " + arg + " OR (lower(email) = " + arg + " AND " + meta.TenantColumn + " = ''))"
+}
+
 // resolveIdentity finds the User a provider's subject signs in as: the one it
-// was linked to before — by a sign-in or by an administrator — or else the
-// enabled User with the verified address. emailOK says the address is present
-// and the provider vouches for it; without that only a link finds an account.
-func (e *Engine) resolveIdentity(c *Ctx, provider, subject, email string, emailOK bool) (user string, linked bool, err error) {
+// was linked to before — by a sign-in or by an administrator — or else
+// account, the person the site-wide lookup found by the verified address
+// (linkableAddressSQL). emailOK says the address is present and the provider
+// vouches for it; without that only a link finds an account.
+func (e *Engine) resolveIdentity(c *Ctx, provider, subject, account string, emailOK bool) (user string, linked bool, err error) {
 	rows, err := db.Select(c.Ctx, c.Tx, `SELECT u.id, u.enabled FROM ddcore_user_identity i
 		JOIN tab_user u ON u.id = i."user" WHERE i.provider = $1 AND i.subject = $2`, provider, subject)
 	if err != nil {
@@ -444,8 +471,10 @@ func (e *Engine) resolveIdentity(c *Ctx, provider, subject, email string, emailO
 		if !emailOK {
 			return "", false, oidcErr(OIDCErrUnverified, nil)
 		}
-		rows, err = db.Select(c.Ctx, c.Tx, `SELECT id, enabled FROM tab_user
-			WHERE lower(email) = $1 OR lower(id) = $1 ORDER BY (lower(email) = $1) DESC LIMIT 1`, email)
+		// The address was matched once, across the site, under the rule of
+		// linkableAddressSQL; here only the person's row in this space is
+		// read, never the address again.
+		rows, err = db.Select(c.Ctx, c.Tx, `SELECT id, enabled FROM tab_user WHERE id = $1`, account)
 		if err != nil {
 			return "", false, err
 		}
@@ -467,6 +496,12 @@ func (e *Engine) resolveIdentity(c *Ctx, provider, subject, email string, emailO
 	}
 	return name, linked, nil
 }
+
+// errPersonExists is provisionUser's refusal of an address that turned out
+// to be an existing person's: a tenant added them since the site was
+// searched, or the address is held by a tenant's row the search does not
+// link through (linkableAddressSQL). Nobody is created and nobody signed in.
+var errPersonExists = errors.New("the address belongs to a person elsewhere on the site; not provisioned")
 
 // provisionUser creates the User a first sign-in found no account for
 // (#168): enabled, with no password, of the policy's type and roles. The
@@ -512,7 +547,7 @@ func (e *Engine) provisionUser(c *Ctx, via map[string]any, email, name string, p
 		return "", err
 	}
 	if elsewhere(ms, c.Tenant) {
-		return "", fmt.Errorf("%s was added elsewhere on the site while signing in; try again", email)
+		return "", fmt.Errorf("%s: %w", email, errPersonExists)
 	}
 	detail := map[string]any{"userType": pv.Type(), "roles": pv.Roles}
 	for k, v := range via {

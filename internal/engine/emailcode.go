@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"math/big"
 	"strings"
 	"time"
@@ -265,6 +266,10 @@ func (e *Engine) EmailCodeLogin(ctx context.Context, email, code string, from Lo
 		landed = &space
 		err = e.Run(WithTenant(ctx, ""), "Admin", func(c *Ctx) error {
 			u, err := e.provisionUser(c, map[string]any{"method": "emailCode"}, key, "", *pol.Provision)
+			if errors.Is(err, errPersonExists) {
+				reason = "no_account"
+				return emailCodeErr()
+			}
 			if err != nil {
 				return err
 			}

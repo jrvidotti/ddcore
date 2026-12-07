@@ -799,3 +799,66 @@ func TestSEC05_ProvisionInPlatformSpace(t *testing.T) {
 		t.Fatalf("the person is in %d spaces", n)
 	}
 }
+
+// A tenant's administrator may edit the address of a person who works only
+// there, and the row keeps it when the person comes to work elsewhere too
+// (#167). A first sign-in must not link through that address: whoever owns
+// it at the provider would sign in as the person in every tenant (#182).
+// The person's id, and their platform row's address, still link.
+func TestSEC05_TenantWrittenAddressDoesNotLink(t *testing.T) {
+	x, idp := ssoOn(t, setupTenants(t))
+	if err := x.e.Run(engine.WithTenant(x.ctx, "alfa"), "Admin", func(c *engine.Ctx) error {
+		doc, err := c.GetDocIgnoringPerms("User", alfaUser)
+		if err != nil {
+			return err
+		}
+		doc["email"] = "owner@evil.test"
+		_, err = c.Save(doc, engine.SaveOpts{IgnorePermissions: true})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.e.Run(engine.WithTenant(x.ctx, "beta"), "Admin", func(c *engine.Ctx) error {
+		d, _ := c.NewDoc("User", engine.Doc{"email": alfaUser, "full_name": "Ana"})
+		_, err := c.Insert(d, engine.SaveOpts{})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	evil := map[string]any{"sub": "sub-evil", "email": "owner@evil.test"}
+	refused := func(what string) {
+		t.Helper()
+		if loc, sid := x.ssoLogin(idp, "", evil); sid != "" || loc != "/login?sso_error=no_account" {
+			t.Fatalf("%s: %q %q", what, loc, sid)
+		}
+		if n := x.countSite(`SELECT count(*) FROM ddcore_user_identity WHERE subject = 'sub-evil'`); n != 0 {
+			t.Fatalf("%s: the address a tenant wrote linked an identity", what)
+		}
+	}
+	refused("without provisioning")
+	x.e.Cfg.Auth.SSO = map[string]config.SSOPolicy{"fake": {Provision: &config.SSOProvision{Space: config.SpacePlatform}}}
+	refused("with provisioning")
+	if n := x.countSite(`SELECT count(*) FROM tab_user WHERE id = $1`, alfaUser); n != 2 {
+		t.Fatalf("the person has %d rows; provisioning touched them", n)
+	}
+	if n := x.countSite(`SELECT count(*) FROM tab_user WHERE lower(id) = 'owner@evil.test'`); n != 0 {
+		t.Fatal("an account was created for the address a tenant wrote")
+	}
+
+	// the person's own address still links
+	if _, sid := x.ssoLogin(idp, "", map[string]any{"sub": "sub-ana", "email": alfaUser}); sid == "" {
+		t.Fatal("the person's id did not link")
+	} else if u, _ := x.e.UserFromSession(x.ctx, sid); u != alfaUser {
+		t.Fatalf("signed in as %q", u)
+	}
+	// so does an address changed on the platform row, which only the
+	// operator or the person writes
+	if _, err := x.e.DB.Pool.Exec(x.ctx, `UPDATE tab_user SET email = 'ana.nova@x.com' WHERE id = 'ana@x.com' AND tenant = ''`); err != nil {
+		t.Fatal(err)
+	}
+	if _, sid := x.ssoLogin(idp, "", map[string]any{"sub": "sub-ana-x", "email": "ana.nova@x.com"}); sid == "" {
+		t.Fatal("the platform row's address did not link")
+	} else if u, _ := x.e.UserFromSession(x.ctx, sid); u != "ana@x.com" {
+		t.Fatalf("signed in as %q", u)
+	}
+}

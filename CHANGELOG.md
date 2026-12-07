@@ -14,6 +14,19 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **A first single sign-on no longer links through an address a tenant wrote (#182).** On a site
+  with tenancy, a first sign-in found the person by the provider's verified address in any row's
+  `email`, a tenant's included. A tenant's administrator may edit the e-mail of a person who works
+  only there, and the row keeps it when the person comes to work in other tenants. With an account
+  at the provider for that address, the administrator could link it and sign in as the person
+  everywhere. The address now links only through the person's id or their platform space row's
+  e-mail. Someone known by another address only in a tenant row is linked by the operator
+  (`ddcore user link`). With provisioning on, such an address is refused with `no_account`, never
+  created. Links made before are kept: review them with `ddcore user identities <email>` and
+  remove one with `ddcore user unlink`. Sites without tenancy are unchanged.
+
 ### Added
 
 - **Single sign-on creates the account on a site with tenancy, in the platform space (#179).**

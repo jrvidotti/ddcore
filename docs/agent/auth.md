@@ -171,6 +171,14 @@ see *Creating the account on the first sign-in* below):
    is kept in `ddcore_user_identity`. Deleting the User carries it along, or, for a person who
    works in several tenants, deleting their last row does. Renaming carries it too. On a site
    with tenancy the link is the person's, and the sign-in lands where they last worked.
+4. On a site with tenancy, the address links only through the person's **id** (the address they
+   were created with) or the e-mail of their **platform space** row, never through the e-mail of a
+   tenant's row (#182). A tenant's administrator may edit the e-mail of a person who works only
+   there, and the row keeps it when the person comes to work elsewhere too. Linking through it
+   would let whoever owns that address at the provider sign in as the person in every tenant. A
+   person known by another address only in a tenant row is linked by the operator
+   (`ddcore user link`, below). With provisioning on, such an address is refused with
+   `no_account`, never created.
 
 Invite people first (`ddcore user invite`, or **Save and invite** on the desk's User form). They can then sign in
 through the provider without ever accepting the invitation.
