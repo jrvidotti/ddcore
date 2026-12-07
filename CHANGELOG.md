@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.9 — 2026-12-07
+
 ### Added
 
 - **When and how the current session signed in, on `ddcore.session` (#183).** Server code reads
