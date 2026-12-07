@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.8 — 2026-12-07
+
 ### Fixed
 
 - **A first single sign-on no longer links through an address a tenant wrote (#182).** On a site
