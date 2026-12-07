@@ -104,6 +104,7 @@ export default defineController("Pessoa", {
 });`)
 	w("services/diag.ts", `import { whitelisted } from "@ddcore/sdk";
 export const whoami = whitelisted(() => ddcore.session.requestId);
+export const signIn = whitelisted(() => ({ at: ddcore.session.signedInAt, method: ddcore.session.signInMethod }), { allowGuest: true });
 export const challenge = whitelisted((args) => args["hub.challenge"],
   { allowGuest: true, methods: ["GET"], raw: { contentType: "text/plain" } });
 export const postOnly = whitelisted(() => "ok", { allowGuest: true, methods: ["POST"] });

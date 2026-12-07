@@ -632,6 +632,32 @@ A session is addressed from app code by an opaque handle, never by its sid. The
 sid is a bearer token: one XSS able to read a session list would otherwise hand
 over every device.
 
+### A recent sign-in before a sensitive action
+
+A session keeps when it was signed in to and how. Server code reads both from
+`ddcore.session` to ask for a fresh sign-in before something that should not
+ride on a session opened days ago, like changing a payout account (#183):
+
+```ts
+const s = ddcore.session;
+if (!s.signedInAt || Date.now() - Date.parse(s.signedInAt) > 12 * 3600e3) {
+  ddcore.throw(_("Sign in again to continue."), { type: "AuthenticationError", extra: { code: "REAUTH" } });
+}
+```
+
+- `signedInAt` is an ISO 8601 UTC time, from the server's own record of the session. A
+  request cannot claim it.
+- `signInMethod` is `"password"`, `"sso:<provider>"`, `"email_code"` or
+  `"credentials:<provider>"`. Check it too when only some ways of signing in should count.
+- Moving the session to another of the person's tenants is not a new sign-in, and keeps both.
+- With no sign-in behind the request, `signedInAt` is `null`: Guest, a job, a migration.
+  - A request an API key authenticated has `signInMethod: "api_key"`. A key is not a sign-in,
+    however recent the key.
+  - While an administrator impersonates the user, it is `"impersonation"`: the session was
+    signed in to by the administrator, not by the person.
+  - A check written as above therefore refuses all of these.
+- A session opened before ddcore recorded the method has `signedInAt` and `signInMethod: null`.
+
 ## Impersonation
 
 An administrator can work as another user to see the desk — or the portal, for

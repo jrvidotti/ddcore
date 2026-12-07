@@ -14,6 +14,17 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **When and how the current session signed in, on `ddcore.session` (#183).** Server code reads
+  `ddcore.session.signedInAt` (an ISO 8601 UTC time) and `signInMethod` (`"password"`,
+  `"sso:<provider>"`, `"email_code"`, `"credentials:<provider>"`) to ask for a recent sign-in
+  before a sensitive action. Both come from the server's record of the session, and entering
+  another tenant keeps them. `signedInAt` is `null` with no sign-in behind the request: Guest, a
+  job, an API key (`signInMethod: "api_key"`), or an administrator impersonating the user
+  (`"impersonation"`). A session opened before this release has the time and no method. See
+  [auth](docs/agent/auth.md#a-recent-sign-in-before-a-sensitive-action).
+
 ## 0.33.8 — 2026-12-07
 
 ### Fixed

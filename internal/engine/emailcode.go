@@ -274,7 +274,7 @@ func (e *Engine) EmailCodeLogin(ctx context.Context, email, code string, from Lo
 				return err
 			}
 			user = u
-			sid, err = e.createSession(c, u, c.Tenant, from, false)
+			sid, err = e.createSession(c, u, c.Tenant, SignInEmailCode, from, false)
 			return err
 		})
 		if err != nil {
@@ -306,7 +306,7 @@ func (e *Engine) EmailCodeLogin(ctx context.Context, email, code string, from Lo
 	}
 	landed = &space
 	err = e.RunSystem(ctx, "Admin", func(c *Ctx) error {
-		sid, err = e.createSession(c, user, space, from, false)
+		sid, err = e.createSession(c, user, space, SignInEmailCode, from, false)
 		return err
 	})
 	if err != nil {

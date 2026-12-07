@@ -148,8 +148,19 @@ func (e *Engine) HostCall(rt *js.Runtime, op string, raw json.RawMessage) (any, 
 		// langs is the site's language list, next to the request's own language:
 		// an app needs it to offer a choice, and the JS-side registry does not
 		// carry User.language's options (they are injected into the Go one).
+		// when and how the session signed in, for an app that asks for a
+		// recent sign-in before a sensitive action (#183); null when nobody
+		// signed in to this request
+		var at, method any
+		si := c.SignInOf()
+		if !si.At.IsZero() {
+			at = si.At.UTC().Format(time.RFC3339)
+		}
+		if si.Method != "" {
+			method = si.Method
+		}
 		return map[string]any{"user": c.User, "roles": roles, "lang": c.Lang, "langs": c.St.I18n.Langs(),
-			"request": c.Request, "requestId": c.ReqID}, nil
+			"request": c.Request, "requestId": c.ReqID, "signedInAt": at, "signInMethod": method}, nil
 	case "getRoles":
 		return c.RolesOf(orDefault(a.User, c.User))
 	case "nowdate":

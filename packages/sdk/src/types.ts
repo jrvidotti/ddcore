@@ -907,6 +907,22 @@ export interface Context {
    * to find again. Empty in a job, a migration or a test.
    */
   requestId?: string;
+  /**
+   * When the session this request arrived on was signed in to, as an ISO 8601
+   * UTC time: the server's own record, for asking for a recent sign-in before a
+   * sensitive action. `null` when nobody signed in to this request — Guest, a
+   * job, an API key — and while an administrator impersonates the user, whose
+   * sign-in it was not.
+   */
+  signedInAt?: string | null;
+  /**
+   * How that session was signed in to: `"password"`, `"sso:<provider>"`,
+   * `"email_code"`, `"credentials:<provider>"`; `"api_key"` for a request an
+   * API key authenticated and `"impersonation"` while an administrator
+   * impersonates the user. `null` with no sign-in, and for a session opened
+   * before ddcore recorded the method.
+   */
+  signInMethod?: string | null;
 }
 
 /**

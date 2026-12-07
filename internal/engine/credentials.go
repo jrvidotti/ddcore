@@ -469,7 +469,7 @@ func (e *Engine) credentialLogin(ctx context.Context, id, tenant, username, pass
 		}
 		// bound to this tenant: its administrators decide who this provider
 		// signs in, so its session must not reach the person's other tenants
-		sid, err = e.createSession(c, user, c.Tenant, from, true)
+		sid, err = e.createSession(c, user, c.Tenant, SignInCredentials(id), from, true)
 		return err
 	})
 	if err != nil {

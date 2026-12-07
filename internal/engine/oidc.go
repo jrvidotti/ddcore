@@ -422,7 +422,7 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 				return err
 			}
 		}
-		sid, err = e.createSession(c, user, c.Tenant, from, false)
+		sid, err = e.createSession(c, user, c.Tenant, SignInSSO(id), from, false)
 		return err
 	})
 	if err != nil {

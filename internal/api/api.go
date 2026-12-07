@@ -496,8 +496,9 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		// real is the administrator whose session impersonates u, if any
 		var u, real string
 		var req engine.SpaceReq
-		var bound bool
+		var bound, apiKey bool
 		if h := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(h), "token ") {
+			apiKey = true
 			var keySpace string
 			u, keySpace, _ = s.E.APIKeyOwner(r.Context(), strings.TrimSpace(h[6:]))
 			if u == "" {
@@ -557,6 +558,9 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		}
 		if bound {
 			ctx = engine.WithBoundCredential(ctx)
+		}
+		if apiKey {
+			ctx = engine.WithAPIKey(ctx)
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, userKey, u)))
 	})

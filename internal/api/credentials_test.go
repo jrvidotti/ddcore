@@ -147,6 +147,10 @@ func TestCredentialLogin_SignsInTheLinkedUserOfTheChosenTenant(t *testing.T) {
 	if tb := data["site"].(map[string]any)["tenant"].(map[string]any); tb["id"] != "beta" {
 		t.Fatalf("signed in to %v", tb)
 	}
+	// the session says how it was signed in to (#183)
+	if n := x.countSite(`SELECT count(*) FROM ddcore_session WHERE sid = $1 AND data->>'method' = 'credentials:ext'`, sid); n != 1 {
+		t.Fatal("the session does not record the provider it was signed in through")
+	}
 	// afterSignIn kept what verify returned, in the user's own tenant
 	var token string
 	if err := x.e.InSpace(x.ctx, "beta", func(q db.Querier) error {

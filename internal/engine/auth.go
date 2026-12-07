@@ -151,7 +151,7 @@ func (e *Engine) login(ctx context.Context, user, password string, from LoginFro
 			// After the password, for the same reason as "disabled" above.
 			return cerr.Auth("Password sign-in is disabled. Use single sign-on.")
 		}
-		sid, err = e.createSession(c, name, space, from, false)
+		sid, err = e.createSession(c, name, space, SignInPassword, from, false)
 		return err
 	})
 	return sid, err
@@ -166,20 +166,36 @@ func (e *Engine) LoginSpace(ctx context.Context, sid string) context.Context {
 	return ctx
 }
 
+// How a session was signed in to (#183), as ddcore.session.signInMethod
+// reports it. A single sign-on is "sso:<provider>" and an app's credential
+// provider "credentials:<provider>".
+const (
+	SignInPassword      = "password"
+	SignInEmailCode     = "email_code"
+	SignInAPIKey        = "api_key"
+	SignInImpersonation = "impersonation"
+)
+
+// SignInSSO and SignInCredentials name a sign-in through a provider.
+func SignInSSO(provider string) string         { return "sso:" + provider }
+func SignInCredentials(provider string) string { return "credentials:" + provider }
+
 // createSession opens a session for a user whose identity the caller has
 // already established — by password or by a provider's signed token — in
 // the space tenant. A bound session stays there: one a tenant's credential
 // provider opened, since the tenant decides who that provider signs in.
-func (e *Engine) createSession(c *Ctx, user, tenant string, from LoginFrom, bound bool) (string, error) {
+// method is how they signed in, which the session keeps so server code can
+// ask for a recent sign-in before a sensitive action (#183).
+func (e *Engine) createSession(c *Ctx, user, tenant, method string, from LoginFrom, bound bool) (string, error) {
 	sid := RandomToken()
-	data := map[string]any{"tenant": tenant}
-	if bound {
-		data["bound"] = tenant
-	}
-	var payload any
+	data := map[string]any{"method": method}
 	if c.Tenancy() {
-		payload = mustJSON(data)
+		data["tenant"] = tenant
+		if bound {
+			data["bound"] = tenant
+		}
 	}
+	payload := mustJSON(data)
 	if _, err := c.Tx.Exec(c.Ctx, `INSERT INTO ddcore_session (sid, "user", expires, ip, user_agent, data)
 		VALUES ($1, $2, now() + $3::interval, $4, $5, $6)`,
 		sid, user, intervalOf(e.Cfg.Auth.SessionTTL()), from.IP, truncate(from.UserAgent, 400), payload); err != nil {
@@ -201,6 +217,64 @@ func (e *Engine) createSession(c *Ctx, user, tenant string, from LoginFrom, boun
 		return "", err
 	}
 	return sid, nil
+}
+
+// apiKeyKey marks a request its API key authenticated, whatever cookie it
+// also carried.
+type apiKeyKey struct{}
+
+// WithAPIKey records that the request under ctx was authenticated by an API
+// key, not by a session.
+func WithAPIKey(ctx context.Context) context.Context {
+	return context.WithValue(ctx, apiKeyKey{}, true)
+}
+
+func byAPIKey(ctx context.Context) bool { v, _ := ctx.Value(apiKeyKey{}).(bool); return v }
+
+// SignIn is when and how the session a request arrived on was signed in to
+// (#183). At is zero and Method empty when there is no such sign-in to speak
+// of: a job, Guest, an API key, an impersonation. Method is also empty for a
+// session opened before it was recorded.
+type SignIn struct {
+	At     time.Time
+	Method string
+}
+
+// SignInOf answers for the ctx: the session it arrived on, unless an API key
+// authenticated it or an administrator is impersonating — that session's
+// sign-in was the administrator's, and must not count as the person's.
+func (c *Ctx) SignInOf() SignIn {
+	switch {
+	case c.Request == nil || c.User == "" || c.User == "Guest":
+		return SignIn{}
+	case c.ImpersonatedBy != "":
+		return SignIn{Method: SignInImpersonation}
+	case byAPIKey(c.Ctx):
+		return SignIn{Method: SignInAPIKey}
+	case c.Sid == "":
+		return SignIn{}
+	}
+	return c.E.sessionSignIn(c.Ctx, c.Sid, c.User)
+}
+
+// sessionSignIn reads when session sid of user was opened, and how. Neither
+// changes in a session's life, so it is kept for a minute per session.
+func (e *Engine) sessionSignIn(ctx context.Context, sid, user string) SignIn {
+	key := "sidsignin:" + sid
+	if v, ok := e.Cache.Get(key); ok {
+		return v.(SignIn)
+	}
+	var out SignIn
+	var method *string
+	if err := e.DB.Pool.QueryRow(ctx, `SELECT created, data->>'method' FROM ddcore_session
+		WHERE sid = $1 AND "user" = $2 AND expires > now()`, sid, user).Scan(&out.At, &method); err != nil {
+		return SignIn{}
+	}
+	if method != nil {
+		out.Method = *method
+	}
+	e.Cache.Set(key, out, time.Minute)
+	return out
 }
 
 func (e *Engine) Logout(ctx context.Context, sid string) {
