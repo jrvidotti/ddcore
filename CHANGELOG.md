@@ -26,7 +26,7 @@ older series, and `whats_new` reads across every one of them.
   `/api/tenant/enter` refuses it ("You do not work in tenant …", 403). API keys, sessions opened by
   a tenant's credential provider, and impersonations still ignore the header. A session that
   reached a tenant this way ends when that tenant disables, deletes or revokes the person. See
-  [tenancy](docs/agent/tenancy.md#http).
+  `tenancy`, "HTTP".
 
 ### Changed
 
@@ -48,7 +48,7 @@ older series, and `whats_new` reads across every one of them.
   another tenant keeps them. `signedInAt` is `null` with no sign-in behind the request: Guest, a
   job, an API key (`signInMethod: "api_key"`), or an administrator impersonating the user
   (`"impersonation"`). A session opened before this release has the time and no method. See
-  [auth](docs/agent/auth.md#a-recent-sign-in-before-a-sensitive-action).
+  `auth`, "A recent sign-in before a sensitive action".
 
 ## 0.33.8 — 2026-12-07
 
