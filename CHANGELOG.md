@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.14 — 2026-12-18
+
 ### Fixed
 
 - **MCP: `filters` has a type, and is read from JSON text too (#189).** `list_docs`'s `filters`
