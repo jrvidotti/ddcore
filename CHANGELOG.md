@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.13 — 2026-12-18
+
 ### Changed
 
 - **The users' MCP is named after the site (#186).** Before, it called itself `ddcore`
