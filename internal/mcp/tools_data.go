@@ -3,12 +3,14 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/jrvidotti/ddcore/internal/engine"
+	"github.com/jrvidotti/ddcore/internal/toolargs"
 )
 
 // dataTools registers the tools that read and write documents, and the ones
@@ -27,24 +29,28 @@ func (s *server) dataTools(srv *mcp.Server) {
 			})
 		})
 
-	addTool(srv, "list_docs", "Lists documents. filters: [[field, op, value], ...] or {field: value}; ops: = != > >= < <= like in not in between is set. fields accepts aggregates like \"count(id) as n\".",
+	addTool(srv, "list_docs", "Lists documents. filters: "+toolargs.FiltersDescription+" fields accepts aggregates like \"count(id) as n\".",
 		func(ctx context.Context, in struct {
 			Space
-			Doctype string   `json:"doctype"`
-			Filters any      `json:"filters,omitempty"`
-			Fields  []string `json:"fields,omitempty"`
-			OrderBy string   `json:"order_by,omitempty"`
-			Limit   int      `json:"limit,omitempty"`
-			Start   int      `json:"start,omitempty"`
+			Doctype string           `json:"doctype"`
+			Filters toolargs.Filters `json:"filters,omitempty"`
+			Fields  []string         `json:"fields,omitempty"`
+			OrderBy string           `json:"order_by,omitempty"`
+			Limit   int              `json:"limit,omitempty"`
+			Start   int              `json:"start,omitempty"`
 		}) (any, error) {
 			var rows []map[string]any
 			var note string
 			if in.Limit == 0 {
 				in.Limit = 20
 			}
-			err := s.runIn(ctx, in.Space, func(c *engine.Ctx) error {
+			filters, err := in.Filters.Value()
+			if err != nil {
+				return nil, fmt.Errorf("invalid filters: %w", err)
+			}
+			err = s.runIn(ctx, in.Space, func(c *engine.Ctx) error {
 				var e error
-				rows, e = c.GetList(in.Doctype, engine.ListArgs{Filters: in.Filters, Fields: in.Fields, OrderBy: in.OrderBy, Limit: in.Limit, Start: in.Start})
+				rows, e = c.GetList(in.Doctype, engine.ListArgs{Filters: filters, Fields: in.Fields, OrderBy: in.OrderBy, Limit: in.Limit, Start: in.Start})
 				if e != nil {
 					return e
 				}

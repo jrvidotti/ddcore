@@ -14,6 +14,23 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **MCP: `filters` has a type, and is read from JSON text too (#189).** `list_docs`'s `filters`
+  and `or_filters`, and `run_report`'s `filters`, published the schema `true`, which tells a
+  client nothing about the value. Both effects were seen with claude.ai on the users' MCP:
+  - `list_docs` refused filters a client sent as JSON text, with "filters must be a list or
+    object";
+  - `run_report` could run unfiltered and answer as if the filters had applied.
+
+  Now:
+  - `filters` declares its forms (a list, or an object; an object for a report), with an example;
+  - both tools also read JSON text of those forms, as REST reads `?filters=`;
+  - a report's filters that are not an object are refused with a `ValidationError`.
+
+  The same change applies to the operator's `ddcore mcp`, and no tool argument of either server
+  publishes an untyped schema any more.
+
 ## 0.33.13 — 2026-12-18
 
 ### Changed

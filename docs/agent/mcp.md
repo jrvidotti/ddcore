@@ -43,6 +43,14 @@ Messages and labels come back in the user's language (`User.language`, or the si
 
 `limit` defaults to 20, and `0` is every row, as over REST.
 
+`filters` and `or_filters` take the list form `[[field, op, value], ...]` or the object form
+`{field: value}`, as described in `controller-api`. `{"any": [...]}` groups are accepted too. A
+`run_report`'s `filters` is an object, `{fieldname: value}`, and `meta_only` lists its filters.
+The input schema publishes these types. Some clients send a structured argument as JSON text,
+so both tools read that as well, as REST reads `?filters=`. Anything else is refused with a
+`ValidationError`. That includes a list given to `run_report`, which would otherwise run the
+report unfiltered.
+
 A whitelisted function reached through `call_method` is called as a `POST`:
 - one whose `methods` leaves `POST` out is refused, as REST refuses that `POST`;
 - `ddcore.session.request` has no `rawBody` or `headers`, which belong to an HTTP call. A

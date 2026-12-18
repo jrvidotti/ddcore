@@ -18,6 +18,7 @@ import (
 	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/config"
 	"github.com/jrvidotti/ddcore/internal/engine"
+	"github.com/jrvidotti/ddcore/internal/toolargs"
 )
 
 // The users' MCP (#184): /api/mcp serves a site's users an MCP server that
@@ -213,7 +214,7 @@ func (s *Server) usersMCPServer(r *http.Request) *mcp.Server {
 // the user's language, and the messages the application printed follow the
 // answer.
 func usersTool[In any](s *Server, srv *mcp.Server, r *http.Request, name, desc string, fn func(c *engine.Ctx, in In) (any, error)) {
-	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: desc},
+	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: desc, InputSchema: toolargs.InputSchema[In]()},
 		func(_ context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
 			out, msgs, err := s.execute(r, nil, func(c *engine.Ctx) (any, error) { return fn(c, in) })
 			if err != nil {

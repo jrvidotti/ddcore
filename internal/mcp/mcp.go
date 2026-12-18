@@ -19,6 +19,7 @@ import (
 	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/engine"
 	"github.com/jrvidotti/ddcore/internal/meta"
+	"github.com/jrvidotti/ddcore/internal/toolargs"
 	"github.com/jrvidotti/ddcore/internal/typegen"
 )
 
@@ -137,7 +138,7 @@ func New(e *engine.Engine) *mcp.Server {
 // value is rendered by text, an error by fail (the value is ignored then), so
 // no handler builds a CallToolResult itself.
 func addTool[In any](srv *mcp.Server, name, desc string, fn func(ctx context.Context, in In) (any, error)) {
-	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: desc},
+	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: desc, InputSchema: toolargs.InputSchema[In]()},
 		func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
 			out, err := fn(ctx, in)
 			if err != nil {

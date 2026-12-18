@@ -624,3 +624,65 @@ func TestUserMCP_DefaultScopes(t *testing.T) {
 		}
 	}
 }
+
+// Filters arrive as the tool's schema says, or as JSON text of it, the way
+// a client that read no type may send them; a report's filters that are not
+// an object are refused, not dropped (#189). No argument is untyped.
+func TestUserMCP_FiltersAsText(t *testing.T) {
+	x := setupApp(t, mcpUsersApp(t))
+	x.asAdmin(func(c *engine.Ctx) error {
+		for _, n := range []string{"Alice", "Bruno"} {
+			d, _ := c.NewDoc("Pessoa", engine.Doc{"nome": n})
+			if _, err := c.Insert(d, engine.SaveOpts{}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	ana := x.mcpSession("token " + x.apiKey("ana@x.com"))
+
+	for _, f := range []any{
+		[]any{[]any{"nome", "=", "Alice"}},
+		map[string]any{"nome": "Alice"},
+		`[["nome", "=", "Alice"]]`,
+		`{"nome": "Alice"}`,
+	} {
+		var rows []map[string]any
+		mustTool(t, ana, "list_docs", map[string]any{"doctype": "Pessoa", "filters": f, "fields": []string{"nome"}}, &rows)
+		if len(rows) != 1 || rows[0]["nome"] != "Alice" {
+			t.Fatalf("filters %#v: %v", f, rows)
+		}
+	}
+	var rows []map[string]any
+	mustTool(t, ana, "list_docs", map[string]any{"doctype": "Pessoa", "or_filters": `[["nome", "=", "Alice"], ["nome", "=", "Bruno"]]`}, &rows)
+	if len(rows) != 2 {
+		t.Fatalf("or_filters as text: %v", rows)
+	}
+	mustRefuse(t, ana, "list_docs", map[string]any{"doctype": "Pessoa", "filters": "nome = Alice"}, "ValidationError")
+
+	// the report reads its filters from text too, and refuses a list
+	var rep map[string]any
+	mustTool(t, ana, "run_report", map[string]any{"name": "Periodo", "filters": `{"from_date": "2026-01-01"}`}, &rep)
+	if rep["result"] == nil {
+		t.Fatalf("run_report: %v", rep)
+	}
+	mustRefuse(t, ana, "run_report", map[string]any{"name": "Periodo", "filters": `[["from_date", "=", "2026-01-01"]]`}, "ValidationError")
+
+	tools, err := ana.ListTools(x.ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tl := range tools.Tools {
+		b, _ := json.Marshal(tl.InputSchema)
+		var s struct {
+			Properties map[string]json.RawMessage `json:"properties"`
+		}
+		json.Unmarshal(b, &s)
+		for name, p := range s.Properties {
+			var m map[string]any
+			if json.Unmarshal(p, &m) != nil || (m["type"] == nil && m["anyOf"] == nil && m["$ref"] == nil) {
+				t.Errorf("%s: argument %s has no type: %s", tl.Name, name, p)
+			}
+		}
+	}
+}

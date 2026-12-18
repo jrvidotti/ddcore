@@ -12,6 +12,7 @@ import (
 
 	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/engine"
+	"github.com/jrvidotti/ddcore/internal/toolargs"
 )
 
 // usersMCPTools registers the users' MCP tools, each on the function its REST
@@ -36,17 +37,17 @@ func (s *Server) usersMCPTools(srv *mcp.Server, r *http.Request) {
 			return s.doctypeMeta(c, in.Doctype)
 		})
 
-	usersTool(s, srv, r, "list_docs", "Lists documents the user may read, as GET /api/resource/<doctype>. filters: [[field, op, value], ...] or {field: value}; or_filters the same, any of them matching. fields accepts aggregates like \"count(id) as n\" with group_by. limit defaults to 20; 0 is every row.",
+	usersTool(s, srv, r, "list_docs", "Lists documents the user may read, as GET /api/resource/<doctype>. filters: "+toolargs.FiltersDescription+" or_filters the same, any of them matching. fields accepts aggregates like \"count(id) as n\" with group_by. limit defaults to 20; 0 is every row.",
 		func(c *engine.Ctx, in struct {
-			Doctype   string   `json:"doctype"`
-			Filters   any      `json:"filters,omitempty"`
-			OrFilters any      `json:"or_filters,omitempty"`
-			Fields    []string `json:"fields,omitempty"`
-			OrderBy   string   `json:"order_by,omitempty" jsonschema:"e.g. \"modified desc\""`
-			GroupBy   string   `json:"group_by,omitempty"`
-			Limit     *int     `json:"limit,omitempty"`
-			Start     int      `json:"start,omitempty"`
-			WithCount bool     `json:"with_count,omitempty" jsonschema:"also answer how many rows match, beyond the page"`
+			Doctype   string           `json:"doctype"`
+			Filters   toolargs.Filters `json:"filters,omitempty"`
+			OrFilters toolargs.Filters `json:"or_filters,omitempty"`
+			Fields    []string         `json:"fields,omitempty"`
+			OrderBy   string           `json:"order_by,omitempty" jsonschema:"e.g. \"modified desc\""`
+			GroupBy   string           `json:"group_by,omitempty"`
+			Limit     *int             `json:"limit,omitempty"`
+			Start     int              `json:"start,omitempty"`
+			WithCount bool             `json:"with_count,omitempty" jsonschema:"also answer how many rows match, beyond the page"`
 		}) (any, error) {
 			if err := mcpReach(c, in.Doctype); err != nil {
 				return nil, err
@@ -58,8 +59,16 @@ func (s *Server) usersMCPTools(srv *mcp.Server, r *http.Request) {
 			if err != nil {
 				return nil, err
 			}
+			filters, err := in.Filters.Value()
+			if err != nil {
+				return nil, cerr.Validation("Invalid filters: {0}", err.Error())
+			}
+			orFilters, err := in.OrFilters.Value()
+			if err != nil {
+				return nil, cerr.Validation("Invalid filters: {0}", err.Error())
+			}
 			return s.listDocs(c, listReq{
-				Doctype: in.Doctype, Filters: in.Filters, OrFilters: in.OrFilters, Fields: in.Fields,
+				Doctype: in.Doctype, Filters: filters, OrFilters: orFilters, Fields: in.Fields,
 				OrderBy: in.OrderBy, GroupBy: in.GroupBy, Limit: limit, Start: in.Start, WithCount: in.WithCount,
 			})
 		})
@@ -181,9 +190,9 @@ func (s *Server) usersMCPTools(srv *mcp.Server, r *http.Request) {
 
 	usersTool(s, srv, r, "run_report", "Runs a report, as GET /api/report/<name>: answers its meta (filters, columns) and its result. With meta_only, the meta alone — read it to learn the filters before running.",
 		func(c *engine.Ctx, in struct {
-			Name     string `json:"name"`
-			Filters  any    `json:"filters,omitempty" jsonschema:"the report's filters, {fieldname: value}"`
-			MetaOnly bool   `json:"meta_only,omitempty"`
+			Name     string                 `json:"name"`
+			Filters  toolargs.ReportFilters `json:"filters,omitempty"`
+			MetaOnly bool                   `json:"meta_only,omitempty"`
 		}) (any, error) {
 			if rep, ok := c.St.Snap.Reports[in.Name]; ok {
 				if ref, _ := rep["refDoctype"].(string); ref != "" {
@@ -192,6 +201,14 @@ func (s *Server) usersMCPTools(srv *mcp.Server, r *http.Request) {
 					}
 				}
 			}
-			return s.runReport(c, in.Name, in.Filters, in.MetaOnly)
+			m, err := in.Filters.Value()
+			if err != nil {
+				return nil, cerr.Validation("Invalid filters: {0}", err.Error())
+			}
+			var filters any // a nil map would reach the report as null
+			if m != nil {
+				filters = m
+			}
+			return s.runReport(c, in.Name, filters, in.MetaOnly)
 		})
 }
