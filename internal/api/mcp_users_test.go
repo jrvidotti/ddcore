@@ -32,8 +32,11 @@ func mcpUsersApp(t *testing.T) string {
 		}
 	}
 	w("doctypes/cofre/cofre.doctype.ts", `import { defineDoctype } from "@ddcore/sdk";
-export default defineDoctype({ name: "Cofre", mcp: false, fields: [{ fieldname: "valor", fieldtype: "Data", label: "Valor" }],
+export default defineDoctype({ name: "Cofre", mcp: false, fields: [{ fieldname: "valor", fieldtype: "Data", label: "Valor" },
+  { fieldname: "itens", fieldtype: "Table", label: "Itens", options: "Cofre Item" }],
   permissions: [{ role: "Gestor", read: true, write: true, create: true }] });`)
+	w("doctypes/cofre_item/cofre_item.doctype.ts", `import { defineDoctype } from "@ddcore/sdk";
+export default defineDoctype({ name: "Cofre Item", isChild: true, fields: [{ fieldname: "segredo", fieldtype: "Data", label: "Segredo" }] });`)
 	w("doctypes/ficha/ficha.doctype.ts", `import { defineDoctype } from "@ddcore/sdk";
 export default defineDoctype({ name: "Ficha", fields: [
   { fieldname: "titulo", fieldtype: "Data", label: "Titulo" },
@@ -199,6 +202,9 @@ func TestUserMCP_FollowsRESTPermissions(t *testing.T) {
 	mustRefuse(t, ana, "list_docs", map[string]any{"doctype": "Cofre"}, "PermissionError")
 	mustRefuse(t, ana, "insert_doc", map[string]any{"doctype": "Cofre", "values": map[string]any{"valor": "x"}}, "PermissionError")
 	mustRefuse(t, ana, "get_doctype", map[string]any{"doctype": "Cofre"}, "PermissionError")
+	// and so are its child table's rows, by the child's own name
+	mustRefuse(t, ana, "list_docs", map[string]any{"doctype": "Cofre Item"}, "PermissionError")
+	mustRefuse(t, ana, "get_doctype", map[string]any{"doctype": "Cofre Item"}, "PermissionError")
 	x.expect(x.call("GET", "/api/resource/Cofre", nil, "token:"+x.apiKey("ana@x.com")), 200, "")
 
 	// allowCreate: false

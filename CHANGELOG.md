@@ -14,6 +14,12 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **`mcp: false` now keeps a DocType's child tables out of the users' MCP too (#184).** Before,
+  `list_docs` on the child table's own name still answered its rows as REST does. A child table is
+  now out when any DocType that embeds it opted out.
+
 ## 0.33.11 — 2026-12-18
 
 ### Added

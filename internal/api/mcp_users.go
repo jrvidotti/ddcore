@@ -174,7 +174,9 @@ func (s *Server) mcpToolError(r *http.Request, name string, err error) *mcp.Call
 }
 
 // mcpReach refuses a DocType that opted out of the users' MCP (`mcp: false`)
-// as REST refuses one the user may not read.
+// as REST refuses one the user may not read. A child table is out with any
+// DocType that embeds it: its rows are that document's, and listing them by
+// the child's own name must not reach what the parent keeps out.
 func mcpReach(c *engine.Ctx, doctype string) error {
 	d, err := c.St.DocType(doctype)
 	if err != nil {
@@ -182,6 +184,13 @@ func mcpReach(c *engine.Ctx, doctype string) error {
 	}
 	if !d.MCPReachable() {
 		return cerr.Permission("{0} is not available through the MCP", c.T(d.Label))
+	}
+	if d.IsChild {
+		for _, p := range c.ParentsOf(d.Name) {
+			if !p.Parent.MCPReachable() {
+				return cerr.Permission("{0} is not available through the MCP", c.T(d.Label))
+			}
+		}
 	}
 	return nil
 }

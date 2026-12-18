@@ -155,7 +155,8 @@ A tenant's System Manager may use the users' MCP. The operator's `/mcp` stays re
 that names it is refused with a `PermissionError`, and so is a report whose `refDoctype` it is.
 REST and the desk serve it as before. Another app may set it through `extendDoctype`.
 
-It closes the tools that name the DocType, not the data. A whitelisted function, a report without a
+Its child tables are out with it, so their rows cannot be listed by the child's own name. It
+closes the tools that name the DocType, not the data. A whitelisted function, a report without a
 `refDoctype` or a Link's title may still show its rows, as they do over REST.
 
 ```ts
