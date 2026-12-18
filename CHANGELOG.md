@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.11 — 2026-12-18
+
 ### Added
 
 - **An MCP server for a site's users, at `/api/mcp` (#184).** Staff connect Claude, or any MCP
