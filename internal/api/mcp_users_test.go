@@ -411,7 +411,7 @@ func TestUserMCP_OAuthSignsInThroughTheProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
-	want := `Bearer resource_metadata="` + x.ts.URL + `/.well-known/oauth-protected-resource/api/mcp"`
+	want := `Bearer resource_metadata="` + x.ts.URL + `/.well-known/oauth-protected-resource/api/mcp", scope="openid email"`
 	if res.StatusCode != 401 || res.Header.Get("WWW-Authenticate") != want {
 		t.Fatalf("401: %d %q", res.StatusCode, res.Header.Get("WWW-Authenticate"))
 	}
@@ -588,4 +588,39 @@ func TestUserMCP_NamedAfterTheSite(t *testing.T) {
 	off := false
 	x.e.Cfg.MCP.Users = &off
 	x.expect(x.call("GET", "/api/mcp/server-card", nil, ""), 404, "")
+}
+
+// Without DDCORE_MCP_SCOPES the MCP still tells a client what to ask for: a
+// client that finds no scopes asks the provider for all of them, and Keycloak
+// refuses that (#187). ddcore is not an authorization server, so its
+// well-known path is a 404, not the desk's page.
+func TestUserMCP_DefaultScopes(t *testing.T) {
+	x := setupApp(t, mcpUsersApp(t))
+	mcpOAuth(t, x)
+	x.e.Cfg.MCP.Scopes = nil
+
+	res, err := http.Post(x.ts.URL+"/api/mcp", "application/json", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if h := res.Header.Get("WWW-Authenticate"); !strings.HasSuffix(h, `, scope="openid email"`) {
+		t.Fatalf("WWW-Authenticate: %q", h)
+	}
+	r := x.call("GET", "/.well-known/oauth-protected-resource/api/mcp", nil, "")
+	x.expect(r, 200, "")
+	if fmt.Sprint(r.Body["scopes_supported"]) != "[openid email]" {
+		t.Fatalf("scopes_supported: %s", r.Raw)
+	}
+
+	for _, p := range []string{"/.well-known/oauth-authorization-server", "/.well-known/openid-configuration", "/.well-known/oauth-authorization-server/api/mcp"} {
+		res, err := http.Get(x.ts.URL + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != 404 {
+			t.Fatalf("%s: %d %s", p, res.StatusCode, res.Header.Get("Content-Type"))
+		}
+	}
 }

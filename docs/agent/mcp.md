@@ -104,11 +104,20 @@ DDCORE_OIDC_KEYCLOAK_CLIENT_ID=ddcore
 DDCORE_OIDC_KEYCLOAK_CLIENT_SECRET=…
 DDCORE_MCP_OIDC_PROVIDER=keycloak              # accept its access tokens on /api/mcp
 DDCORE_MCP_AUDIENCE=                           # default: <DDCORE_URL>/api/mcp
-DDCORE_MCP_SCOPES=openid email                 # published as scopes_supported
+DDCORE_MCP_SCOPES=                             # default: openid email
 ```
 
 `DDCORE_MCP_OIDC_PROVIDER` must name one of `DDCORE_OIDC_PROVIDERS` and needs `DDCORE_URL`. A
 site with `"mcp": {"users": false}` refuses it.
+
+`DDCORE_MCP_SCOPES` is what a client is told to ask the provider for. It is published as the
+protected-resource document's `scopes_supported` and as `scope` in the `401`'s
+`WWW-Authenticate`. Left empty, it is `openid email`: what the MCP needs from a token is the
+address that finds the person, and the audience comes from a default client scope (below). Every
+scope listed must be one the MCP client's client may request. Keycloak refuses an authorization
+request that asks for any other with `invalid_request` "Invalid scopes", before the sign-in page.
+A client that is told no scopes at all asks for every scope the provider lists, and fails the
+same way.
 
 ### Keycloak
 
@@ -123,9 +132,11 @@ The realm the desk signs in through already holds the people. Three things are a
    client scope, e.g. `ddcore-mcp`, with an *Audience* mapper whose *Included Custom Audience*
    is `https://gestao.example.com/api/mcp` (or `DDCORE_MCP_AUDIENCE`), and add it to `claude-mcp`
    as a default scope.
-3. **The address in the token.** Keep the `email` scope as a default scope of `claude-mcp`, so
+3. **The address in the token.** Keep the `email` scope on `claude-mcp` (a default scope), so
    the token carries `email` and `email_verified` for a person who has never signed in to the
-   desk through Keycloak. A Keycloak subject is the same user across a realm's clients, so the
+   desk through Keycloak. `openid` and `email` are what ddcore tells the client to ask for; if
+   `DDCORE_MCP_SCOPES` lists others, give `claude-mcp` those too, or Keycloak answers
+   "Invalid scopes". A Keycloak subject is the same user across a realm's clients, so the
    identity a desk sign-in linked already finds them.
 
 Then add the connector in the client with the URL alone: `https://gestao.example.com/api/mcp`.

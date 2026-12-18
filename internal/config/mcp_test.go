@@ -37,6 +37,13 @@ func TestMCPProviderFromEnvironment(t *testing.T) {
 	if f.MCP.Provider != "keycloak" || !reflect.DeepEqual(f.MCP.Scopes, []string{"openid", "email"}) {
 		t.Fatalf("mcp = %+v", f.MCP)
 	}
+	if !reflect.DeepEqual(f.MCP.RequestScopes(), []string{"openid", "email"}) {
+		t.Fatalf("scopes %v", f.MCP.RequestScopes())
+	}
+	// without DDCORE_MCP_SCOPES a client is still told what to ask for (#187)
+	if got := (MCP{Provider: "keycloak"}).RequestScopes(); !reflect.DeepEqual(got, DefaultMCPScopes) {
+		t.Fatalf("default scopes %v", got)
+	}
 	if got := f.MCP.AudienceFor(f.PublicURL()); got != "https://gestao.example.com/api/mcp" {
 		t.Fatalf("default audience %q", got)
 	}

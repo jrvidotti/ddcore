@@ -38,6 +38,13 @@ func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// a well-known path ddcore does not serve is a 404, not the desk's page:
+	// a client probing /.well-known/oauth-authorization-server would read
+	// HTML where it expects JSON, or nothing (#187)
+	if seg == ".well-known" {
+		http.NotFound(w, r)
+		return
+	}
 	s.deskHandler(w, r)
 }
 

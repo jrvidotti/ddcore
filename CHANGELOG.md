@@ -28,6 +28,18 @@ older series, and `whats_new` reads across every one of them.
   The operator's MCP gives the same `title`. `serverInfo.name` stays `ddcore`. See
   [`mcp`](docs/agent/mcp.md).
 
+### Fixed
+
+- **Users' MCP: sign-in through Keycloak no longer fails when `DDCORE_MCP_SCOPES` is empty (#187).**
+  With the variable empty, the protected-resource document had no `scopes_supported`. A client such
+  as claude.ai then asked Keycloak for every scope of the realm, and Keycloak refused the request
+  with "Invalid scopes" before anyone could sign in. Now:
+  - an empty `DDCORE_MCP_SCOPES` means `openid email`;
+  - the scopes are also sent as `scope` in the `401`'s `WWW-Authenticate`, which a client tries
+    first;
+  - a `/.well-known/` path ddcore does not serve (`oauth-authorization-server`,
+    `openid-configuration`) answers 404 instead of the desk's HTML page.
+
 ## 0.33.12 — 2026-12-18
 
 ### Fixed

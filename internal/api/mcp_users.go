@@ -97,7 +97,7 @@ func (s *Server) mcpResourceMeta(r *http.Request) *oauthex.ProtectedResourceMeta
 	md := &oauthex.ProtectedResourceMetadata{
 		Resource:               config.ResourceURL(s.E.Cfg.SiteURL),
 		BearerMethodsSupported: []string{"header"},
-		ScopesSupported:        m.Scopes,
+		ScopesSupported:        m.RequestScopes(),
 		ResourceName:           s.mcpTitle(r),
 	}
 	if p, ok := s.E.OIDCProvider(m.Provider); ok {
@@ -176,8 +176,10 @@ func (s *Server) mcpServerCard(w http.ResponseWriter, r *http.Request) {
 // document, when there is one to point at.
 func (s *Server) mcpUnauthorized(w http.ResponseWriter, r *http.Request, err error) {
 	if s.E.Cfg.MCP.OAuth() {
-		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata=%q`,
-			strings.TrimSuffix(s.E.Cfg.SiteURL, "/")+mcpResourceMetaPath))
+		// scope is the client's first choice of what to ask for (MCP
+		// authorization, "Scope Selection Strategy")
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`,
+			strings.TrimSuffix(s.E.Cfg.SiteURL, "/")+mcpResourceMetaPath, strings.Join(s.E.Cfg.MCP.RequestScopes(), " ")))
 	} else {
 		w.Header().Set("WWW-Authenticate", `Token realm="ddcore"`)
 	}

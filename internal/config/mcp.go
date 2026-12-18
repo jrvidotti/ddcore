@@ -24,8 +24,26 @@ type MCP struct {
 	// (see ResourceURL).
 	Audience string `json:"-"`
 	// Scopes is DDCORE_MCP_SCOPES, published as the protected resource's
-	// scopes_supported: what a client asks the provider for.
+	// scopes_supported: what a client asks the provider for. Empty is
+	// DefaultMCPScopes (see RequestScopes).
 	Scopes []string `json:"-"`
+}
+
+// DefaultMCPScopes is what the MCP needs from a token: the `email` and
+// `email_verified` that find the person. The audience comes from a default
+// client scope on the provider, so nothing else has to be asked for.
+var DefaultMCPScopes = []string{"openid", "email"}
+
+// RequestScopes is what a client is told to ask the provider for:
+// DDCORE_MCP_SCOPES, or DefaultMCPScopes. Never empty: a client that finds
+// no scopes falls back to asking for every scope the provider lists, and
+// Keycloak refuses such a request with "Invalid scopes" before anyone can
+// sign in (#187).
+func (m MCP) RequestScopes() []string {
+	if len(m.Scopes) > 0 {
+		return m.Scopes
+	}
+	return DefaultMCPScopes
 }
 
 // UsersOn reports whether /api/mcp is served.
