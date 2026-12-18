@@ -623,6 +623,13 @@ export interface DoctypeDef {
    */
   allowCreate?: boolean;
   /**
+   * `false` keeps this DocType out of the users' MCP (`/api/mcp`): no tool
+   * lists, reads or writes it, while REST and the desk serve it as before.
+   * Left out, the MCP follows REST — what a user may do there, they may do
+   * through the MCP. See docs/agent/mcp.md.
+   */
+  mcp?: boolean;
+  /**
    * A Single used as a tool form: the user fills its fields on screen, the
    * form script reads them and calls a whitelisted service, and nothing is
    * ever saved. Anyone who can read it may edit its fields and grid rows; the
@@ -919,8 +926,9 @@ export interface Context {
    * How that session was signed in to: `"password"`, `"sso:<provider>"`,
    * `"email_code"`, `"credentials:<provider>"`; `"api_key"` for a request an
    * API key authenticated and `"impersonation"` while an administrator
-   * impersonates the user. `null` with no sign-in, and for a session opened
-   * before ddcore recorded the method.
+   * impersonates the user; `"mcp:api_key"` or `"mcp:sso:<provider>"` for a
+   * call through the users' MCP (`/api/mcp`). `null` with no sign-in, and for
+   * a session opened before ddcore recorded the method.
    */
   signInMethod?: string | null;
 }

@@ -655,6 +655,8 @@ if (!s.signedInAt || Date.now() - Date.parse(s.signedInAt) > 12 * 3600e3) {
     however recent the key.
   - While an administrator impersonates the user, it is `"impersonation"`: the session was
     signed in to by the administrator, not by the person.
+  - A call through the users' MCP has `"mcp:api_key"`, or `"mcp:sso:<provider>"` with a
+    provider's access token (see `mcp`).
   - A check written as above therefore refuses all of these.
 - A session opened before ddcore recorded the method has `signedInAt` and `signInMethod: null`.
 

@@ -1,0 +1,210 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"sort"
+	"strings"
+
+	"github.com/modelcontextprotocol/go-sdk/auth"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/modelcontextprotocol/go-sdk/oauthex"
+
+	"github.com/jrvidotti/ddcore/internal/cerr"
+	"github.com/jrvidotti/ddcore/internal/config"
+	"github.com/jrvidotti/ddcore/internal/engine"
+)
+
+// The users' MCP (#184): /api/mcp serves a site's users an MCP server that
+// acts as them. Every tool is one of the REST endpoints under another name —
+// it calls the very function the endpoint calls (listDocs, createDoc,
+// runReport, …) on the request's user and space — so a role, a permlevel, a
+// User Permission, a share or a permissionQuery decide here exactly what they
+// decide over REST. Nothing of the operator's MCP is here: no SQL, no eval,
+// no migrate, no jobs, no maintenance switch.
+//
+// A request authenticates with the user's API key, or with an access token of
+// the site's single sign-on provider (DDCORE_MCP_OIDC_PROVIDER), verified in
+// s.auth; a session cookie is never enough, so a page in the user's browser
+// cannot ride their desk session into it.
+
+// mcpUsersPath is where the users' MCP is served.
+const mcpUsersPath = "/api/mcp"
+
+// mcpResourceMetaPath is its protected-resource document (RFC 9728): the
+// well-known prefix with the resource's path after it, which is where an MCP
+// client looks first.
+const mcpResourceMetaPath = "/.well-known/oauth-protected-resource" + mcpUsersPath
+
+// router is what the users' MCP mounts on: chi's, under /api or at the root.
+type router interface {
+	Handle(pattern string, h http.Handler)
+}
+
+// mountUsersMCP serves the users' MCP under api (a router on /api). A site
+// that turned it off (`"mcp": {"users": false}`) answers 404 there.
+func (s *Server) mountUsersMCP(api router) {
+	h := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server { return s.usersMCPServer(r) },
+		&mcp.StreamableHTTPOptions{
+			Stateless:    true,
+			JSONResponse: true,
+			// The protection is against a page that reaches a server on
+			// localhost through DNS rebinding and rides its ambient
+			// credentials. This one has none: every request carries its own
+			// key or token. And a site behind a proxy on the same host is
+			// reached through a loopback address under its public name, which
+			// the check would refuse.
+			DisableLocalhostProtection: true,
+		})
+	api.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.E.Cfg.MCP.UsersOn() {
+			http.NotFound(w, r)
+			return
+		}
+		if engine.MCPSignIn(r.Context()) == "" {
+			s.mcpUnauthorized(w, r, cerr.Auth("Sign in with an API key (Authorization: token key:secret) or an access token (Authorization: Bearer)"))
+			return
+		}
+		h.ServeHTTP(w, r)
+	}))
+}
+
+// mountMCPResourceMeta serves the users' MCP's protected-resource document
+// at the root, when a provider signs people in to it: at the resource's own
+// well-known path, and at the bare one an older client asks.
+func (s *Server) mountMCPResourceMeta(root router) {
+	prm := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.E.Cfg.MCP.UsersOn() || !s.E.Cfg.MCP.OAuth() {
+			http.NotFound(w, r)
+			return
+		}
+		auth.ProtectedResourceMetadataHandler(s.mcpResourceMeta()).ServeHTTP(w, r)
+	})
+	root.Handle(mcpResourceMetaPath, prm)
+	root.Handle("/.well-known/oauth-protected-resource", prm)
+}
+
+// mcpResourceMeta is the document that sends an MCP client to the provider
+// to sign the person in.
+func (s *Server) mcpResourceMeta() *oauthex.ProtectedResourceMetadata {
+	m := s.E.Cfg.MCP
+	md := &oauthex.ProtectedResourceMetadata{
+		Resource:               config.ResourceURL(s.E.Cfg.SiteURL),
+		BearerMethodsSupported: []string{"header"},
+		ScopesSupported:        m.Scopes,
+		ResourceName:           "ddcore",
+	}
+	if p, ok := s.E.OIDCProvider(m.Provider); ok {
+		md.AuthorizationServers = []string{p.Issuer}
+	}
+	return md
+}
+
+// mcpUnauthorized answers a request without a credential the MCP accepts:
+// a 401 whose WWW-Authenticate points an MCP client at the protected-resource
+// document, when there is one to point at.
+func (s *Server) mcpUnauthorized(w http.ResponseWriter, r *http.Request, err error) {
+	if s.E.Cfg.MCP.OAuth() {
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata=%q`,
+			strings.TrimSuffix(s.E.Cfg.SiteURL, "/")+mcpResourceMetaPath))
+	} else {
+		w.Header().Set("WWW-Authenticate", `Token realm="ddcore"`)
+	}
+	s.writeError(w, r, err, false)
+}
+
+// isUsersMCP reports whether the request is for the users' MCP.
+func isUsersMCP(r *http.Request) bool { return r.URL.Path == mcpUsersPath }
+
+// usersMCPServer is the server one request talks to: its tools run as the
+// request's user, in the request's space and language.
+func (s *Server) usersMCPServer(r *http.Request) *mcp.Server {
+	srv := mcp.NewServer(&mcp.Implementation{Name: "ddcore", Version: engine.Version}, &mcp.ServerOptions{
+		Instructions: "The documents of a ddcore site, as the signed-in user: every tool answers what the site's REST API answers to them, " +
+			"under their roles and permissions, in their language. Start with list_doctypes, then get_doctype for a DocType's fields, " +
+			"then list_docs / get_doc. Filters are [[field, op, value], ...] or {field: value}; ops: = != > >= < <= like not like in not in between is. " +
+			"Writes run the application's validation and are recorded under the user's name. " +
+			"On a site with tenancy the calls work in the user's own tenant; an X-Tenant header the client sends picks another of their own.",
+	})
+	s.usersMCPTools(srv, r)
+	return srv
+}
+
+// usersTool registers a tool that runs fn as the request's user, in one
+// transaction, the way a REST endpoint does: an error becomes a tool error in
+// the user's language, and the messages the application printed follow the
+// answer.
+func usersTool[In any](s *Server, srv *mcp.Server, r *http.Request, name, desc string, fn func(c *engine.Ctx, in In) (any, error)) {
+	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: desc},
+		func(_ context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+			out, msgs, err := s.execute(r, nil, func(c *engine.Ctx) (any, error) { return fn(c, in) })
+			if err != nil {
+				return s.mcpToolError(r, name, err), nil, nil
+			}
+			b, _ := json.MarshalIndent(out, "", "  ")
+			res := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
+			if len(msgs) > 0 {
+				mb, _ := json.Marshal(msgs)
+				res.Content = append(res.Content, &mcp.TextContent{Text: "Messages: " + string(mb)})
+			}
+			return res, nil, nil
+		})
+}
+
+// mcpToolError is err as the user reads it: translated, with its type. A
+// fault is recorded in Error Log as REST records it, under the tool's name.
+func (s *Server) mcpToolError(r *http.Request, name string, err error) *mcp.CallToolResult {
+	e := cerr.From(err)
+	if status := e.Status; (status == 0 || status >= 500) && e.Type != "MaintenanceError" {
+		s.E.LogError(r.Context(), "mcp."+name, err)
+	}
+	if e.Key != "" {
+		lang := s.langFor(r)
+		e = e.Translate(func(key string, args ...any) string {
+			return s.E.Current().I18n.T(lang, key, args...)
+		})
+	}
+	msg := e.Error()
+	if e.Type != "" {
+		msg = e.Type + ": " + msg
+	}
+	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: msg}}}
+}
+
+// mcpReach refuses a DocType that opted out of the users' MCP (`mcp: false`)
+// as REST refuses one the user may not read.
+func mcpReach(c *engine.Ctx, doctype string) error {
+	d, err := c.St.DocType(doctype)
+	if err != nil {
+		return err
+	}
+	if !d.MCPReachable() {
+		return cerr.Permission("{0} is not available through the MCP", c.T(d.Label))
+	}
+	return nil
+}
+
+// sortedEntries turns a boot map ({name: {label, …}}) into a list sorted by
+// name, each entry carrying its name.
+func sortedEntries(m map[string]any, keep func(name string) bool) []map[string]any {
+	names := make([]string, 0, len(m))
+	for n := range m {
+		if keep(n) {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	out := make([]map[string]any, 0, len(names))
+	for _, n := range names {
+		e := map[string]any{"name": n}
+		if v, ok := m[n].(map[string]any); ok {
+			for k, x := range v {
+				e[k] = x
+			}
+		}
+		out = append(out, e)
+	}
+	return out
+}

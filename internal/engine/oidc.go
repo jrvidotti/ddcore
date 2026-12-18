@@ -339,18 +339,8 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 	// first; the rest — linking the identity, mapping groups to roles, opening
 	// the session — is then done in the space they land in (#167). A person
 	// is one id in every space, so the identity names them once.
-	var account string
-	tenancy, err := e.tenancy(ctx)
+	account, err := e.identityAccount(ctx, id, idt.Subject, email, emailOK)
 	if err != nil {
-		return "", redirect, err
-	}
-	if err := e.System(ctx, func(q db.Querier) error {
-		return q.QueryRow(ctx, `SELECT coalesce(
-			(SELECT i."user" FROM ddcore_user_identity i WHERE i.provider = $1 AND i.subject = $2
-			   AND EXISTS (SELECT 1 FROM tab_user u WHERE u.id = i."user")),
-			(SELECT id FROM tab_user WHERE $4 AND `+linkableAddressSQL("$3", tenancy)+` ORDER BY (lower(email) = $3) DESC LIMIT 1),
-			'')`, id, idt.Subject, email, emailOK).Scan(&account)
-	}); err != nil {
 		return "", redirect, err
 	}
 	space := ""
@@ -388,12 +378,7 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 			return oidcErr(OIDCErrDomain, nil)
 		}
 		if !linked {
-			if _, err := c.Tx.Exec(ctx, `INSERT INTO ddcore_user_identity (provider, subject, "user", email, last_login)
-				VALUES ($1, $2, $3, $4, now())`, id, idt.Subject, user, email); err != nil {
-				return err
-			}
-			if err := e.RecordAuditOn(ctx, c.Tx, user, "account.identity_link", "Allowed", "User", user, from.IP, "",
-				map[string]any{"provider": id, "email": email, "subject": idt.Subject}); err != nil {
+			if err := e.recordIdentityLink(c, id, idt.Subject, user, email, from.IP, nil); err != nil {
 				return err
 			}
 		} else if _, err := c.Tx.Exec(ctx, `UPDATE ddcore_user_identity
@@ -435,6 +420,40 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 		e.ClearAttempts(ctx, ipKey)
 	}
 	return sid, redirect, nil
+}
+
+// identityAccount is the person a provider's subject is, looked for across
+// the site before anyone is signed in: the User the identity was linked to,
+// or else, when the provider vouches for the address (emailOK), the one it
+// links to under linkableAddressSQL. "" when there is nobody.
+func (e *Engine) identityAccount(ctx context.Context, provider, subject, email string, emailOK bool) (string, error) {
+	var account string
+	tenancy, err := e.tenancy(ctx)
+	if err != nil {
+		return "", err
+	}
+	err = e.System(ctx, func(q db.Querier) error {
+		return q.QueryRow(ctx, `SELECT coalesce(
+			(SELECT i."user" FROM ddcore_user_identity i WHERE i.provider = $1 AND i.subject = $2
+			   AND EXISTS (SELECT 1 FROM tab_user u WHERE u.id = i."user")),
+			(SELECT id FROM tab_user WHERE $4 AND `+linkableAddressSQL("$3", tenancy)+` ORDER BY (lower(email) = $3) DESC LIMIT 1),
+			'')`, provider, subject, email, emailOK).Scan(&account)
+	})
+	return account, err
+}
+
+// recordIdentityLink records that the provider's subject signs in as user, and
+// audits it as account.identity_link with extra in its detail.
+func (e *Engine) recordIdentityLink(c *Ctx, provider, subject, user, email, ip string, extra map[string]any) error {
+	if _, err := c.Tx.Exec(c.Ctx, `INSERT INTO ddcore_user_identity (provider, subject, "user", email, last_login)
+		VALUES ($1, $2, $3, $4, now())`, provider, subject, user, email); err != nil {
+		return err
+	}
+	detail := map[string]any{"provider": provider, "email": email, "subject": subject}
+	for k, v := range extra {
+		detail[k] = v
+	}
+	return e.RecordAuditOn(c.Ctx, c.Tx, user, "account.identity_link", "Allowed", "User", user, ip, "", detail)
 }
 
 // linkableAddressSQL is the condition, over tab_user, under which a verified

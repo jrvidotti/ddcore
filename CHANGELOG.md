@@ -14,6 +14,32 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **An MCP server for a site's users, at `/api/mcp` (#184).** Staff connect Claude, or any MCP
+  client, and read and change the site's documents as themselves.
+  - **Tools.** `list_doctypes`, `get_doctype`, `list_docs`, `get_doc`, `insert_doc`,
+    `update_doc`, `delete_doc`, `submit_doc`, `cancel_doc`, `call_method`, `list_reports` and
+    `run_report`.
+  - **Same rules as REST.** Each tool calls the function the matching REST endpoint calls, so
+    roles, field levels, User Permissions, shares, `permissionQuery`, `allowCreate: false` and
+    `whitelisted()` roles decide the same things. Audit and Version record the user, and answers
+    come in the user's language.
+  - **No operator tools.** The operator's tools (SQL, `eval`, `migrate`, jobs, maintenance) are
+    not offered.
+  - **Signing in.** A request carries the user's API key (`Authorization: token`) or an access
+    token from the site's single sign-on provider (`Authorization: Bearer`, with
+    `DDCORE_MCP_OIDC_PROVIDER=<provider>`, e.g. Keycloak). The token's `sub` finds the person as
+    a desk sign-in does.
+  - **Discovery.** A `401` points the client at `/.well-known/oauth-protected-resource/api/mcp`,
+    which names the provider. A session cookie is never accepted there.
+  - **Opting out.** `mcp: false` on a DocType (also through `extendDoctype`) keeps it out while
+    REST serves it. `"mcp": {"users": false}` in `ddcore.json` turns the whole thing off.
+  - **For server code.** `ddcore.session.signInMethod` is `"mcp:api_key"` or
+    `"mcp:sso:<provider>"` for these calls.
+
+  See `mcp`, which includes the Keycloak setup.
+
 ## 0.33.10 — 2026-12-07
 
 ### Added

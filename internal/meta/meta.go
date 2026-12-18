@@ -415,6 +415,12 @@ func (d *DocType) Creatable() bool {
 	return d.AllowCreate == nil || *d.AllowCreate
 }
 
+// MCPReachable reports whether the users' MCP may reach this DocType: unless
+// it opted out with `mcp: false`, whatever the user may do over REST.
+func (d *DocType) MCPReachable() bool {
+	return d.MCP == nil || *d.MCP
+}
+
 // TitleIsTranslatedID reports whether a document's display title is its id
 // run through the catalogue: TranslateID set and no TitleField to read instead.
 func (d *DocType) TitleIsTranslatedID() bool {
@@ -617,6 +623,10 @@ type DocType struct {
 	// documents: the desk offers no way to make one, Admin included, and the
 	// REST insert is refused. nil is the default, creatable (see Creatable).
 	AllowCreate *bool `json:"allowCreate,omitempty"`
+	// MCP false keeps the DocType out of the users' MCP (/api/mcp, #184):
+	// still reachable over REST and in the desk, but no tool lists, reads or
+	// writes it. nil is the default, which follows REST (see MCPReachable).
+	MCP *bool `json:"mcp,omitempty"`
 	// Tool makes a Single a tool form (#114): edited on screen by anyone who
 	// can read it, filled by its form script and never saved — the desk shows
 	// no Save and keeps no draft, and every write to it is refused.

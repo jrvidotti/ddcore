@@ -76,6 +76,7 @@ export default defineConfig({
         text: 'Security & Governance',
         items: [
           { text: 'Authentication & Passwords', link: '/agent/auth' },
+          { text: 'MCP for Users', link: '/agent/mcp' },
           { text: 'Field Permissions', link: '/agent/field-permissions' },
           { text: 'User Access Scopes', link: '/agent/scopes' },
           { text: 'Tenancy', link: '/agent/tenancy' },

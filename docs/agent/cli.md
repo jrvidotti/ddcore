@@ -113,6 +113,9 @@ npm. `DDCORE_TEST_DSN` points at the disposable database the tests use.
 
 ## MCP (`ddcore mcp`, or `http://localhost:<port>/mcp` in dev)
 
+This is the operator's MCP: it runs as `Admin`. A site's users have their own at `/api/mcp`,
+under their own permissions and without the operator's tools. See `mcp`.
+
 Tools: `list_doctypes`, `get_doctype`, `scaffold_doctype`, `extend_doctype`, `validate_meta`, `migrate`, `i18n_extract`, `set_translations`, `generate_types`, `get_doc`, `list_docs`, `insert_doc`,
 `update_doc`, `delete_doc`, `submit_doc`, `cancel_doc`, `call_method`, `sql_query`, `eval`, `run_tests`, `get_logs`, `list_jobs`, `get_job`, `retry_job`, `cancel_job`, `purge_jobs`, `maintenance_status`, `maintenance_set`, `vault_rekey`, `reload`, `list_apps`.
 The document tools (`get_doc`, `update_doc`, `delete_doc`, `submit_doc`, `cancel_doc`, `call_method`) name the document with `id`.

@@ -579,6 +579,10 @@ still works), and a typed `/new` shows a notice — with the `description` — i
 the roles that press it hold no `create`. Left out, a DocType is creatable. A child table or a
 Single cannot declare it. An app may set it on another app's DocType through `extendDoctype`.
 
+`mcp: false` keeps the DocType out of the users' MCP (`/api/mcp`): no tool lists, reads or writes
+it, while REST and the desk serve it as before. Left out, the MCP follows REST. An app may set it
+on another app's DocType through `extendDoctype`. See `mcp`.
+
 `tool: true` makes a Single a **tool form**, a screen the user fills in and hands to a service,
 such as "type a CPF, tick the installments, get a payment link". Nothing about it is stored:
 - anyone who may read it edits its level-0 fields and its grid rows, and `readOnly` fields stay

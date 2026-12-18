@@ -171,7 +171,10 @@ func New(e *engine.Engine, desk fs.FS) *Server {
 		r.Get("/health/", s.liveness)
 		r.Get("/ready", s.readiness)
 		r.Get("/ready/", s.readiness)
+		// the users' MCP (#184); see mcp_users.go
+		s.mountUsersMCP(r)
 	})
+	s.mountMCPResourceMeta(r)
 	// The conventional names an orchestrator probes, alongside the /api ones.
 	// chi matches them before the SPA fallback below.
 	//
@@ -497,18 +500,34 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		var u, real string
 		var req engine.SpaceReq
 		var bound, apiKey bool
-		if h := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(h), "token ") {
+		// mcp is how a request of the users' MCP signed in (#184): its own
+		// key or token, never the cookie of a desk session
+		var mcpMethod string
+		usersMCP := isUsersMCP(r)
+		if h := r.Header.Get("Authorization"); usersMCP && strings.HasPrefix(strings.ToLower(h), "bearer ") {
+			var err error
+			if u, mcpMethod, err = s.E.MCPBearerUser(r.Context(), strings.TrimSpace(h[7:]), clientIP(r)); err != nil {
+				s.mcpUnauthorized(w, r, err)
+				return
+			}
+		} else if strings.HasPrefix(strings.ToLower(h), "token ") {
 			apiKey = true
 			var keySpace string
 			u, keySpace, _ = s.E.APIKeyOwner(r.Context(), strings.TrimSpace(h[6:]))
-			if u == "" {
+			if u == "" && usersMCP {
+				s.mcpUnauthorized(w, r, cerr.Auth("Invalid API key"))
+				return
+			} else if u == "" {
 				s.writeErr(w, r, cerr.Auth("Invalid API key"))
 				return
 			}
 			// a key works in the space of its own row (#167)
 			req.Fixed = &keySpace
 			bound = true
-		} else if ck, err := r.Cookie("sid"); err == nil {
+			if usersMCP {
+				mcpMethod = engine.SignInMCP(engine.SignInAPIKey)
+			}
+		} else if ck, err := r.Cookie("sid"); err == nil && !usersMCP {
 			u, _ = s.E.UserFromSession(r.Context(), ck.Value)
 			// CSRF: state-changing requests with cookie auth need the header
 			if u != "" && r.Method != "GET" && r.Method != "HEAD" && !csrfExempt(r.URL.Path) {
@@ -564,6 +583,9 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		}
 		if apiKey {
 			ctx = engine.WithAPIKey(ctx)
+		}
+		if mcpMethod != "" {
+			ctx = engine.WithMCP(ctx, mcpMethod)
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, userKey, u)))
 	})
@@ -1027,51 +1049,58 @@ func orStr(v any, d string) string {
 
 func (s *Server) getMeta(w http.ResponseWriter, r *http.Request) {
 	s.runCached(w, r, func(c *engine.Ctx) (any, error) {
-		st := c.St
-		d, err := st.DocType(urlParam(r, "doctype"))
-		if err != nil {
+		return s.doctypeMeta(c, urlParam(r, "doctype"))
+	})
+}
+
+// doctypeMeta is a DocType's meta as the user is given it: translated, with
+// its child tables, the user's permissions and the field levels they read
+// and write.
+func (s *Server) doctypeMeta(c *engine.Ctx, name string) (any, error) {
+	st := c.St
+	d, err := st.DocType(name)
+	if err != nil {
+		return nil, err
+	}
+	if !d.IsChild {
+		if err := c.SpaceRefusal(d); err != nil {
 			return nil, err
 		}
-		if !d.IsChild {
-			if err := c.SpaceRefusal(d); err != nil {
-				return nil, err
+	}
+	if ok, _ := c.HasPermission(d.Name, "read", nil); !ok && !d.IsChild {
+		return nil, cerr.Permission("No permission for {0}", d.Label)
+	}
+	childMeta := map[string]*meta.DocType{}
+	for _, tf := range d.TableFields() {
+		cd, _ := st.DocType(tf.OptionsString())
+		childMeta[tf.OptionsString()] = st.TranslateDocType(cd, c.Lang)
+	}
+	linkTitles := map[string]string{}
+	for _, f := range d.Fields {
+		if f.Fieldtype == "Link" {
+			if t, ok := st.Meta.Get(f.OptionsString()); ok && t.TitleField != "" {
+				linkTitles[f.OptionsString()] = t.TitleField
 			}
 		}
-		if ok, _ := c.HasPermission(d.Name, "read", nil); !ok && !d.IsChild {
-			return nil, cerr.Permission("No permission for {0}", d.Label)
-		}
-		childMeta := map[string]*meta.DocType{}
-		for _, tf := range d.TableFields() {
-			cd, _ := st.DocType(tf.OptionsString())
-			childMeta[tf.OptionsString()] = st.TranslateDocType(cd, c.Lang)
-		}
-		linkTitles := map[string]string{}
-		for _, f := range d.Fields {
-			if f.Fieldtype == "Link" {
-				if t, ok := st.Meta.Get(f.OptionsString()); ok && t.TitleField != "" {
-					linkTitles[f.OptionsString()] = t.TitleField
-				}
-			}
-		}
-		for _, tf := range d.TableFields() {
-			if child, ok := st.Meta.Get(tf.OptionsString()); ok {
-				for _, cf := range child.Fields {
-					if cf.Fieldtype == "Link" {
-						if t, ok := st.Meta.Get(cf.OptionsString()); ok && t.TitleField != "" {
-							linkTitles[cf.OptionsString()] = t.TitleField
-						}
+	}
+	for _, tf := range d.TableFields() {
+		if child, ok := st.Meta.Get(tf.OptionsString()); ok {
+			for _, cf := range child.Fields {
+				if cf.Fieldtype == "Link" {
+					if t, ok := st.Meta.Get(cf.OptionsString()); ok && t.TitleField != "" {
+						linkTitles[cf.OptionsString()] = t.TitleField
 					}
 				}
 			}
 		}
-		// permissions and series are computed from the canonical DocType; the
-		// payload carries the translated copy.
-		// the field levels this user reads and writes; they apply to the
-		// children too, whose fields are judged by this DocType's rows
-		readLevels, writeLevels := c.FieldAccess(d).Levels()
-		fieldLevels := map[string]any{"read": readLevels, "write": writeLevels}
-		return map[string]any{"doctype": st.TranslateDocType(d, c.Lang), "children": childMeta, "permissions": c.Permissions(d), "fieldLevels": fieldLevels, "series": engine.SeriesOptions(d), "linkTitles": linkTitles}, nil
-	})
+	}
+	// permissions and series are computed from the canonical DocType; the
+	// payload carries the translated copy.
+	// the field levels this user reads and writes; they apply to the
+	// children too, whose fields are judged by this DocType's rows
+	readLevels, writeLevels := c.FieldAccess(d).Levels()
+	fieldLevels := map[string]any{"read": readLevels, "write": writeLevels}
+	return map[string]any{"doctype": st.TranslateDocType(d, c.Lang), "children": childMeta, "permissions": c.Permissions(d), "fieldLevels": fieldLevels, "series": engine.SeriesOptions(d), "linkTitles": linkTitles}, nil
 }
 
 func (s *Server) translations(w http.ResponseWriter, r *http.Request) {
@@ -1096,38 +1125,61 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		if err := s.referenceGuard(c, urlParam(r, "doctype"), filters); err != nil {
-			return nil, err
-		}
 		limit, err := listLimit(q.Get("limit"))
 		if err != nil {
 			return nil, err
 		}
 		start, _ := strconv.Atoi(q.Get("start"))
-		rows, err := c.GetList(urlParam(r, "doctype"), engine.ListArgs{Filters: filters, OrFilters: orFilters, Fields: fields, OrderBy: q.Get("order_by"), Limit: limit, Start: start, GroupBy: q.Get("group_by")})
+		return s.listDocs(c, listReq{
+			Doctype: urlParam(r, "doctype"), Filters: filters, OrFilters: orFilters, Fields: fields,
+			OrderBy: q.Get("order_by"), GroupBy: q.Get("group_by"), Limit: limit, Start: start,
+			WithCount: q.Get("with_count") != "", WithTitles: q.Get("with_titles") != "",
+		})
+	})
+}
+
+// listReq is a list's arguments, however they arrived: the query string of
+// GET /api/resource/<DocType>, or a tool call of the users' MCP.
+type listReq struct {
+	Doctype            string
+	Filters, OrFilters any
+	Fields             []string
+	OrderBy, GroupBy   string
+	Limit, Start       int
+	WithCount          bool
+	WithTitles         bool
+}
+
+// listDocs is what a list answers, for REST and the users' MCP alike: the
+// rows the user may read, Password columns blanked, with the count and the
+// link titles when asked for.
+func (s *Server) listDocs(c *engine.Ctx, q listReq) (any, error) {
+	if err := s.referenceGuard(c, q.Doctype, q.Filters); err != nil {
+		return nil, err
+	}
+	rows, err := c.GetList(q.Doctype, engine.ListArgs{Filters: q.Filters, OrFilters: q.OrFilters, Fields: q.Fields, OrderBy: q.OrderBy, Limit: q.Limit, Start: q.Start, GroupBy: q.GroupBy})
+	if err != nil {
+		return nil, err
+	}
+	var docs []engine.Doc
+	ld, _ := c.St.DocType(q.Doctype)
+	for _, r := range rows {
+		// a Password column never leaves through a list either
+		engine.RedactPassword(ld, engine.Doc(r))
+		docs = append(docs, engine.Doc(r))
+	}
+	titles := c.ResolveLinkTitles(q.Doctype, docs...)
+	if q.WithCount {
+		n, err := s.countDocs(c, q.Doctype, q.Filters, q.OrFilters)
 		if err != nil {
 			return nil, err
 		}
-		var docs []engine.Doc
-		ld, _ := c.St.DocType(urlParam(r, "doctype"))
-		for _, r := range rows {
-			// a Password column never leaves through a list either
-			engine.RedactPassword(ld, engine.Doc(r))
-			docs = append(docs, engine.Doc(r))
-		}
-		titles := c.ResolveLinkTitles(urlParam(r, "doctype"), docs...)
-		if q.Get("with_count") != "" {
-			n, err := c.Count(urlParam(r, "doctype"), filters, orFilters)
-			if err != nil {
-				return nil, err
-			}
-			return map[string]any{"rows": rows, "count": n, "titles": titles}, nil
-		}
-		if q.Get("with_titles") != "" {
-			return map[string]any{"rows": rows, "titles": titles}, nil
-		}
-		return rows, nil
-	})
+		return map[string]any{"rows": rows, "count": n, "titles": titles}, nil
+	}
+	if q.WithTitles {
+		return map[string]any{"rows": rows, "titles": titles}, nil
+	}
+	return rows, nil
 }
 
 // listLimit reads a list's `limit`: left out, a page of 20; 0, every row that
@@ -1150,22 +1202,32 @@ func (s *Server) count(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		if err := s.referenceGuard(c, urlParam(r, "doctype"), filters); err != nil {
-			return nil, err
-		}
-		return c.Count(urlParam(r, "doctype"), filters, orFilters)
+		return s.countDocs(c, urlParam(r, "doctype"), filters, orFilters)
 	})
+}
+
+// countDocs is how many rows of doctype the user may read match the filters.
+func (s *Server) countDocs(c *engine.Ctx, doctype string, filters, orFilters any) (int64, error) {
+	if err := s.referenceGuard(c, doctype, filters); err != nil {
+		return 0, err
+	}
+	return c.Count(doctype, filters, orFilters)
 }
 
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 	s.run(w, r, func(c *engine.Ctx) (any, error) {
-		doctype, name := urlParam(r, "doctype"), urlParam(r, "id")
-		doc, err := c.GetDoc(doctype, name)
-		if err != nil {
-			return nil, err
-		}
-		return s.docOut(c, doctype, doc, outWorkflow|outTitles)
+		return s.getDocOut(c, urlParam(r, "doctype"), urlParam(r, "id"))
 	})
+}
+
+// getDocOut is one document as the user may read it, with its workflow
+// state and the titles of its links.
+func (s *Server) getDocOut(c *engine.Ctx, doctype, id string) (any, error) {
+	doc, err := c.GetDoc(doctype, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.docOut(c, doctype, doc, outWorkflow|outTitles)
 }
 
 // childGuard refuses direct mutation of a child doctype through the generic
@@ -1191,19 +1253,25 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		if err := readJSON(r, &body); err != nil {
 			return nil, err
 		}
-		dt := urlParam(r, "doctype")
-		if err := childGuard(c, dt); err != nil {
-			return nil, err
-		}
-		if d, err := c.St.DocType(dt); err == nil && !d.Creatable() {
-			return nil, cerr.Permission("{0} is created by the application, not directly", c.T(d.Label))
-		}
-		doc, err := c.NewDoc(dt, body)
-		if err != nil {
-			return nil, err
-		}
-		return redacted(s, c, dt)(c.Insert(doc, engine.SaveOpts{}))
+		return s.createDoc(c, urlParam(r, "doctype"), body)
 	})
+}
+
+// createDoc inserts a document of doctype from a client's values, where a
+// client may create one: never a child row, a virtual DocType's or one the
+// application creates alone (allowCreate: false).
+func (s *Server) createDoc(c *engine.Ctx, dt string, body map[string]any) (any, error) {
+	if err := childGuard(c, dt); err != nil {
+		return nil, err
+	}
+	if d, err := c.St.DocType(dt); err == nil && !d.Creatable() {
+		return nil, cerr.Permission("{0} is created by the application, not directly", c.T(d.Label))
+	}
+	doc, err := c.NewDoc(dt, body)
+	if err != nil {
+		return nil, err
+	}
+	return redacted(s, c, dt)(c.Insert(doc, engine.SaveOpts{}))
 }
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
@@ -1212,101 +1280,115 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		if err := readJSON(r, &body); err != nil {
 			return nil, err
 		}
-		dt, name := urlParam(r, "doctype"), urlParam(r, "id")
-		if err := childGuard(c, dt); err != nil {
-			return nil, err
-		}
-		doc, err := c.GetDoc(dt, name)
-		if err != nil {
-			return nil, err
-		}
-		mergeBody(c, dt, doc, body)
-		return redacted(s, c, dt)(c.Save(doc, engine.SaveOpts{}))
+		return s.updateDoc(c, urlParam(r, "doctype"), urlParam(r, "id"), body)
 	})
+}
+
+// updateDoc applies a client's values over the stored document and saves it.
+func (s *Server) updateDoc(c *engine.Ctx, dt, id string, body map[string]any) (any, error) {
+	if err := childGuard(c, dt); err != nil {
+		return nil, err
+	}
+	doc, err := c.GetDoc(dt, id)
+	if err != nil {
+		return nil, err
+	}
+	mergeBody(c, dt, doc, body)
+	return redacted(s, c, dt)(c.Save(doc, engine.SaveOpts{}))
 }
 
 func (s *Server) remove(w http.ResponseWriter, r *http.Request) {
 	s.run(w, r, func(c *engine.Ctx) (any, error) {
-		if err := childGuard(c, urlParam(r, "doctype")); err != nil {
-			return nil, err
-		}
-		return map[string]any{"ok": true}, c.Delete(urlParam(r, "doctype"), urlParam(r, "id"), false, false)
+		return s.deleteDoc(c, urlParam(r, "doctype"), urlParam(r, "id"))
 	})
+}
+
+// deleteDoc deletes a document a client may delete; a linked one is refused.
+func (s *Server) deleteDoc(c *engine.Ctx, dt, id string) (any, error) {
+	if err := childGuard(c, dt); err != nil {
+		return nil, err
+	}
+	return map[string]any{"ok": true}, c.Delete(dt, id, false, false)
 }
 
 // docMethod: submit, cancel, amend, rename, merge_preview or a controller method.
 func (s *Server) docMethod(w http.ResponseWriter, r *http.Request) {
 	s.run(w, r, func(c *engine.Ctx) (any, error) {
-		dt, name, m := urlParam(r, "doctype"), urlParam(r, "id"), urlParam(r, "method")
-		if err := childGuard(c, dt); err != nil {
-			return nil, err
-		}
 		var args map[string]any
 		if err := readJSON(r, &args); err != nil {
 			return nil, err
 		}
-		if args == nil {
-			args = map[string]any{}
-		}
-		switch m {
-		case "submit", "cancel", "save":
-			doc, err := c.GetDoc(dt, name)
-			if err != nil {
-				return nil, err
-			}
-			if body, ok := args["doc"].(map[string]any); ok {
-				mergeBody(c, dt, doc, body)
-			}
-			switch m {
-			case "submit":
-				return redacted(s, c, dt)(c.Submit(doc))
-			case "cancel":
-				return redacted(s, c, dt)(c.Cancel(doc))
-			}
-			return redacted(s, c, dt)(c.Save(doc, engine.SaveOpts{}))
-		case "amend":
-			return redacted(s, c, dt)(c.Amend(dt, name))
-		case "rename":
-			nn, _ := args["id"].(string)
-			return c.RenameOrMerge(dt, name, nn, args["merge"] == true)
-		case "merge_preview":
-			into, _ := args["id"].(string)
-			return c.PreviewMerge(dt, name, into)
-		case "run_method":
-			m, _ = args["method"].(string)
-			delete(args, "method")
-		}
-		d, err := c.St.DocType(dt)
-		if err != nil {
-			return nil, err
-		}
-		if !slices.Contains(d.Methods, m) {
-			return nil, cerr.NotFound("Method {0} does not exist on {1}", m, dt)
-		}
+		return s.runDocMethod(c, urlParam(r, "doctype"), urlParam(r, "id"), urlParam(r, "method"), args)
+	})
+}
+
+// runDocMethod runs an action on one document — submit, cancel, save, amend,
+// rename, merge_preview — or a method its controller declares, with args.
+func (s *Server) runDocMethod(c *engine.Ctx, dt, name, m string, args map[string]any) (any, error) {
+	if err := childGuard(c, dt); err != nil {
+		return nil, err
+	}
+	if args == nil {
+		args = map[string]any{}
+	}
+	switch m {
+	case "submit", "cancel", "save":
 		doc, err := c.GetDoc(dt, name)
 		if err != nil {
 			return nil, err
 		}
-		rt, err := c.RT()
+		if body, ok := args["doc"].(map[string]any); ok {
+			mergeBody(c, dt, doc, body)
+		}
+		switch m {
+		case "submit":
+			return redacted(s, c, dt)(c.Submit(doc))
+		case "cancel":
+			return redacted(s, c, dt)(c.Cancel(doc))
+		}
+		return redacted(s, c, dt)(c.Save(doc, engine.SaveOpts{}))
+	case "amend":
+		return redacted(s, c, dt)(c.Amend(dt, name))
+	case "rename":
+		nn, _ := args["id"].(string)
+		return c.RenameOrMerge(dt, name, nn, args["merge"] == true)
+	case "merge_preview":
+		into, _ := args["id"].(string)
+		return c.PreviewMerge(dt, name, into)
+	case "run_method":
+		m, _ = args["method"].(string)
+		delete(args, "method")
+	}
+	d, err := c.St.DocType(dt)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(d.Methods, m) {
+		return nil, cerr.NotFound("Method {0} does not exist on {1}", m, dt)
+	}
+	doc, err := c.GetDoc(dt, name)
+	if err != nil {
+		return nil, err
+	}
+	rt, err := c.RT()
+	if err != nil {
+		return nil, err
+	}
+	b, _ := json.Marshal(args)
+	res, err := rt.RunMethod(dt, m, doc.JSON(), b)
+	if err != nil {
+		return nil, err
+	}
+	// the method saw the whole document; the client sees what it may read
+	var out engine.Doc
+	if len(res.Doc) > 0 && json.Unmarshal(res.Doc, &out) == nil && out != nil {
+		shown, err := s.docOut(c, dt, out, 0)
 		if err != nil {
 			return nil, err
 		}
-		b, _ := json.Marshal(args)
-		res, err := rt.RunMethod(dt, m, doc.JSON(), b)
-		if err != nil {
-			return nil, err
-		}
-		// the method saw the whole document; the client sees what it may read
-		var out engine.Doc
-		if len(res.Doc) > 0 && json.Unmarshal(res.Doc, &out) == nil && out != nil {
-			shown, err := s.docOut(c, dt, out, 0)
-			if err != nil {
-				return nil, err
-			}
-			return map[string]any{"result": res.Result, "doc": shown}, nil
-		}
-		return map[string]any{"result": res.Result, "doc": res.Doc}, nil
-	})
+		return map[string]any{"result": res.Result, "doc": shown}, nil
+	}
+	return map[string]any{"result": res.Result, "doc": res.Doc}, nil
 }
 
 // method calls a whitelisted function: app.dir.file.fn
@@ -1318,9 +1400,12 @@ func (s *Server) docMethod(w http.ResponseWriter, r *http.Request) {
 func (s *Server) method(w http.ResponseWriter, r *http.Request) {
 	path := urlParam(r, "path")
 	tail := urlParam(r, "*")
-	opts, ok := s.E.Current().Whitelisted(path)
-	if !ok || (tail != "" && opts["pathTail"] != true) {
-		s.writeErr(w, r, cerr.NotFound("Method {0} does not exist or is not whitelisted", path))
+	opts, err := s.whitelisted(path)
+	if err == nil && tail != "" && opts["pathTail"] != true {
+		err = cerr.NotFound("Method {0} does not exist or is not whitelisted", path)
+	}
+	if err != nil {
+		s.writeErr(w, r, err)
 		return
 	}
 	if user(r) == "Guest" && opts["allowGuest"] != true {
@@ -1389,6 +1474,16 @@ func (s *Server) method(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, response{Data: out, Messages: msgs})
+}
+
+// whitelisted is the options of the function at path, which a client may
+// call only when it is exported with whitelisted().
+func (s *Server) whitelisted(path string) (map[string]any, error) {
+	opts, ok := s.E.Current().Whitelisted(path)
+	if !ok {
+		return nil, cerr.NotFound("Method {0} does not exist or is not whitelisted", path)
+	}
+	return opts, nil
 }
 
 // treeChildren serves one level of a hierarchy (DAT-07): `?parent=` empty asks
@@ -1559,68 +1654,77 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 	s.run(w, r, func(c *engine.Ctx) (any, error) {
-		name := urlParam(r, "name")
-		rep, ok := c.St.Snap.Reports[name]
-		if !ok {
-			return nil, cerr.NotFound("Report {0} does not exist", name)
-		}
-		roles, _ := c.Roles()
-		if !allowed(rep["roles"], roles) && c.User != "Admin" {
-			return nil, cerr.Permission("No permission for report {0}", name)
-		}
-		if ref, _ := rep["refDoctype"].(string); ref != "" {
-			// the report's code runs as the caller and may read with
-			// permissions ignored: not on a DocType this space may not read
-			if d, err := c.St.DocType(ref); err == nil {
-				if err := c.SpaceRefusal(d); err != nil {
-					return nil, err
-				}
-			}
-			if ok, err := c.HasPermission(ref, "report", nil); err != nil {
-				return nil, err
-			} else if !ok {
-				return nil, cerr.Permission("No report permission on {0}", ref)
-			}
-		}
-		// the report's own label and its filters' labels come from the
-		// snapshot; the result's columns come from execute(), which already
-		// went through _() inside the runtime.
-		m := c.St.TranslateStringMap(rep, c.Lang)
-		// Taking the result out as a file follows the same `export`
-		// permission a list does; a report with no refDoctype has no doctype
-		// to ask, so running it is the only gate there is.
-		m["canExport"] = true
-		if ref, _ := rep["refDoctype"].(string); ref != "" {
-			ok, err := c.HasPermission(ref, "export", nil)
-			if err != nil {
-				return nil, err
-			}
-			m["canExport"] = ok
-		}
 		// `?meta=1` answers the meta alone: the report page reads the filters
 		// and their defaults before the first run, and execute({}) could
 		// refuse the empty filters and leave the page with none to set (#173).
 		if r.URL.Query().Get("meta") == "1" {
-			return map[string]any{"meta": m, "result": nil}, nil
+			return s.runReport(c, urlParam(r, "name"), nil, true)
 		}
 		filters, err := queryJSON(r, "filters")
 		if err != nil {
 			return nil, err
 		}
-		if filters == nil {
-			filters = map[string]any{}
-		}
-		rt, err := c.RT()
-		if err != nil {
-			return nil, err
-		}
-		b, _ := json.Marshal(filters)
-		res, err := rt.RunReport(name, b)
-		if err != nil {
-			return nil, err
-		}
-		return map[string]any{"meta": m, "result": res}, nil
+		return s.runReport(c, urlParam(r, "name"), filters, false)
 	})
+}
+
+// runReport runs a report for the user with filters, or with metaOnly
+// answers its meta alone: the report's roles and its refDoctype's `report`
+// permission decide whether they may.
+func (s *Server) runReport(c *engine.Ctx, name string, filters any, metaOnly bool) (any, error) {
+	rep, ok := c.St.Snap.Reports[name]
+	if !ok {
+		return nil, cerr.NotFound("Report {0} does not exist", name)
+	}
+	roles, _ := c.Roles()
+	if !allowed(rep["roles"], roles) && c.User != "Admin" {
+		return nil, cerr.Permission("No permission for report {0}", name)
+	}
+	if ref, _ := rep["refDoctype"].(string); ref != "" {
+		// the report's code runs as the caller and may read with
+		// permissions ignored: not on a DocType this space may not read
+		if d, err := c.St.DocType(ref); err == nil {
+			if err := c.SpaceRefusal(d); err != nil {
+				return nil, err
+			}
+		}
+		if ok, err := c.HasPermission(ref, "report", nil); err != nil {
+			return nil, err
+		} else if !ok {
+			return nil, cerr.Permission("No report permission on {0}", ref)
+		}
+	}
+	// the report's own label and its filters' labels come from the
+	// snapshot; the result's columns come from execute(), which already
+	// went through _() inside the runtime.
+	m := c.St.TranslateStringMap(rep, c.Lang)
+	// Taking the result out as a file follows the same `export`
+	// permission a list does; a report with no refDoctype has no doctype
+	// to ask, so running it is the only gate there is.
+	m["canExport"] = true
+	if ref, _ := rep["refDoctype"].(string); ref != "" {
+		ok, err := c.HasPermission(ref, "export", nil)
+		if err != nil {
+			return nil, err
+		}
+		m["canExport"] = ok
+	}
+	if metaOnly {
+		return map[string]any{"meta": m, "result": nil}, nil
+	}
+	if filters == nil {
+		filters = map[string]any{}
+	}
+	rt, err := c.RT()
+	if err != nil {
+		return nil, err
+	}
+	b, _ := json.Marshal(filters)
+	res, err := rt.RunReport(name, b)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"meta": m, "result": res}, nil
 }
 
 func (s *Server) numberCard(w http.ResponseWriter, r *http.Request) {

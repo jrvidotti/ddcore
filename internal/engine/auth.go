@@ -249,6 +249,9 @@ func (c *Ctx) SignInOf() SignIn {
 		return SignIn{}
 	case c.ImpersonatedBy != "":
 		return SignIn{Method: SignInImpersonation}
+	case MCPSignIn(c.Ctx) != "":
+		// the users' MCP: "mcp:api_key" or "mcp:sso:<provider>" (#184)
+		return SignIn{Method: MCPSignIn(c.Ctx)}
 	case byAPIKey(c.Ctx):
 		return SignIn{Method: SignInAPIKey}
 	case c.Sid == "":

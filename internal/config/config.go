@@ -134,6 +134,9 @@ type File struct {
 	// AI is the language-model provider `ddcore.ai` calls; its key comes
 	// from the environment only.
 	AI AI `json:"ai,omitzero"`
+	// MCP is the users' MCP server, /api/mcp: on or off here, its sign-in
+	// provider from the environment.
+	MCP MCP `json:"mcp,omitzero"`
 	// Mail comes from the environment only — see the package comment.
 	Mail Mail `json:"-"`
 	// Webhooks comes from the environment only, like Mail.
@@ -263,6 +266,7 @@ func Load(dir string) (*File, string, error) {
 	f.CORS.fromEnv()
 	f.Feedback.fromEnv()
 	f.AI.fromEnv()
+	f.MCP.fromEnv()
 	f.TenantRole = env("DDCORE_TENANT_ROLE", "")
 	f.Login.Notice = strings.ReplaceAll(env("DDCORE_LOGIN_NOTICE", f.Login.Notice), `\n`, "\n")
 	f.Login.DemoUser = env("DDCORE_LOGIN_DEMO_USER", f.Login.DemoUser)
@@ -324,6 +328,9 @@ func Load(dir string) (*File, string, error) {
 		return nil, "", fmt.Errorf("%s: %w", path, err)
 	}
 	if err := f.validateOIDC(); err != nil {
+		return nil, "", fmt.Errorf("%s: %w", path, err)
+	}
+	if err := f.validateMCP(); err != nil {
 		return nil, "", fmt.Errorf("%s: %w", path, err)
 	}
 	// A partial `ops` block leaves the fields it omits at zero, and a zero

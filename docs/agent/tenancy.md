@@ -505,6 +505,7 @@ shares, webhooks, API keys, audit events, its jobs, its Error Log. It is not the
 | Shared DocTypes (`Role` included) | read only |
 | Shared DocTypes with `tenantAccess: "server"` | refused (its app's server code reads and adds to them) |
 | MCP over HTTP (`/mcp`) | refused — it runs code and SQL as the operator |
+| The users' MCP (`/api/mcp`) | as any user: their own documents, in their own tenant (see `mcp`) |
 | `/api/health/report` | refused — it counts the whole site |
 | Job administration (`/api/jobs`) | its own tenant's jobs |
 | Entering a tenant | refused, but they move between the tenants they work in themselves |
@@ -592,8 +593,9 @@ DDCORE_TENANT_ROLE=ddcore_tenant   # only needed for another name
 
 ## MCP
 
-The MCP server (`ddcore mcp`, and `/mcp` for an operator) runs its tools as `Admin`, in one
-space per call:
+The operator's MCP server (`ddcore mcp`, and `/mcp` for an operator) runs its tools as `Admin`,
+in one space per call. The users' MCP (`/api/mcp`) runs as the user, in their own space; see `mcp`.
+The operator's:
 
 - every data tool — `get_doc`, `list_docs`, `insert_doc`, `update_doc`, `delete_doc`,
   `submit_doc`, `cancel_doc`, `call_method`, `sql_query`, `eval`, `get_logs`, the job tools and

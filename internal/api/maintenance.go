@@ -41,6 +41,12 @@ func maintenanceExempt(r *http.Request) bool {
 	if p == "/mcp" || strings.HasPrefix(p, "/mcp/") {
 		return true
 	}
+	// So does the users' MCP (#184): its reads go on as REST's GETs do, its
+	// document writes meet the engine guard, and call_method checks the
+	// pause itself, as REST's POST /api/method meets it here
+	if p == mcpUsersPath {
+		return true
+	}
 	switch p {
 	case "/api/login", "/api/logout", "/api/search/link-titles":
 		return true

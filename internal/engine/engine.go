@@ -119,6 +119,9 @@ type Config struct {
 	// OIDC lists the single sign-on providers. Their callback addresses are
 	// built from SiteURL.
 	OIDC []config.OIDCProvider
+	// MCP is the users' MCP server (/api/mcp): on or off, and the provider
+	// whose access tokens sign people in to it.
+	MCP config.MCP
 	// Portal bounds what Website Users write through the portals (OPS-10).
 	Portal config.PortalPolicy
 	// Map is where a Geolocation field's map draws its tiles from, served to

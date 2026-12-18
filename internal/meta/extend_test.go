@@ -138,6 +138,23 @@ func TestExtensionSetsAllowCreate(t *testing.T) {
 	}
 }
 
+// An app can keep another app's DocType out of the users' MCP (#184).
+func TestExtensionSetsMCP(t *testing.T) {
+	r := hostRegistry()
+	d, _ := r.Get("Lead")
+	if !d.MCPReachable() {
+		t.Fatal("a DocType without mcp is reachable over the MCP")
+	}
+	mustApply(t, r, ext("billing", "Lead", `{"props":{"mcp":false}}`))
+	d, _ = r.Get("Lead")
+	if d.MCPReachable() {
+		t.Fatal("mcp: false did not apply")
+	}
+	if err := apply(t, hostRegistry(), ext("billing", "Lead", `{"props":{"mcp":"no"}}`)); err == nil || !strings.Contains(err.Error(), "boolean") {
+		t.Fatalf("wanted a type error, got %v", err)
+	}
+}
+
 // An app can pick how another app's DocType orders in its Link dropdowns.
 func TestExtensionSetsTheLinkOrder(t *testing.T) {
 	r := hostRegistry()
