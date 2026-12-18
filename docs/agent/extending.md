@@ -38,6 +38,11 @@ An extension is not a patch applied in whatever order the apps happen to install
 meta has to be the same on every machine, so a clash is an error at load — `dev` keeps serving the
 last good state and `migrate` stops:
 
+- a key the extension does not know: the keys are `fields`, `set`, `doctype`, `permissions`,
+  `hasPermission` and `permissionQuery`, and DocType properties go in `doctype: { … }` (there is
+  no `props`). Inside `set` and `doctype`, a property outside the overridable list is refused too.
+  Without this rule, a misspelt key would load, change nothing, and leave in place what it was
+  meant to take away;
 - the DocType does not exist, or the app owns it (edit the DocType instead);
 - the host app is not in `requires`;
 - the fieldname is already taken, by the host or by another extension;

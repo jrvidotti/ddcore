@@ -53,6 +53,9 @@
   }
 
   // ---------------------------------------------------------------- registry
+  // the keys an extendDoctype object may carry (ExtensionDef in the SDK)
+  const EXTENSION_KEYS = ["fields", "set", "doctype", "permissions", "hasPermission", "permissionQuery"];
+
   const reg = {
     app: "",
     // translation catalogue per language, mirrored from the host on first use
@@ -105,9 +108,34 @@
           reg.controllers[value.doctype] = value.controller;
           break;
         }
-        case "extension":
-          reg.extensions.push({ doctype: value.doctype, app: reg.app, sourceFile: reg.current, ext: value.ext });
+        case "extension": {
+          // An unknown key is refused, not dropped: `props: { mcp: false }`
+          // for `doctype: { mcp: false }` would otherwise load, change nothing
+          // and leave in place what it was meant to take away (#185). The
+          // keys inside `set` and `doctype` are checked when Go merges them.
+          const where = "extendDoctype(" + JSON.stringify(value.doctype) + ") in " + reg.current + ": ";
+          const ext = value.ext;
+          if (ext === null || typeof ext !== "object" || Array.isArray(ext)) {
+            throw new DDCoreError("ValidationError", "", where + "the extension must be an object");
+          }
+          for (const k of Object.keys(ext)) {
+            if (!EXTENSION_KEYS.includes(k)) {
+              throw new DDCoreError("ValidationError", "", where + "unknown key " + k + " (" + EXTENSION_KEYS.join(", ") + ")" +
+                (k === "props" ? "; DocType properties go in doctype: { … }" : ""));
+            }
+          }
+          const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+          for (const [k, ok, what] of [
+            ["fields", Array.isArray, "a list"], ["permissions", Array.isArray, "a list"],
+            ["set", isObj, "an object"], ["doctype", isObj, "an object"],
+            ["hasPermission", (v) => typeof v === "function", "a function"],
+            ["permissionQuery", (v) => typeof v === "function", "a function"],
+          ]) {
+            if (ext[k] !== undefined && !ok(ext[k])) throw new DDCoreError("ValidationError", "", where + k + " must be " + what);
+          }
+          reg.extensions.push({ doctype: value.doctype, app: reg.app, sourceFile: reg.current, ext });
           break;
+        }
         case "mail": {
           const prev = reg.mailTemplates[value.name];
           if (prev) {

@@ -16,6 +16,14 @@ older series, and `whats_new` reads across every one of them.
 
 ### Fixed
 
+- **`extendDoctype` refuses an unknown key at load (#185).** `props: { mcp: false }` (for
+  `doctype: { mcp: false }`), or a typo such as `permission`, used to load in silence and change
+  nothing, which for an opt-out left the data exposed. The keys are `fields`, `set`, `doctype`,
+  `permissions`, `hasPermission` and `permissionQuery`. A key of the wrong shape (`doctype: [...]`)
+  is refused too. Keys inside `set` and `doctype` were already checked.
+  **Upgrade:** an extension that loaded with such a key now stops `dev` and `migrate`. Move the
+  value under the right key, or delete it.
+
 - **`mcp: false` now keeps a DocType's child tables out of the users' MCP too (#184).** Before,
   `list_docs` on the child table's own name still answered its rows as REST does. A child table is
   now out when any DocType that embeds it opted out.

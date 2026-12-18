@@ -153,7 +153,14 @@ A tenant's System Manager may use the users' MCP. The operator's `/mcp` stays re
 
 `mcp: false` keeps a DocType out of the users' MCP. It is absent from `list_doctypes`, every tool
 that names it is refused with a `PermissionError`, and so is a report whose `refDoctype` it is.
-REST and the desk serve it as before. Another app may set it through `extendDoctype`.
+REST and the desk serve it as before. Another app sets it under `doctype`:
+
+```ts
+// apps/portal/extensions/web_chat_session.extend.ts
+export default extendDoctype("Web Chat Session", { doctype: { mcp: false } });
+```
+
+Check the effect with `list_doctypes` through `/api/mcp`: the DocType must be gone from it.
 
 Its child tables are out with it, so their rows cannot be listed by the child's own name. It
 closes the tools that name the DocType, not the data. A whitelisted function, a report without a

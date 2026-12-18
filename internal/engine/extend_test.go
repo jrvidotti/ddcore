@@ -257,6 +257,47 @@ export default defineController("Produto", { validate() {} });`)
 	}
 }
 
+// An unknown key is refused at load, not dropped (#185): `props` for
+// `doctype` would otherwise leave in place what it meant to take away.
+func TestExtensionUnknownKeyRefusesToLoad(t *testing.T) {
+	base := extendApps(t)
+	for name, c := range map[string]struct{ src, want string }{
+		"props":         {`{ props: { mcp: false } }`, `unknown key props (fields, set, doctype, permissions, hasPermission, permissionQuery); DocType properties go in doctype`},
+		"a typo":        {`{ permission: [{ role: "Auditor", read: true }] }`, "unknown key permission"},
+		"a wrong shape": {`{ doctype: [{ mcp: false }] }`, "doctype must be an object"},
+		"a DocType key": {`{ doctype: { mcpp: false } }`, `may not override "mcpp" on the DocType`},
+		"a field key":   {`{ set: { nome: { lable: "X" } } }`, `may not override "lable" on field "nome"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			os.MkdirAll(filepath.Join(dir, "extensions"), 0o755)
+			os.WriteFile(filepath.Join(dir, "ddcore.app.ts"), []byte(`import { defineApp } from "@ddcore/sdk";
+export default defineApp({ name: "rival", title: "Rival", requires: ["loja"] });`), 0o644)
+			os.WriteFile(filepath.Join(dir, "extensions", "produto.extend.ts"), []byte(`import { extendDoctype } from "@ddcore/sdk";
+export default extendDoctype("Produto", `+c.src+` as any);`), 0o644)
+			apps := append(append([]js.App{}, base...), js.App{Name: "rival", Dir: dir})
+			_, err := New(context.Background(), Config{Apps: apps})
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("wanted %q, got %v", c.want, err)
+			}
+		})
+	}
+	// the right key loads, and takes the DocType out of the users' MCP
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "extensions"), 0o755)
+	os.WriteFile(filepath.Join(dir, "ddcore.app.ts"), []byte(`import { defineApp } from "@ddcore/sdk";
+export default defineApp({ name: "rival", title: "Rival", requires: ["loja"] });`), 0o644)
+	os.WriteFile(filepath.Join(dir, "extensions", "produto.extend.ts"), []byte(`import { extendDoctype } from "@ddcore/sdk";
+export default extendDoctype("Produto", { doctype: { mcp: false } });`), 0o644)
+	e, err := New(context.Background(), Config{Apps: append(append([]js.App{}, base...), js.App{Name: "rival", Dir: dir}), DeferDB: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := e.Current().DocType("Produto"); d.MCPReachable() {
+		t.Fatal("doctype: { mcp: false } did not apply")
+	}
+}
+
 func hasPerm(perms []meta.Perm, role string) bool {
 	for _, p := range perms {
 		if p.Role == role {
