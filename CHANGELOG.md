@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.12 — 2026-12-18
+
 ### Fixed
 
 - **`extendDoctype` refuses an unknown key at load (#185).** `props: { mcp: false }` (for
