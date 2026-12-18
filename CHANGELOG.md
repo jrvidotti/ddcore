@@ -14,6 +14,20 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **The users' MCP is named after the site (#186).** Before, it called itself `ddcore`
+  everywhere. It now uses the site's title (`title` in `ddcore.json`, otherwise the app's),
+  translated into the reader's language, in these places:
+  - `resource_name` in the protected-resource document;
+  - `serverInfo.title` in `initialize`, alongside a `description` and `websiteUrl`
+    (`DDCORE_URL`);
+  - a new server card ([SEP-2127](https://modelcontextprotocol.io/seps/2127-mcp-server-cards)) at
+    `/api/mcp/server-card`.
+
+  The operator's MCP gives the same `title`. `serverInfo.name` stays `ddcore`. See
+  [`mcp`](docs/agent/mcp.md).
+
 ## 0.33.12 — 2026-12-18
 
 ### Fixed

@@ -544,3 +544,48 @@ func firstID(t *testing.T, cs *mcp.ClientSession, doctype string) string {
 }
 
 func mustJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+// The users' MCP is named after the site wherever a client may read a name:
+// the protected-resource document (before sign-in), the server card and the
+// serverInfo of initialize (#186).
+func TestUserMCP_NamedAfterTheSite(t *testing.T) {
+	x := setupApp(t, mcpUsersApp(t))
+	mcpOAuth(t, x)
+	st := x.e.Current()
+	if st.SiteTitle() == "" {
+		t.Fatal("the fixture has no site title")
+	}
+	want := st.I18n.T("pt-BR", st.SiteTitle())
+
+	r := x.call("GET", "/.well-known/oauth-protected-resource/api/mcp", nil, "")
+	x.expect(r, 200, "")
+	if r.Body["resource_name"] != want {
+		t.Fatalf("resource_name: %s", r.Raw)
+	}
+
+	cs := x.mcpSession("token " + x.apiKey("ana@x.com"))
+	info := cs.InitializeResult().ServerInfo
+	if info.Name != "ddcore" || info.Title != want || info.WebsiteURL != x.e.Cfg.SiteURL || info.Description == "" {
+		t.Fatalf("serverInfo: %+v", info)
+	}
+
+	res, err := http.Get(x.ts.URL + "/api/mcp/server-card")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var card map[string]any
+	json.NewDecoder(res.Body).Decode(&card)
+	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "application/mcp-server-card+json" {
+		t.Fatalf("server card: %d %s", res.StatusCode, res.Header.Get("Content-Type"))
+	}
+	if card["title"] != want || !strings.HasSuffix(fmt.Sprint(card["name"]), "/mcp") || card["version"] == "" ||
+		fmt.Sprint(card["remotes"]) != "[map[type:streamable-http url:"+x.ts.URL+"/api/mcp]]" {
+		t.Fatalf("server card: %v", card)
+	}
+
+	// off, there is nothing to describe
+	off := false
+	x.e.Cfg.MCP.Users = &off
+	x.expect(x.call("GET", "/api/mcp/server-card", nil, ""), 404, "")
+}

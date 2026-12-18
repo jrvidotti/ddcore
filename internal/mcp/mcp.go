@@ -106,7 +106,16 @@ func fail(err error) (*mcp.CallToolResult, any, error) {
 // New builds the MCP server with every tool registered.
 func New(e *engine.Engine) *mcp.Server {
 	s := &server{e: e}
-	srv := mcp.NewServer(&mcp.Implementation{Name: "ddcore", Version: engine.Version}, &mcp.ServerOptions{
+	impl := &mcp.Implementation{Name: "ddcore", Version: engine.Version}
+	// the site's name, so that a client that lists servers by title tells
+	// two sites apart; the operator's tools are the same on every one
+	if e != nil {
+		impl.WebsiteURL = e.Cfg.SiteURL
+		if st := e.Current(); st != nil && st.SiteTitle() != "" {
+			impl.Title = st.SiteTitle()
+		}
+	}
+	srv := mcp.NewServer(impl, &mcp.ServerOptions{
 		Instructions: "Development server for the ddcore framework. Start by reading the resource ddcore://docs/index. " +
 			"What changed recently is in ddcore://changelog (older minor series: ddcore://changelog/<minor>); whats_new reports it against the running version. " +
 			"Typical flow: get_doctype / scaffold_doctype → migrate → insert_doc / list_docs → run_tests. " +

@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -58,6 +61,7 @@ func (s *Server) mountUsersMCP(api router) {
 			// the check would refuse.
 			DisableLocalhostProtection: true,
 		})
+	api.Handle("/mcp/server-card", http.HandlerFunc(s.mcpServerCard))
 	api.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.E.Cfg.MCP.UsersOn() {
 			http.NotFound(w, r)
@@ -80,7 +84,7 @@ func (s *Server) mountMCPResourceMeta(root router) {
 			http.NotFound(w, r)
 			return
 		}
-		auth.ProtectedResourceMetadataHandler(s.mcpResourceMeta()).ServeHTTP(w, r)
+		auth.ProtectedResourceMetadataHandler(s.mcpResourceMeta(r)).ServeHTTP(w, r)
 	})
 	root.Handle(mcpResourceMetaPath, prm)
 	root.Handle("/.well-known/oauth-protected-resource", prm)
@@ -88,18 +92,83 @@ func (s *Server) mountMCPResourceMeta(root router) {
 
 // mcpResourceMeta is the document that sends an MCP client to the provider
 // to sign the person in.
-func (s *Server) mcpResourceMeta() *oauthex.ProtectedResourceMetadata {
+func (s *Server) mcpResourceMeta(r *http.Request) *oauthex.ProtectedResourceMetadata {
 	m := s.E.Cfg.MCP
 	md := &oauthex.ProtectedResourceMetadata{
 		Resource:               config.ResourceURL(s.E.Cfg.SiteURL),
 		BearerMethodsSupported: []string{"header"},
 		ScopesSupported:        m.Scopes,
-		ResourceName:           "ddcore",
+		ResourceName:           s.mcpTitle(r),
 	}
 	if p, ok := s.E.OIDCProvider(m.Provider); ok {
 		md.AuthorizationServers = []string{p.Issuer}
 	}
 	return md
+}
+
+// mcpTitle is the name the users' MCP gives itself wherever a client shows
+// one: the site's title, in the reader's language, so that a connector a user
+// adds is named after the site and not after the framework or a guess from
+// the host. It is the same name the desk's heading shows.
+func (s *Server) mcpTitle(r *http.Request) string {
+	st := s.E.Current()
+	t := st.SiteTitle()
+	if t == "" {
+		return "ddcore"
+	}
+	return clip(st.I18n.T(s.langFor(r), t), 100)
+}
+
+// mcpDescription says in one line what the connector reaches.
+func (s *Server) mcpDescription(r *http.Request) string {
+	return clip(s.E.Current().I18n.T(s.langFor(r), "Your documents, reports and methods on this site, under your own permissions"), 100)
+}
+
+// clip cuts s to at most n characters, as the server card's fields require.
+func clip(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+// mcpServerCard is the users' MCP's server card (SEP-2127), served without a
+// credential at the endpoint's reserved suffix: what a client may read about
+// the server before it connects.
+func (s *Server) mcpServerCard(w http.ResponseWriter, r *http.Request) {
+	if !s.E.Cfg.MCP.UsersOn() || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		http.NotFound(w, r)
+		return
+	}
+	base := s.E.Cfg.SiteURL
+	host := ""
+	if u, err := url.Parse(base); err == nil && u.Hostname() != "" {
+		host = u.Hostname()
+	} else {
+		host = r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		base = "http://" + r.Host
+	}
+	// the card's name is reverse DNS: gestao.example.com → com.example.gestao/mcp
+	parts := strings.Split(strings.Trim(host, "."), ".")
+	slices.Reverse(parts)
+	card := map[string]any{
+		"$schema":     "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+		"name":        strings.Join(parts, ".") + "/mcp",
+		"version":     strings.TrimPrefix(engine.Version, "v"),
+		"title":       s.mcpTitle(r),
+		"description": s.mcpDescription(r),
+		"remotes":     []map[string]any{{"type": "streamable-http", "url": config.ResourceURL(base)}},
+	}
+	if s.E.Cfg.SiteURL != "" {
+		card["websiteUrl"] = s.E.Cfg.SiteURL
+	}
+	w.Header().Set("Content-Type", "application/mcp-server-card+json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	json.NewEncoder(w).Encode(card)
 }
 
 // mcpUnauthorized answers a request without a credential the MCP accepts:
@@ -121,7 +190,12 @@ func isUsersMCP(r *http.Request) bool { return r.URL.Path == mcpUsersPath }
 // usersMCPServer is the server one request talks to: its tools run as the
 // request's user, in the request's space and language.
 func (s *Server) usersMCPServer(r *http.Request) *mcp.Server {
-	srv := mcp.NewServer(&mcp.Implementation{Name: "ddcore", Version: engine.Version}, &mcp.ServerOptions{
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name: "ddcore", Version: engine.Version,
+		Title:       s.mcpTitle(r),
+		Description: s.mcpDescription(r),
+		WebsiteURL:  s.E.Cfg.SiteURL,
+	}, &mcp.ServerOptions{
 		Instructions: "The documents of a ddcore site, as the signed-in user: every tool answers what the site's REST API answers to them, " +
 			"under their roles and permissions, in their language. Start with list_doctypes, then get_doctype for a DocType's fields, " +
 			"then list_docs / get_doc. Filters are [[field, op, value], ...] or {field: value}; ops: = != > >= < <= like not like in not in between is. " +

@@ -373,7 +373,7 @@ Invalid JSON: {0},JSON inválido: {0},# internal/api/api.go:426
 Invalid Single identity for {0},Identidade Single inválida para {0},# internal/engine/doc.go:443
 Invalid Single identity or status for {0},Identidade ou estado Single inválido para {0},# internal/engine/doc.go:1250
 Invalid URL,URL inválida,# internal/engine/webhooks.go:598
-Invalid access token,Token de acesso inválido,# internal/engine/mcpauth.go:61
+Invalid access token,Token de acesso inválido,# internal/engine/mcpauth.go:56
 Invalid arguments: {0},Argumentos inválidos: {0},# internal/engine/ai.go:28
 Invalid barcode,Código de barras inválido,# desk/src/lib/controls/BarcodeControl.svelte:140
 "Invalid colour in {0}: ""{1}""","Cor inválida em {0}: ""{1}""",# internal/engine/doc.go:281
@@ -494,7 +494,7 @@ No AI model: set ai.model in ddcore.json or pass model,Nenhum modelo de IA: defi
 No AI transcription model: set ai.transcriptionModel in ddcore.json or pass model,Nenhum modelo de transcrição: defina ai.transcriptionModel no ddcore.json ou informe model,# internal/ai/transcribe.go:51
 No Link shows {0} of {1} as its title,Nenhum Link mostra {0} de {1} como título,# internal/engine/query.go:1038
 No PDF renderer is configured or installed on the server. Please print directly using your browser.,Nenhum gerador de PDF está configurado ou instalado no servidor. Imprima diretamente pelo navegador.,# internal/print/pdf.go:281
-No account on this site for this sign-in,Nenhuma conta neste site para este acesso,# internal/engine/mcpauth.go:110
+No account on this site for this sign-in,Nenhuma conta neste site para este acesso,# internal/engine/mcpauth.go:105
 No active assignments,Nenhuma atribuição ativa,# desk/src/lib/components/DocSidebar.svelte:224
 No change matches the filter,Nenhuma alteração encontrada com o filtro,# desk/src/lib/components/DocHistory.svelte:97
 No column of this file matches a field of {0},Nenhuma coluna deste arquivo corresponde a um campo de {0},# internal/engine/data_import.go:331
@@ -770,7 +770,7 @@ Sign again,Assinar novamente,# desk/src/lib/controls/SignatureControl.svelte:158
 Sign in,Entrar,# desk/src/routes/login/+page.svelte:106
 Sign in to continue,Faça login para continuar,# core/services/api_keys.ts:14
 Sign in to upload files,Faça login para enviar arquivos,# internal/api/api.go:1973
-Sign in with an API key (Authorization: token key:secret) or an access token (Authorization: Bearer),Entre com uma chave de API (Authorization: token key:secret) ou um token de acesso (Authorization: Bearer),# internal/api/mcp_users.go:67
+Sign in with an API key (Authorization: token key:secret) or an access token (Authorization: Bearer),Entre com uma chave de API (Authorization: token key:secret) ou um token de acesso (Authorization: Bearer),# internal/api/mcp_users.go:71
 Sign in with the password you just chose.,Entre com a senha que você acabou de escolher.,# desk/src/routes/login/reset/+page.svelte:56
 Sign in with {0},Entrar com {0},# desk/src/routes/login/[provider]/[tenant]/+page.svelte:55
 Sign out,Sair,# desk/src/lib/components/UserMenuItems.svelte:41
@@ -901,7 +901,7 @@ This month,Este mês,# desk/src/lib/controls/MonthControl.svelte:53
 This record changed after your unsaved edits. Keep your edits?,Este registro mudou depois das suas alterações não salvas. Manter suas alterações?,# desk/src/lib/components/FormView.svelte:152
 This report is for the platform space,Este relatório é do espaço da plataforma,# internal/api/health.go:68
 This report requires the System Manager role,Este relatório exige o papel System Manager,# internal/api/health.go:64
-This server accepts API keys only (Authorization: token key:secret),Este servidor aceita apenas chaves de API (Authorization: token key:secret),# internal/engine/mcpauth.go:54
+This server accepts API keys only (Authorization: token key:secret),Este servidor aceita apenas chaves de API (Authorization: token key:secret),# internal/engine/mcpauth.go:49
 This session signed in through its tenant and stays in it,Esta sessão entrou pela sua conta e permanece nela,# internal/engine/tenancy.go:999
 This site has no tenants: tenancy is off,Este site não tem contas: a multilocação está desligada,# internal/engine/import_run.go:280
 "This site sends no mail yet, so the message only went to the log. Pass this link on by hand.","Este site ainda não envia e-mails, então a mensagem foi só para o log. Repasse este link manualmente.",# core/doctypes/user/user.form.ts:160
@@ -1011,6 +1011,7 @@ You sent {0} feedbacks in the last hour; try again later,Você enviou {0} feedba
 Your account has no portal yet. Ask the people who invited you.,Sua conta ainda não tem um portal. Fale com quem convidou você.,# desk/src/routes/portal/+page.svelte:11
 Your account on {0} can now work in {1}. Sign in as usual and choose it from the user menu.,Sua conta em {0} agora pode trabalhar em {1}. Entre como de costume e escolha-a no menu do usuário.,# core/mail/access.mail.ts:18
 "Your audio notes and screenshots, and the page address and context data if checked below, are sent to an AI service.","Seus áudios e prints, e o endereço da página e os dados de contexto se marcados abaixo, são enviados a um serviço de IA.",# desk/src/lib/components/FeedbackModal.svelte:343
+"Your documents, reports and methods on this site, under your own permissions","Seus documentos, relatórios e métodos neste site, com as suas próprias permissões",# internal/api/mcp_users.go:124
 Your location is not available,Sua localização não está disponível,# desk/src/lib/controls/GeolocationControl.svelte:197
 Your organization,Sua organização,# desk/src/routes/login/+page.svelte:132
 Your sign-in code for {0},Seu código de acesso a {0},# core/mail/login_code.mail.ts:17
@@ -1212,7 +1213,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} is not a valid webhook event name,{0} não é um nome de evento de webhook válido,# internal/engine/webhooks.go:289
 {0} is not an export directory: manifest.json is missing,{0} não é um diretório de exportação: falta o manifest.json,# internal/engine/import_source.go:58
 {0} is not an http or https address,{0} não é um endereço http ou https,# internal/engine/webhooks.go:598
-{0} is not available through the MCP,{0} não está disponível pelo MCP,# internal/api/mcp_users.go:184
+{0} is not available through the MCP,{0} não está disponível pelo MCP,# internal/api/mcp_users.go:260
 {0} is not created here,{0} não é criado aqui,# desk/src/lib/components/NotCreatable.svelte:13
 {0} is not in the export: {1} is missing,{0} não está na exportação: falta {1},# internal/engine/import_files.go:161
 {0} is not migrated: a {1} field never leaves its site,{0} não é migrado: um campo {1} nunca sai do seu site,# internal/engine/import.go:216

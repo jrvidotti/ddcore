@@ -149,6 +149,25 @@ On a site with tenancy the calls work in one of the person's own spaces, as REST
 A tenant's System Manager may use the users' MCP. The operator's `/mcp` stays refused to them
 (see `tenancy`).
 
+### The connector's name
+
+The users' MCP calls itself by the site's title: `title` in `ddcore.json`, otherwise the site's app
+title (the name the desk's heading shows), translated into the reader's language. It gives that
+name in every place a client may read one:
+
+| Where | Field | Read |
+| --- | --- | --- |
+| `/.well-known/oauth-protected-resource/api/mcp` | `resource_name` | before sign-in, with OAuth |
+| `/api/mcp/server-card` ([SEP-2127](https://modelcontextprotocol.io/seps/2127-mcp-server-cards)) | `title`, `description`, `websiteUrl` | before connecting, without a credential |
+| `initialize` | `serverInfo.title`, `serverInfo.description`, `serverInfo.websiteUrl` | once connected |
+
+`serverInfo.name` stays `ddcore`. The server card's `name` is the site's host in reverse DNS
+(`com.example.gestao/mcp`).
+
+Which field a client uses to suggest a connector's name is the client's choice. claude.ai's
+**Add custom connector** may suggest a name of its own from the URL. The user can rename the
+connector there before saving it.
+
 ## Keeping a DocType out
 
 `mcp: false` keeps a DocType out of the users' MCP. It is absent from `list_doctypes`, every tool
