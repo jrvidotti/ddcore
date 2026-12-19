@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.33.15 — 2026-12-19
+
 ### Added
 
 - **The site has a web app manifest (#190).** The server generates it at
