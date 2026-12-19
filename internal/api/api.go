@@ -2319,8 +2319,14 @@ func (s *Server) docOut(c *engine.Ctx, doctype string, doc engine.Doc, parts doc
 	if err := c.LoadComputed(doctype, doc); err != nil {
 		return nil, err
 	}
-	if parts&outTitles != 0 {
-		c.ResolveLinkTitles(doctype, doc)
+	shown, err := c.RedactDoc(doctype, doc)
+	if err != nil {
+		return nil, err
 	}
-	return c.RedactDoc(doctype, doc)
+	// after the redaction: the titles are keyed by the linked id, so one of a
+	// field the user may not read would give its value away
+	if parts&outTitles != 0 {
+		c.ResolveLinkTitles(doctype, shown)
+	}
+	return shown, nil
 }

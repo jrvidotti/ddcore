@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **`_linkTitles` no longer gives away a link the user may not read.** For a Link with a `permlevel`
+  the user has no read on, the document left the field out but `_linkTitles` still carried the linked
+  id and its title, child rows included. It affected `GET /api/resource/{doctype}/{id}` and the
+  workflow actions, and, in 0.34.1, the answer of a controller method.
+
 ## 0.34.1 — 2026-12-19
 
 ### Changed
