@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.1 — 2026-12-19
+
 ### Changed
 
 - **The desk warns in the console about a `frm.call` that would loop (#192).** `reload` defaults to
