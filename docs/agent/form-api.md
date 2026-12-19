@@ -35,7 +35,7 @@ defineForm<Entry>("Entry", {
 `addFieldButton(field, { label, icon, onClick, key })`, `removeFieldButton(field, key?)`,
 `getSelectedRows(field)`, `clearSelection(field)`, `addGridAction(field, { label, onClick, condition, primary, key })`, `removeGridAction(field, key?)`,
 `trigger(field)`, `save()`, `submit()`, `cancel()`, `reload()`, `discardChanges()`,
-`call(method, args, { reload })` → calls the controller's `methods.<method>` and reloads the doc,
+`call(method, args, { reload })` → calls the controller's `methods.<method>`, returns its result and, unless `reload` is `false`, reloads the doc (see "Calling a controller method"),
 `onRealtime(event, handler)` → runs `handler(payload)` on each `ddcore.publish(event, …)` from the server while the form is open.
 
 ```ts
@@ -50,6 +50,27 @@ defineForm("Chat Session", {
 
 `isNew` is always `false` on a Single: before its first save the form already holds the declared
 defaults, which are the settings in effect.
+
+### Calling a controller method
+
+`await frm.call(method, args, { reload })` resolves to what the method returned. `reload` defaults
+to **`true`**: the form takes the document as the method left it, which drops unsaved edits, and
+runs `refresh` again. Pass `{ reload: false }` for a method that only reads.
+
+A call made from `refresh` must pass `{ reload: false }`. Without it, the call reloads the form,
+the reload runs `refresh`, and `refresh` calls again, forever. The desk warns in the browser
+console when it sees one.
+
+```ts
+defineForm("Plan", {
+  async refresh(frm) {
+    if (frm.isNew) return;
+    const s = await frm.call("summary", {}, { reload: false });   // only reads
+    frm.addIndicator(__("{0} pending", [s.pending]), "orange");
+    frm.addButton(__("Recalculate"), () => frm.call("recalculate")); // changes the doc: reloads
+  },
+});
+```
 
 ### Tool Singles
 
@@ -425,8 +446,8 @@ A `Report` field takes `onCellClick` too, keyed by the report's column `fieldnam
 non-empty cell of that column becomes a button (a Link cell no longer navigates); an empty cell
 takes no click. `onRowClick` works on a Report field as well, with the row as the report returned
 it; a Link cell still navigates. The handler receives the row as the report returned it. A handler may be async,
-and an error it throws or rejects with is shown. `frm.call(..., { reload: true })` or
-`frm.refreshField(field)` re-runs the report:
+and an error it throws or rejects with is shown. `frm.call(method, args)`, which
+reloads the form, or `frm.refreshField(field)` re-runs the report:
 
 ```ts
 defineForm<Charge>("Charge", {
@@ -436,7 +457,7 @@ defineForm<Charge>("Charge", {
         async action(frm, row) {
           // the message is text, so the row's values need no escaping
           if (!(await ddcore.ui.confirm(__("{0} {1}?", [row.action, row.id])))) return;
-          await frm.call("rowAction", { id: row.id }, { reload: true });
+          await frm.call("rowAction", { id: row.id });
         },
       },
     },

@@ -14,6 +14,20 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **The desk warns in the console about a `frm.call` that would loop (#192).** `reload` defaults to
+  `true`, so a call made from `refresh` reloads the form and runs `refresh` again. The warning names
+  the method, once per open form; pass `{ reload: false }`. `form-api` now states the default.
+
+### Fixed
+
+- **`frm.call` keeps the form's workflow (#192).** The document in a controller method's answer came
+  without `_workflow`, so the form lost its state and actions and showed the plain Submit button
+  until it was opened again. It now carries `_workflow` and `_linkTitles`, as a GET does, so the
+  title of a link the method changed shows too. An app that worked around it with
+  `{ reload: false }` followed by `frm.reload()` can drop that.
+
 ## 0.34.0 — 2026-12-19
 
 ### Breaking

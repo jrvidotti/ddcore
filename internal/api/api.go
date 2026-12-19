@@ -1381,10 +1381,11 @@ func (s *Server) runDocMethod(c *engine.Ctx, dt, name, m string, args map[string
 	if err != nil {
 		return nil, err
 	}
-	// the method saw the whole document; the client sees what it may read
+	// the method saw the whole document; the client sees what it may read, with
+	// the parts of a GET: the desk loads this document into the form
 	var out engine.Doc
 	if len(res.Doc) > 0 && json.Unmarshal(res.Doc, &out) == nil && out != nil {
-		shown, err := s.docOut(c, dt, out, 0)
+		shown, err := s.docOut(c, dt, out, outWorkflow|outTitles)
 		if err != nil {
 			return nil, err
 		}

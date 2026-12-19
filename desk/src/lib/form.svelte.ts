@@ -133,6 +133,10 @@ export class FormController {
   fieldRefresh = $state<Record<string, number>>({});
   handlers: FormHandlers[];
   private setupDone = false;
+  /** how many runRefresh are under way: a call that reloads runs one inside another */
+  private refreshing = 0;
+  /** the methods already reported by warnCallInRefresh */
+  private warnedCalls = new Set<string>();
   /** what onRealtime subscribed, dropped by dispose when the form closes */
   private realtimeOffs: (() => void)[] = [];
   /** per Table, the working copy of a row its open row dialog edits (#162) */
@@ -502,7 +506,16 @@ export class FormController {
   async runRefresh() {
     this.clearButtons();
     this.primaryAction = null;
-    for (const h of this.handlers) { try { await h.refresh?.(this); } catch (e) { showError(e); } }
+    this.refreshing++;
+    try {
+      for (const h of this.handlers) { try { await h.refresh?.(this); } catch (e) { showError(e); } }
+    } finally { this.refreshing--; }
+  }
+  /** A call that reloads runs refresh again, so one made by refresh may never end (#192). */
+  private warnCallInRefresh(method: string) {
+    if (!this.refreshing || this.warnedCalls.has(method)) return;
+    this.warnedCalls.add(method);
+    console.warn(`ddcore: frm.call("${method}") on ${this.doctype} was made during refresh and reloads the form, which runs refresh again: this can loop forever. Pass { reload: false } as the third argument.`);
   }
 
   /** Client-side mandatory check before hitting the server. */
@@ -659,9 +672,10 @@ export class FormController {
     goto(`${recordBase(this)}/new`, { state: { doc } });
   }
 
-  /** Calls a controller method on this document; returns its result and reloads the doc. */
+  /** Calls a controller method on this document; returns its result and, unless `reload` is false, reloads the doc. */
   async call(method: string, args: Record<string, any> = {}, opts: { freeze?: boolean; reload?: boolean } = {}): Promise<any> {
     if (this.isNew) { toast(__("Save the document first"), { indicator: "orange" }); return; }
+    if (opts.reload !== false) this.warnCallInRefresh(method);
     ui.busy++;
     try {
       const res = await api.docMethod(this.doctype, this.doc.id, method, args);

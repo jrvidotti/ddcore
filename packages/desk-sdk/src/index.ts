@@ -117,7 +117,11 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
   reload(): Promise<void>;
   /** throws the unsaved edits away and goes back to the document as it was loaded */
   discardChanges(): Promise<void>;
-  /** calls a controller method (POST /api/resource/:doctype/:id/:method) and reloads the doc */
+  /**
+   * calls a controller method (POST /api/resource/:doctype/:id/:method) and returns its result.
+   * `reload` defaults to true: the form takes the answered doc and runs `refresh` again, so a
+   * call made from `refresh` needs `{ reload: false }` or it loops forever
+   */
   call(method: string, args?: Record<string, any>, opts?: { freeze?: boolean; reload?: boolean }): Promise<any>;
   /**
    * runs handler on each `event` the server sends with `ddcore.publish`, for as
