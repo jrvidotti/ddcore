@@ -190,6 +190,8 @@ func New(e *engine.Engine, desk fs.FS) *Server {
 	r.Get("/assets/apps/{app}/*", s.appAsset)
 	r.Get("/assets/site/{name:logo|favicon}", s.siteAsset)
 	r.Head("/assets/site/{name:logo|favicon}", s.siteAsset)
+	r.Get(manifestPath, s.siteManifest)
+	r.Head(manifestPath, s.siteManifest)
 	// what a browser asks for on its own, without reading the shell
 	r.Get("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/assets/site/favicon", http.StatusFound)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"html"
 	"net/http"
 	"os"
@@ -132,6 +133,48 @@ func (s *Server) siteAsset(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, f.Path, info.ModTime(), file)
 }
 
+const manifestPath = "/assets/site/manifest.webmanifest"
+
+// siteManifest serves the web app manifest, what a phone reads when the site
+// is added to its home screen (#190). Without a start_url iOS opens the page
+// the site was installed from, always; /app opens the workspace last used.
+func (s *Server) siteManifest(w http.ResponseWriter, r *http.Request) {
+	st, lang := s.E.Current(), s.langFor(r)
+	b, name := st.Brand(), st.I18n.T(lang, st.SiteTitle())
+	out := map[string]any{
+		"id": "/app", "start_url": "/app",
+		// the sign-in pages and the portals are part of the installed app
+		"scope":   "/",
+		"display": "standalone",
+		"name":    name, "short_name": name, "lang": lang,
+		"icons": []any{manifestIcon(b, siteLetter(st, name))},
+	}
+	if c := b.ThemeColor(); c != "" {
+		out["theme_color"] = c
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/manifest+json")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("Vary", "Accept-Language, Cookie, X-Lang")
+	json.NewEncoder(w).Encode(out)
+}
+
+// manifestIcon is the favicon as a manifest lists it. Only an SVG, the
+// generated letter square included, is known to draw at any size.
+func manifestIcon(b *engine.Brand, letter string) map[string]any {
+	typ := "image/svg+xml"
+	if b.Favicon != nil {
+		typ = engine.BrandImageType(b.Favicon.Path)
+	} else if b.Logo != nil {
+		typ = engine.BrandImageType(b.Logo.Path)
+	}
+	icon := map[string]any{"src": faviconURL(b, letter), "type": typ}
+	if typ == "image/svg+xml" {
+		icon["sizes"] = "any"
+	}
+	return icon
+}
+
 // brandHeaders: a URL carrying the current version is the file for good; any
 // other is revalidated, since it names whatever the site declares now.
 func (s *Server) brandHeaders(w http.ResponseWriter, r *http.Request, version string) {
@@ -148,13 +191,14 @@ func (s *Server) brandHeaders(w http.ResponseWriter, r *http.Request, version st
 
 // withBrand writes the site's name and look into the shell: the <title> the
 // tab shows before the desk boots, and before </head> the favicon, the
-// browser's theme colour, the fonts' stylesheet and the theme's tokens — last,
-// so they follow the desk's own stylesheet.
+// web app manifest, the browser's theme colour, the fonts' stylesheet and the
+// theme's tokens — last, so they follow the desk's own stylesheet.
 func withBrand(page []byte, st *engine.State, name string) []byte {
 	b := st.Brand()
 	page = bytes.Replace(page, []byte("<title>ddcore</title>"), []byte("<title>"+html.EscapeString(name)+"</title>"), 1)
 	var head strings.Builder
 	head.WriteString(`<link rel="icon" href="` + html.EscapeString(faviconURL(b, siteLetter(st, name))) + `">`)
+	head.WriteString(`<link rel="manifest" href="` + manifestPath + `">`)
 	if c := b.ThemeColor(); c != "" {
 		head.WriteString(`<meta name="theme-color" content="` + html.EscapeString(c) + `">`)
 	}

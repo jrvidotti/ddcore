@@ -14,6 +14,19 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **The site has a web app manifest (#190).** The server generates it at
+  `/assets/site/manifest.webmanifest` from the site's name, favicon and theme colour, and every
+  desk, sign-in and portal page links it. See [`conventions`](docs/agent/conventions.md).
+
+### Fixed
+
+- **A desk installed on a home screen opens on the workspace last used (#190).** Without a
+  manifest, iOS saved the page the site was installed from, usually `desk.home`, and every launch
+  opened it. It now opens `/app`. **Icons already installed keep the old address:** remove the icon
+  and add it again.
+
 ## 0.33.14 — 2026-12-18
 
 ### Fixed

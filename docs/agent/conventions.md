@@ -68,6 +68,12 @@ the mark is the initial of the name printed beside it, which is this app's `titl
 a catalogue key like any label, so both the word and its initial follow the reader's language —
 see `i18n`. A site without an image still gets a favicon: its letter square.
 
+The site can be installed on a phone's home screen or as a desktop app. The server generates its
+web app manifest, at `/assets/site/manifest.webmanifest`, from the site's name, favicon and
+`themeColor`; there is nothing to declare. The installed app opens on `/app`: the workspace last
+used on that device, else `desk.home`. iOS saves the address when the icon is added, so an icon
+added before 0.33.15 keeps opening the page it was added from until it is removed and added again.
+
 ### The desk's look: `desk.theme`
 
 `theme` gives the desk the app's identity — on the sign-in, password-reset and portal pages too,

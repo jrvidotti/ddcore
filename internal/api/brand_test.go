@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -47,6 +48,7 @@ func TestBrandShell(t *testing.T) {
 	for _, want := range []string{
 		"<title>Demo</title>",
 		`<link rel="icon" href="/assets/site/favicon?v=`,
+		`<link rel="manifest" href="/assets/site/manifest.webmanifest">`,
 		`<meta name="theme-color" content="#7c2d2d">`,
 		`<link id="ddcore-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond&amp;display=swap">`,
 		`<style id="ddcore-brand">:root:root{--primary:#7c2d2d;`,
@@ -124,4 +126,49 @@ func TestBrandDefault(t *testing.T) {
 	if fav.Status != 200 || !strings.Contains(string(fav.Raw), `fill="#2563eb"`) || !strings.Contains(string(fav.Raw), ">D</text>") {
 		t.Errorf("generated favicon: %d %s", fav.Status, fav.Raw)
 	}
+}
+
+// siteManifest fetches the web app manifest as a browser does: no session.
+func siteManifest(t *testing.T, x *env) map[string]any {
+	t.Helper()
+	resp, err := http.Get(x.ts.URL + "/assets/site/manifest.webmanifest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if ct := resp.Header.Get("Content-Type"); resp.StatusCode != 200 || ct != "application/manifest+json" {
+		t.Fatalf("manifest: %d %s", resp.StatusCode, ct)
+	}
+	var m map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+// TestBrandManifest: an installed desk opens on /app, which picks the
+// remembered workspace, and not on the page it was installed from (#190).
+func TestBrandManifest(t *testing.T) {
+	check := func(t *testing.T, m map[string]any, themeColor any) {
+		t.Helper()
+		for k, want := range map[string]any{
+			"id": "/app", "start_url": "/app", "scope": "/", "display": "standalone",
+			"name": "Demo", "short_name": "Demo", "theme_color": themeColor,
+		} {
+			if m[k] != want {
+				t.Errorf("%s = %v, expected %v", k, m[k], want)
+			}
+		}
+		icons, _ := m["icons"].([]any)
+		if len(icons) != 1 {
+			t.Fatalf("icons = %v", m["icons"])
+		}
+		icon := icons[0].(map[string]any)
+		src, _ := icon["src"].(string)
+		if !strings.HasPrefix(src, "/assets/site/favicon?v=") || icon["type"] != "image/svg+xml" || icon["sizes"] != "any" {
+			t.Errorf("icon = %v", icon)
+		}
+	}
+	t.Run("the app's brand", func(t *testing.T) { check(t, siteManifest(t, setupBrand(t)), "#7c2d2d") })
+	t.Run("no brand", func(t *testing.T) { check(t, siteManifest(t, setup(t)), nil) })
 }
