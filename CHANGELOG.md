@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.2 — 2026-12-19
+
 ### Fixed
 
 - **`_linkTitles` no longer gives away a link the user may not read.** For a Link with a `permlevel`
