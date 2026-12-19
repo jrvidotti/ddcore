@@ -239,6 +239,11 @@ It also reports maintenance mode (and warns while it is on), which core and app
 versions last migrated the database, and the newest `ddcore backup` with any
 failures since (see [backup.md](backup.md)).
 
+It also lists, for every tenant, the `User Permission` rules that do not do what they say (see
+[scopes.md](scopes.md)), by the rule's id: those that restrict nothing, because they name a DocType
+that does not exist or is out of their reach, and those whose document does not exist, which hide
+everything. Both are warnings.
+
 It also asks GitHub for the newest published release and warns when this binary
 is behind it:
 

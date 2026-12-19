@@ -69,6 +69,7 @@ func (st *State) TranslateDocType(d *meta.DocType, lang string) *meta.DocType {
 		cp := *f
 		cp.Label = t(f.Label)
 		cp.Description = t(f.Description)
+		cp.EmptyLabel = t(f.EmptyLabel)
 		if f.GridFilters != nil {
 			cp.GridFilters = make([]meta.GridFilter, len(f.GridFilters))
 			for j, gf := range f.GridFilters {

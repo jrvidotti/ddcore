@@ -1,5 +1,6 @@
 // A Dynamic Link's options name a sibling field holding the target DocType.
 // That field is a DocType picker: its values are DocType names, never free text.
+// So is a Data with `options: "DocType"`, which needs no link beside it (#191).
 import type { DocTypeMeta, Field, Meta } from "./meta";
 
 export interface DocTypeChoices { options: string[]; optionLabels: string[] }
@@ -11,11 +12,12 @@ export function docTypeChoices(doctypes: Record<string, { label?: string }> | un
   return { options: entries.map((e) => e[0]), optionLabels: entries.map((e) => e[1]) };
 }
 
-/** Fieldnames that some Dynamic Link of the DocType names as its type field. */
-export function dynamicLinkSelectors(d: DocTypeMeta): Set<string> {
+/** The fields holding a DocType: a Data that says so, or the type field of a Dynamic Link. */
+export function docTypeFields(d: DocTypeMeta): Set<string> {
   const out = new Set<string>();
   for (const f of d.fields) {
     if (f.fieldtype === "Dynamic Link" && typeof f.options === "string" && f.options) out.add(f.options);
+    if (f.fieldtype === "Data" && f.options === "DocType" && f.fieldname) out.add(f.fieldname);
   }
   return out;
 }
@@ -33,14 +35,14 @@ export function asDocTypeSelect(f: Field, choices: DocTypeChoices): Field {
 }
 
 /**
- * Turns every Data field a Dynamic Link names into a DocType Select, in the
+ * Turns every Data field that holds a DocType into a Select of them, in the
  * DocType and its child tables, so the form, the grid and the list filters
  * all offer a list instead of a text box.
  */
 export function applyDocTypeSelectors(m: Meta, doctypes: Record<string, { label?: string }> | undefined): Meta {
   const choices = docTypeChoices(doctypes);
   const shape = (d: DocTypeMeta): DocTypeMeta => {
-    const selectors = dynamicLinkSelectors(d);
+    const selectors = docTypeFields(d);
     if (!selectors.size) return d;
     return { ...d, fields: d.fields.map((f) => (f.fieldtype === "Data" && f.fieldname && selectors.has(f.fieldname) ? asDocTypeSelect(f, choices) : f)) };
   };

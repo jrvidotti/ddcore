@@ -25,7 +25,9 @@ type refColumn struct {
 
 // refColumns lists every column that may point at a document of d. A Dynamic
 // Link that is one of coreRefs (a ToDo's reference) is left to the coreRefs
-// loop, which knows the table's unique key.
+// loop, which knows the table's unique key, and a User Permission's for_value
+// to repointUserPermissions, which keeps its rules distinct and drops the
+// cached scopes.
 func (c *Ctx) refColumns(d *meta.DocType) []refColumn {
 	var out []refColumn
 	for _, other := range c.St.Meta.DocTypes {
@@ -42,7 +44,7 @@ func (c *Ctx) refColumns(d *meta.DocType) []refColumn {
 			case f.Fieldtype == "Link" && c.isVirtualOver(f.OptionsString(), d.Name):
 				out = append(out, refColumn{doctype: other, field: f, virtual: true})
 			case f.Fieldtype == "Dynamic Link" && other.Field(f.OptionsString()) != nil:
-				if isCoreRef(other.TableName(), f.OptionsString(), f.Fieldname) {
+				if other.Name == "User Permission" || isCoreRef(other.TableName(), f.OptionsString(), f.Fieldname) {
 					continue
 				}
 				out = append(out, refColumn{doctype: other, field: f, typeCol: f.OptionsString()})
@@ -153,35 +155,48 @@ func (c *Ctx) repointRefs(d *meta.DocType, oldID, newID string, merge bool) erro
 }
 
 // repointUserPermissions carries the User Permissions that name the document
-// along with it. for_value is a Data field — the DocType it names is in allow
-// — so the meta cannot see it as a link, and a rename used to leave a user's
-// scope pointing at a name nothing answers to. In a merge, a user already
-// allowed the surviving document keeps that one row.
+// along with it. In a merge, a user already allowed the surviving document by
+// an equal rule keeps that one row. A shared document is named by rules of
+// every tenant, each of them its own: a rule gives way only to one of the same
+// tenant, and the scopes dropped from the cache are those of the row's tenant.
 func (c *Ctx) repointUserPermissions(d *meta.DocType, oldID, newID string, merge bool) error {
-	var users []Doc
+	tenant, err := c.hasTenantColumn("tab_user_permission")
+	if err != nil {
+		return err
+	}
+	tenantCol, sameTenant := "''", ""
+	if tenant {
+		tenantCol, sameTenant = "a.tenant", " AND b.tenant = a.tenant"
+	}
+	var keys, prefixes []string
 	collect := func(sql string, args ...any) error {
 		rows, err := db.Select(c.Ctx, c.Q(), sql, args...)
 		if err != nil {
 			return err
 		}
 		for _, r := range rows {
-			users = append(users, Doc{"user": db.Str(r["user"])})
+			user := db.Str(r["user"])
+			keys = append(keys, UserKey("user_perms:", db.Str(r["space"]), user))
+			prefixes = append(prefixes, "evperm:"+user+":")
 		}
 		return nil
 	}
 	if merge {
-		if err := collect(`DELETE FROM tab_user_permission a WHERE a.allow = $1 AND a.for_value = $2
+		if err := collect(fmt.Sprintf(`DELETE FROM tab_user_permission a WHERE a.allow = $1 AND a.for_value = $2
 			AND EXISTS (SELECT 1 FROM tab_user_permission b WHERE b.allow = $1 AND b.for_value = $3
-				AND b."user" = a."user" AND b.applicable_for IS NOT DISTINCT FROM a.applicable_for)
-			RETURNING a."user"`, d.Name, oldID, newID); err != nil {
+				AND b."user" = a."user" AND coalesce(b.applicable_for, '') = coalesce(a.applicable_for, '')%s)
+			RETURNING a."user", %s AS space`, sameTenant, tenantCol), d.Name, oldID, newID); err != nil {
 			return err
 		}
 	}
-	if err := collect(`UPDATE tab_user_permission SET for_value = $3 WHERE allow = $1 AND for_value = $2 RETURNING "user"`,
-		d.Name, oldID, newID); err != nil {
+	if err := collect(fmt.Sprintf(`UPDATE tab_user_permission a SET for_value = $3 WHERE a.allow = $1 AND a.for_value = $2
+		RETURNING a."user", %s AS space`, tenantCol), d.Name, oldID, newID); err != nil {
 		return err
 	}
-	return c.invalidateUserPermissionCache(users...)
+	if len(keys) == 0 {
+		return nil
+	}
+	return c.invalidate(keys, prefixes)
 }
 
 // hasTenantColumn reports whether table keeps its rows per tenant, which a

@@ -186,6 +186,9 @@ type Field struct {
 	// are not catalogue keys, they are neither translated nor collected by the
 	// extractor. User.language is the one that does this, with autonyms.
 	OptionLabels []string `json:"optionLabels,omitempty"`
+	// EmptyLabel is what a Select, or a DocType picker, shows for its empty
+	// choice ("All DocTypes"), which otherwise is blank. A catalogue key.
+	EmptyLabel string `json:"emptyLabel,omitempty"`
 	// RenamedFrom is the fieldname this field used to have, so Plan can emit a
 	// RENAME COLUMN instead of adding an empty column beside the old one. A
 	// list carries a chain of renames, oldest first, for a database that
@@ -856,6 +859,15 @@ func (r *Registry) Validate() error {
 	return nil
 }
 
+// DocTypeOption is the `options` that makes a Data field a DocType picker.
+const DocTypeOption = "DocType"
+
+// IsDocTypePicker reports whether the field holds the name of a DocType,
+// picked from a list: a Data with `options: "DocType"`.
+func (f *Field) IsDocTypePicker() bool {
+	return f.Fieldtype == "Data" && f.OptionsString() == DocTypeOption
+}
+
 // ValidDescriptionPlacement reports whether p is a placement the desk draws a
 // field's description in (see Field.DescriptionPlacement); "" is the default.
 func ValidDescriptionPlacement(p string) bool { return p == "" || p == "below" || p == "tooltip" }
@@ -875,6 +887,9 @@ func (r *Registry) validateFieldOptions(d *DocType, e func(string, ...any)) {
 		}
 		if f.DescriptionPlacement != "" && !ValidDescriptionPlacement(f.DescriptionPlacement) {
 			e("field %q: descriptionPlacement %q must be \"below\" or \"tooltip\"", f.Fieldname, f.DescriptionPlacement)
+		}
+		if f.EmptyLabel != "" && f.Fieldtype != "Select" && !f.IsDocTypePicker() {
+			e("field %q: emptyLabel is for a Select or a Data with options %q, not a %s", f.Fieldname, DocTypeOption, f.Fieldtype)
 		}
 		if LayoutTypes[f.Fieldtype] {
 			if f.DescriptionPlacement != "" {

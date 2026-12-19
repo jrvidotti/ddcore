@@ -39,13 +39,21 @@ describe("setOnlyOnce", () => {
   });
 
   it("keeps the header from offering a set titleField (#161)", () => {
-    const titled = { ...meta, doctype: { ...meta.doctype, titleField: "tenant" } } as unknown as Meta;
+    const code = { ...tenant, fieldtype: "Data", options: undefined };
+    const titled = { ...meta, doctype: { ...meta.doctype, titleField: "tenant", fields: [code] } } as unknown as Meta;
     expect(new FormController(titled, { doctype: "Member", id: "M-1", tenant: "A" }).canEditTitleField).toBe(false);
     expect(new FormController(titled, { doctype: "Member", id: "M-1", tenant: null }).canEditTitleField).toBe(true);
-    const editable = { ...titled, doctype: { ...titled.doctype, fields: [{ ...tenant, setOnlyOnce: false }] } } as unknown as Meta;
+    const editable = { ...titled, doctype: { ...titled.doctype, fields: [{ ...code, setOnlyOnce: false }] } } as unknown as Meta;
     expect(new FormController(editable, { doctype: "Member", id: "M-1", tenant: "A" }).canEditTitleField).toBe(true);
-    const ro = { ...titled, doctype: { ...titled.doctype, fields: [{ ...tenant, setOnlyOnce: false, readOnly: true }] } } as unknown as Meta;
+    const ro = { ...titled, doctype: { ...titled.doctype, fields: [{ ...code, setOnlyOnce: false, readOnly: true }] } } as unknown as Meta;
     expect(new FormController(ro, { doctype: "Member", id: "M-1", tenant: "A" }).canEditTitleField).toBe(false);
+  });
+
+  it("keeps the header from offering a titleField that is a link, whose value is an id (#191)", () => {
+    for (const fieldtype of ["Link", "Dynamic Link"]) {
+      const linked = { ...meta, doctype: { ...meta.doctype, titleField: "tenant", fields: [{ ...tenant, setOnlyOnce: false, fieldtype }] } } as unknown as Meta;
+      expect(new FormController(linked, { doctype: "Member", id: "M-1", tenant: "A" }).canEditTitleField).toBe(false);
+    }
   });
 
   it("holds a saved row's value, not a new row's", () => {

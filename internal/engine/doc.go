@@ -1281,6 +1281,23 @@ func (c *Ctx) DBSet(doctype, name string, values Doc, updateModified bool) (time
 			}
 		}
 	}
+	// nor may it leave an access rule that restricts nothing (#191)
+	if d.Name == "User Permission" && slices.ContainsFunc(userPermissionRuleFields, func(k string) bool { _, ok := values[k]; return ok }) {
+		st, err := stored()
+		if err != nil {
+			return modified, err
+		}
+		rule := merged(st)
+		if err := c.checkMandatory(d, rule, fieldChecks{}); err != nil {
+			return modified, err
+		}
+		if err := c.checkUserPermissionRule(d, rule); err != nil {
+			return modified, err
+		}
+		if err := c.checkLinks(d, rule, fieldChecks{}); err != nil {
+			return modified, err
+		}
+	}
 	// setOnlyOnce holds here too, whoever writes: dbSet skips validation,
 	// not the identity of the document
 	if slices.ContainsFunc(d.Fields, func(f *meta.Field) bool { _, ok := values[f.Fieldname]; return f.SetOnlyOnce && ok }) {
@@ -1390,7 +1407,7 @@ func (c *Ctx) DBSet(doctype, name string, values Doc, updateModified bool) (time
 	}
 	if d.Name == "User Permission" {
 		afterPermission := Doc{}
-		for _, field := range []string{"user", "allow", "for_value", "applicable_for"} {
+		for _, field := range userPermissionRuleFields {
 			afterPermission[field] = beforePermission[field]
 			if value, ok := values[field]; ok {
 				afterPermission[field] = value
@@ -1741,7 +1758,7 @@ func (c *Ctx) notify(d *meta.DocType, doc Doc, action string) {
 }
 
 func userPermissionScopeChanged(before, after Doc) bool {
-	for _, field := range []string{"user", "allow", "for_value", "applicable_for"} {
+	for _, field := range userPermissionRuleFields {
 		if before.Str(field) != after.Str(field) {
 			return true
 		}
@@ -1842,13 +1859,6 @@ func (c *Ctx) validate(d *meta.DocType, doc Doc, before Doc, opts SaveOpts) erro
 			return cerr.Permission("{0} belongs to another tenant", doc.Str("file_url"))
 		}
 	}
-	if d.Name == "User Permission" {
-		// a virtual DocType's rows are its sources' documents, and the
-		// sources' own rules are what scope them
-		if td, ok := c.St.Meta.Get(doc.Str("allow")); ok && td != nil && td.IsVirtual() {
-			return cerr.Validation("{0} is a virtual DocType: restrict its sources instead", doc.Str("allow"))
-		}
-	}
 	return c.validateFields(d, doc, opts, fieldChecks{})
 }
 
@@ -1883,6 +1893,11 @@ func (c *Ctx) validateFields(d *meta.DocType, doc Doc, opts SaveOpts, checks fie
 	}
 	if err := c.checkSelect(d, doc); err != nil {
 		return err
+	}
+	if d.Name == "User Permission" {
+		if err := c.checkUserPermissionRule(d, doc); err != nil {
+			return err
+		}
 	}
 	if !opts.IgnoreLinks {
 		if err := c.checkLinks(d, doc, checks); err != nil {
@@ -2107,6 +2122,10 @@ func (c *Ctx) checkLinks(d *meta.DocType, doc Doc, checks fieldChecks) error {
 			continue
 		}
 		switch f.Fieldtype {
+		case "Data":
+			if err := c.checkDocTypePicker(f, v); err != nil {
+				return err
+			}
 		case "Link":
 			if ok, err := c.linkExists(f.OptionsString(), v); err != nil {
 				return err
@@ -2127,6 +2146,18 @@ func (c *Ctx) checkLinks(d *meta.DocType, doc Doc, checks fieldChecks) error {
 				return cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.T(f.Label), target, v).WithTitleKey("Invalid link")
 			}
 		}
+	}
+	return nil
+}
+
+// checkDocTypePicker refuses a name that is not a DocType in a Data field
+// with `options: "DocType"`; any other Data holds free text.
+func (c *Ctx) checkDocTypePicker(f *meta.Field, v string) error {
+	if !f.IsDocTypePicker() {
+		return nil
+	}
+	if _, err := c.St.DocType(v); err != nil {
+		return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.T(f.Label), v)
 	}
 	return nil
 }

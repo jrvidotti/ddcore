@@ -85,7 +85,7 @@ func extendDoctype(e *engine.Engine, in extendInput) (map[string]any, error) {
 
 // extendsText reports whether the spec writes a catalogue key.
 func extendsText(s scaffold.ExtensionSpec) bool {
-	text := []string{"label", "description", "options", "idLabel"}
+	text := []string{"label", "description", "options", "idLabel", "emptyLabel"}
 	has := func(m map[string]any) bool {
 		for _, k := range text {
 			if _, ok := m[k]; ok {

@@ -421,7 +421,7 @@ func (c *Ctx) bulkLinks(d *meta.DocType, docs []Doc, written []map[string]bool) 
 	ids := map[string]map[string]bool{}
 	for i, doc := range docs {
 		for _, f := range d.Fields {
-			if f.Fieldtype != "Link" && f.Fieldtype != "Dynamic Link" {
+			if f.Fieldtype != "Link" && f.Fieldtype != "Dynamic Link" && !f.IsDocTypePicker() {
 				continue
 			}
 			if written != nil && !written[i][f.Fieldname] {
@@ -429,6 +429,12 @@ func (c *Ctx) bulkLinks(d *meta.DocType, docs []Doc, written []map[string]bool) 
 			}
 			v := doc.Str(f.Fieldname)
 			if v == "" {
+				continue
+			}
+			if f.IsDocTypePicker() {
+				if err := c.checkDocTypePicker(f, v); err != nil {
+					return atRow(err, i)
+				}
 				continue
 			}
 			target := f.OptionsString()

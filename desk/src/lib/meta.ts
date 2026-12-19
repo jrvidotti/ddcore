@@ -48,6 +48,8 @@ export interface Field {
   permlevel?: number;
   /** Display text for a Select, aligned with `options`; filled by the server. */
   optionLabels?: string[];
+  /** A Select's (or DocType picker's) empty choice, already translated; blank by default. */
+  emptyLabel?: string;
   /** Indicator colour per canonical (English) Select value. */
   optionColors?: Record<string, string>;
   /** Icon per canonical Select value, drawn in its indicator. */

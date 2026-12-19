@@ -38,6 +38,14 @@ describe("applyDocTypeSelectors", () => {
     expect(fields[2].fieldtype).toBe("Data");
   });
 
+  it("turns a Data with options DocType into one, keeping its empty label", () => {
+    const m = meta();
+    m.doctype.fields.push({ fieldname: "applicable_for", fieldtype: "Data", options: "DocType", emptyLabel: "All DocTypes", label: "Applicable For" });
+    expect(applyDocTypeSelectors(m, doctypes).doctype.fields[3]).toMatchObject({
+      fieldtype: "Select", options: ["Task", "Pessoa"], optionLabels: ["Assignment", "Person"], emptyLabel: "All DocTypes",
+    });
+  });
+
   it("leaves a DocType without Dynamic Links as it was", () => {
     const m = meta();
     m.doctype.fields = m.doctype.fields.filter((f) => f.fieldtype !== "Dynamic Link");

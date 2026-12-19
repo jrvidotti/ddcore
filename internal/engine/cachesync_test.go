@@ -87,13 +87,13 @@ func TestCacheInvalidationReachesOtherProcess(t *testing.T) {
 	}
 	var name string
 	if err := other.Run(context.Background(), "Admin", func(c *Ctx) error {
-		doc, err := c.Insert(Doc{"doctype": "User Permission", "user": user, "allow": "Company", "for_value": "P1"}, SaveOpts{})
+		doc, err := c.Insert(Doc{"doctype": "User Permission", "user": user, "allow": "Pessoa", "for_value": "Cliente"}, SaveOpts{})
 		name = doc.ID()
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	eventually("the grant", func() bool { p := scopes(); return len(p) == 1 && p[0].ForValue == "P1" })
+	eventually("the grant", func() bool { p := scopes(); return len(p) == 1 && p[0].ForValue == "Cliente" })
 
 	// A write rolled back announces nothing: the cached scope stays.
 	if err := other.Run(context.Background(), "Admin", func(c *Ctx) error {

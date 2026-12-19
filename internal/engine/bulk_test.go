@@ -211,6 +211,9 @@ func TestBulkPermissions(t *testing.T) {
 		if err := insertDoc(c, "User", Doc{"email": "gestor@x.test", "full_name": "Gestor", "roles": []any{map[string]any{"role": "Gestor"}}}); err != nil {
 			return err
 		}
+		if err := insertDoc(c, "Pessoa", Doc{"nome": "Ana"}); err != nil {
+			return err
+		}
 		return insertDoc(c, "User Permission", Doc{"user": "gestor@x.test", "allow": "Pessoa", "for_value": "Ana"})
 	})
 	ins := `ddcore.db.insertMany("Espelho", [{ chave: "a", nome: "A" }]%s)`

@@ -25,15 +25,34 @@ administration" under "Enforced surfaces").
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `user` | Link (`User`) | The restricted user |
-| `allow` | Data | The DocType that defines the scope, e.g. `Company` |
-| `for_value` | Data | The `id` of an allowed document of that DocType |
-| `applicable_for` | Data | Optional. When set, the rule applies only to that DocType; when empty, to every DocType |
+| `allow` | Data, picked from a list | The DocType that defines the scope, e.g. `Company` |
+| `for_value` | Dynamic Link (`allow`) | The `id` of an allowed document of that DocType. The desk searches it by title |
+| `applicable_for` | Data (`options: "DocType"`), picked from a list | Optional. When set, the rule applies only to that DocType; when empty ("All DocTypes"), to every DocType |
 | `is_default` | Check | Stored for Desk defaults. The framework does not read it yet |
 
-`allow`, `for_value` and `applicable_for` are plain `Data` fields. Nothing validates that
-the DocType or the document exists, so a typo gives a scope that matches no document.
-A rename of the allowed document carries `for_value` along, and a merge moves it to the
-document that stays (see "Merging duplicates" in `controller-api`).
+A rule that would not restrict what it says is refused, by the form, REST, code, `dbSet` /
+`setValue` and the import alike:
+
+- `allow` or `applicable_for` is not a DocType, spelled exactly, or is a virtual one (restrict
+  its sources instead);
+- `for_value` does not exist. `insert({ ignoreLinks: true })` skips this check alone, and an
+  import may load the document later and reports the ones still missing at the end;
+- `applicable_for` names a DocType the rule does not reach: it is not `allow` itself, and neither
+  it nor its child tables have a `Link` or `Dynamic Link` that can hold `allow`;
+- the user already has the same `allow`, `for_value` and `applicable_for`.
+
+**The document a rule allows cannot be deleted** while the rule exists (`force` aside). The rule is
+not dropped along with it, because a user's last rule for a DocType is what restricts them: without
+it they would see everything. Delete or change the rule first. A rename of the allowed document
+carries `for_value` along, and a merge moves it to the document that stays (see "Merging
+duplicates" in `controller-api`); a DocType renamed with `renamedFrom` carries `allow` and
+`applicable_for`.
+
+`ddcore doctor` lists the stored rules these checks would refuse: the ones written before ddcore
+checked them, and the ones broken since by a DocType or a Link that went away.
+
+The two DocType pickers list the DocTypes the administrator can read, so granting a scope over a
+DocType from the desk takes read permission on it.
 
 ```ts
 // Restrict ana@example.com to the companies "Alfa" and "Gama".
@@ -215,7 +234,7 @@ An update that changes `user`, `allow`, `for_value` or `applicable_for`, includi
 - `ddcore.db.sql` ignores scopes.
 - `is_default` is not used to prefill forms.
 - Scope rules are per user. There are no scope groups or role-based scopes, and no Desk editor
-  beyond the generic `User Permission` form.
+  beyond the `User Permission` form, which holds one value per rule.
 - Background jobs run with permissions ignored, so a job a scoped user enqueued is unscoped,
   unless it is queued with `runAs` (see "Running as a user: `runAs`").
 - Link validation (checking that a Link field's value names an existing document) looks

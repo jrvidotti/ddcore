@@ -3,6 +3,7 @@
   // Form view generated from meta: sections/tabs, controls, grids,
   // toolbar (save/submit/cancel/amend/delete), form-script buttons, sidebar.
   import { createForm, FormController, type Button } from "$lib/form.svelte";
+  import { getLinkTitle } from "$lib/titles.svelte";
   import { getMeta, isLayout, type Field, type Meta } from "$lib/meta";
   import { treeParentQuery } from "./views/tree-state";
   import Control from "$lib/controls/Control.svelte";
@@ -275,11 +276,21 @@
 
   const statusField = $derived(frm?.meta.doctype.fields.find((f) => f.fieldname === "status"));
   const status = $derived(frm ? docStatus(frm.doc, statusField, frm.isSubmittable, frm.isNew) : { value: "", label: "" });
+  /** The titleField's value; a link's is the title of the document it points at. */
+  function titleText(frm: FormController): string {
+    const tf = frm.meta.doctype.titleField;
+    const v = tf && frm.doc[tf];
+    if (!v) return "";
+    const f = frm.field(tf);
+    if (f?.fieldtype === "Link") return getLinkTitle(f.options, v, f.linkTitleField) || v;
+    if (f?.fieldtype === "Dynamic Link") return getLinkTitle(frm.doc[f.options], v) || v;
+    return v;
+  }
   const title = $derived(
     frm
       ? frm.isSingle ? frm.meta.doctype.label : frm.isNew
         ? frm.doc.id?.trim() || __("New {0}", [frm.meta.doctype.label])
-        : (frm.meta.doctype.titleField && frm.doc[frm.meta.doctype.titleField]) || (frm.meta.doctype.translateId ? __(frm.doc.id) : frm.doc.id)
+        : titleText(frm) || (frm.meta.doctype.translateId ? __(frm.doc.id) : frm.doc.id)
       : ""
   );
 

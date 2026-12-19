@@ -90,6 +90,8 @@ type doctorReport struct {
 	// ExternalDBs name where each external database points, never its login.
 	ExternalDBs []engine.ExternalDBInfo `json:"externalDbs,omitempty"`
 	Webhooks    *engine.WebhookStatus   `json:"webhooks,omitempty"`
+	// Scopes are the User Permissions that do not do what they say (#191).
+	Scopes []engine.BrokenUserPermission `json:"brokenUserPermissions,omitempty"`
 	// Maintenance, MigratedBy and Backup are the recovery picture (PRD-01/02).
 	Maintenance *engine.MaintenanceState `json:"maintenance,omitempty"`
 	MigratedBy  *engine.SiteVersion      `json:"migratedBy,omitempty"`
@@ -412,6 +414,13 @@ func gatherDoctor(ctx context.Context, cfg *config.File, windowMin int, updateCh
 		}
 	}
 
+	if broken, err := e.BrokenUserPermissions(ctx); err == nil {
+		rep.Scopes = broken
+		rep.Warnings = append(rep.Warnings, scopeWarnings(broken)...)
+	} else {
+		rep.Warnings = append(rep.Warnings, "user permissions could not be checked: "+db.RedactError(err))
+	}
+
 	if st := e.Maintenance(ctx); st.Enabled {
 		rep.Maintenance = &st
 		rep.Warnings = append(rep.Warnings, "maintenance mode is on: writes and jobs are paused (ddcore maintenance off)")
@@ -458,6 +467,27 @@ func vaultKeyWarnings(k *engine.VaultKeyCensus) []string {
 	if len(k.Unreadable) > 0 {
 		out = append(out, fmt.Sprintf("vault: %d secret(s) open under neither %s nor %s: %s",
 			len(k.Unreadable), engine.MasterKeyEnvName, engine.PreviousKeyEnvName, strings.Join(k.Unreadable, ", ")))
+	}
+	return out
+}
+
+// scopeWarnings tells the rules that restrict nothing, which nobody notices,
+// from the ones that hide everything, which somebody has surely reported.
+func scopeWarnings(broken []engine.BrokenUserPermission) []string {
+	var open, missing int
+	for _, b := range broken {
+		if b.RestrictsNothing {
+			open++
+		} else {
+			missing++
+		}
+	}
+	var out []string
+	if open > 0 {
+		out = append(out, fmt.Sprintf("%d User Permission(s) restrict nothing: correct or delete them", open))
+	}
+	if missing > 0 {
+		out = append(out, fmt.Sprintf("%d User Permission(s) allow a document that does not exist", missing))
 	}
 	return out
 }
@@ -669,6 +699,17 @@ func (r *doctorReport) printTail(w io.Writer, p func(string, string, ...any)) {
 		}
 		p("webhooks", "%s, %d enabled, %d retrying, %d failed/24h", state, r.Webhooks.Enabled, r.Webhooks.Retrying, r.Webhooks.FailedLast)
 	}
+	for i, b := range r.Scopes {
+		if i == maxScopeLines {
+			p("scope", "and %d more (--json lists them all)", len(r.Scopes)-i)
+			break
+		}
+		id := b.ID
+		if b.Tenant != "" {
+			id += " in " + b.Tenant
+		}
+		p("scope", "User Permission %s: %s", id, b.Problem)
+	}
 	for _, x := range r.Warnings {
 		fmt.Fprintf(w, "warning:    %s\n", x)
 	}
@@ -676,6 +717,9 @@ func (r *doctorReport) printTail(w io.Writer, p func(string, string, ...any)) {
 		fmt.Fprintf(w, "critical:   %s\n", x)
 	}
 }
+
+// maxScopeLines bounds the broken rules the text report lists.
+const maxScopeLines = 20
 
 func plural(n int64) string {
 	if n == 1 {

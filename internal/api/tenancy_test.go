@@ -244,7 +244,7 @@ func TestTenantAPI_ReviewFindings(t *testing.T) {
 	// an operator's scopes are the platform's rows, and stay there
 	x.asAdmin(func(c *engine.Ctx) error {
 		d, _ := c.NewDoc("User Permission", engine.Doc{"user": "root@x.com", "allow": "Pessoa", "for_value": "Ninguem"})
-		_, err := c.Insert(d, engine.SaveOpts{})
+		_, err := c.Insert(d, engine.SaveOpts{IgnoreLinks: true})
 		return err
 	})
 	x.e.Cache.Clear()

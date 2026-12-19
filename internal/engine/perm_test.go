@@ -49,7 +49,7 @@ func TestUserPermissionsResolutionAndCacheInvalidation(t *testing.T) {
 			if len(perms) != want {
 				t.Fatalf("expected %d user permissions, got %d", want, len(perms))
 			}
-			if want > 0 && (perms[0].User != target || perms[0].Allow != "Company" || perms[0].ForValue != wantValue || !perms[0].IsDefault) {
+			if want > 0 && (perms[0].User != target || perms[0].Allow != "Pessoa" || perms[0].ForValue != wantValue || !perms[0].IsDefault) {
 				t.Fatalf("unexpected user permission: %+v", perms[0])
 			}
 			return nil
@@ -57,6 +57,15 @@ func TestUserPermissionsResolutionAndCacheInvalidation(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+
+	runAs(t, e, "Admin", func(c *Ctx) error {
+		for _, nome := range []string{"Acme Corp", "Globex Corp", "Initech"} {
+			if err := insertDoc(c, "Pessoa", Doc{"nome": nome}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 
 	// Prewarm an empty result so the insert must invalidate the shared cache.
 	resolve(user, 0, "")
@@ -66,7 +75,7 @@ func TestUserPermissionsResolutionAndCacheInvalidation(t *testing.T) {
 		doc, err := c.Insert(Doc{
 			"doctype":    "User Permission",
 			"user":       user,
-			"allow":      "Company",
+			"allow":      "Pessoa",
 			"for_value":  "Acme Corp",
 			"is_default": true,
 		}, SaveOpts{})

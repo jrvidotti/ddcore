@@ -745,7 +745,7 @@ func TestOPS06_ScopedUsersCannotAdministerWebhooks(t *testing.T) {
 				return err
 			}
 		}
-		_, err := c.Insert(Doc{"doctype": "User Permission", "user": scoped, "allow": "Pessoa", "for_value": "Iris"}, SaveOpts{})
+		_, err := c.Insert(Doc{"doctype": "User Permission", "user": scoped, "allow": "Pessoa", "for_value": "Iris"}, SaveOpts{IgnoreLinks: true}) // she writes Iris herself, below
 		return err
 	})
 	if err != nil {

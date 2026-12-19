@@ -14,6 +14,44 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Breaking
+
+- **A `User Permission` that would not work is refused, and the document it allows cannot be
+  deleted (#191).** Before, a typo in `allow` or `applicable_for` saved a rule that restricted
+  nothing, and the user still saw everything. Every write path (form, REST, code, `dbSet`, import)
+  now refuses:
+  - an `allow` or `applicable_for` that is not a DocType;
+  - a `for_value` that does not exist;
+  - an `applicable_for` that has no link to `allow`;
+  - a second copy of the same rule.
+
+  Deleting a document that a rule allows is refused too: dropping a user's last rule along with it
+  would leave them unrestricted. Upgrade path: run `ddcore doctor`, which lists the stored rules
+  that do not work, and correct or delete them; stored rules are not changed by the upgrade. Code
+  and tests that create a rule before the document it allows should create the document first, or
+  pass `ignoreLinks: true`. See `scopes`.
+
+### Added
+
+- **The `User Permission` form has pickers (#191).** The DocType and "Applicable For" are lists, by
+  label, and the document is searched by title. The list and the form's header show the document's
+  title instead of its id.
+- **A DocType picker for any app (#191).** `options: "DocType"` on a `Data` field makes it a list
+  of DocTypes, checked on save. `emptyLabel` names the empty choice of one, or of a `Select`
+  ("All DocTypes"). See `fieldtypes`.
+- **`ddcore doctor` lists the `User Permission`s that do not work (#191)**, in every tenant.
+
+### Fixed
+
+- **Merging a shared document could lift a user's scope in another tenant (#191).** On a site with
+  tenancy, a person restricted in two tenants, to each of the two merged documents, lost the rule in
+  one of them and saw everything there. Each tenant keeps its own rules now, and a rename or a merge
+  drops the cached scopes of every tenant it touches.
+- **Renaming a DocType carries the `User Permission`s that name it (#191).** They kept the old
+  name, and so restricted nothing.
+- **The form's header no longer offers to type over a `titleField` that is a Link**, whose value is
+  an id, and shows the linked document's title.
+
 ## 0.33.15 — 2026-12-19
 
 ### Added

@@ -406,3 +406,35 @@ func TestDoctorListsPocketIDGroupsToCreate(t *testing.T) {
 		t.Fatalf("groups to create must not fail --strict, got %d", code)
 	}
 }
+
+// A rule that restricts nothing and one that hides everything are different
+// news, and neither line names the user (#191).
+func TestDoctorListsBrokenUserPermissions(t *testing.T) {
+	broken := []engine.BrokenUserPermission{
+		{ID: "r1", User: "ana@x.com", Allow: "Brnad", ForValue: "b1", Problem: `DocType "Brnad" does not exist`, RestrictsNothing: true},
+		{ID: "r2", Tenant: "alfa", User: "ana@x.com", Allow: "Brand", ForValue: "b1", Problem: `Brand "b1" does not exist`},
+	}
+	r := &doctorReport{Scopes: broken, Warnings: scopeWarnings(broken)}
+	var buf bytes.Buffer
+	r.print(&buf)
+	for _, want := range []string{
+		`User Permission r1: DocType "Brnad" does not exist`,
+		`User Permission r2 in alfa: Brand "b1" does not exist`,
+		"1 User Permission(s) restrict nothing",
+		"1 User Permission(s) allow a document that does not exist",
+	} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, buf.String())
+		}
+	}
+	js, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String()+string(js), "ana@x.com") {
+		t.Error("the report names the user")
+	}
+	if r.exitCode(false) != 0 || r.exitCode(true) != 1 {
+		t.Error("broken rules are a warning")
+	}
+}

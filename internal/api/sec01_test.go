@@ -243,7 +243,7 @@ func TestSEC01_ProductionNotificationsRespectScopeChanges(t *testing.T) {
 
 	var permission string
 	x.asAdmin(func(c *engine.Ctx) error {
-		doc, err := c.NewDoc("User Permission", engine.Doc{"user": sec01AlfaUser, "allow": "Test Company", "for_value": "Beta"})
+		doc, err := c.NewDoc("User Permission", engine.Doc{"user": sec01AlfaUser, "allow": "Test Company", "for_value": "Beta", "applicable_for": "Test Record"})
 		if err != nil {
 			return err
 		}
@@ -370,7 +370,7 @@ func TestSEC01_UserPermissionScopeMutationsAreAudited(t *testing.T) {
 	grants, revokes := count("permission.scope_grant"), count("permission.scope_revoke")
 	var permission string
 	x.asAdmin(func(c *engine.Ctx) error {
-		doc, err := c.NewDoc("User Permission", engine.Doc{"user": sec01BetaUser, "allow": "Test Company", "for_value": "Beta"})
+		doc, err := c.NewDoc("User Permission", engine.Doc{"user": sec01BetaUser, "allow": "Test Company", "for_value": "Beta", "applicable_for": "Test Record"})
 		if err != nil {
 			return err
 		}

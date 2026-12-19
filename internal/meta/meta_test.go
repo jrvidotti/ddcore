@@ -439,6 +439,29 @@ func TestDescriptionPlacement(t *testing.T) {
 	}
 }
 
+// emptyLabel names the empty choice of a list (#191); on a field with no such
+// choice it would show nowhere, so it is refused at load.
+func TestEmptyLabel(t *testing.T) {
+	for _, c := range []struct {
+		f  *Field
+		ok bool
+	}{
+		{&Field{Fieldname: "kind", Fieldtype: "Select", Label: "Kind", Options: []any{"A"}, EmptyLabel: "Any"}, true},
+		{&Field{Fieldname: "applies_to", Fieldtype: "Data", Label: "Applies To", Options: "DocType", EmptyLabel: "All DocTypes"}, true},
+		{&Field{Fieldname: "note", Fieldtype: "Data", Label: "Note", EmptyLabel: "None"}, false},
+		{&Field{Fieldname: "sec", Fieldtype: "Section Break", EmptyLabel: "None"}, false},
+	} {
+		r := NewRegistry()
+		r.Add(&DocType{Name: "Rule", Fields: []*Field{c.f}})
+		if err := r.Validate(); (err == nil) != c.ok {
+			t.Errorf("%s %s: %v, want ok=%v", c.f.Fieldtype, c.f.Fieldname, err, c.ok)
+		}
+	}
+	if !FieldProps["emptyLabel"] {
+		t.Error("an extension cannot set emptyLabel")
+	}
+}
+
 // DAT-05 — a compound business key becomes a partial unique index, so every
 // way it could fail to become one is refused at load. A declaration that
 // silently enforces nothing is worse than no declaration at all.

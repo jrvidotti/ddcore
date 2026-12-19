@@ -157,7 +157,8 @@
     const table = tableFilterLink(f, meta?.children);
     if (table) return { ...table.link, fieldname: f.fieldname, label: f.label, reqd: false, readOnly: false, hidden: false, default: undefined };
     if (isDayFilter(f, filters[f.fieldname!])) return { ...f, fieldtype: "Date", reqd: false, readOnly: false, default: undefined };
-    return { ...f, reqd: false, readOnly: false, default: undefined };
+    // an empty filter is no filter, whatever an empty value means in a document
+    return { ...f, reqd: false, readOnly: false, default: undefined, emptyLabel: undefined };
   }
   const statusField = $derived(meta?.doctype.fields.find((f) => f.fieldname === "status"));
   const urlFields = $derived(meta?.doctype.fields.filter((f) => f.fieldname && !isLayout(f)) || []);

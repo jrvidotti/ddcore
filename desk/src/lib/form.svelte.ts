@@ -240,7 +240,8 @@ export class FormController {
     const tf = this.meta.doctype.titleField;
     if (this.isNew || !tf || !this.perm?.write || this.docstatus !== 0) return false;
     const f = this.field(tf);
-    return !!f && this.isFieldEditable(f);
+    // a link's value is an id, picked in its own control and never typed
+    return !!f && f.fieldtype !== "Link" && f.fieldtype !== "Dynamic Link" && this.isFieldEditable(f);
   }
   isFieldVisible(f: Field): boolean {
     if (f.hidden) return false;

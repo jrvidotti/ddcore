@@ -84,7 +84,8 @@ func isCoreRef(table, doctypeCol, idCol string) bool {
 
 // docTypeRefColumns is every (table, column) that stores a DocType *name*,
 // derived from the meta rather than listed: child tables keep it in parenttype,
-// and a Dynamic Link keeps it in the sibling column its options name.
+// a Dynamic Link keeps it in the sibling column its options name, and a DocType
+// picker in its own.
 func (c *Ctx) docTypeRefColumns() [][2]string {
 	seen := map[[2]string]bool{}
 	var out [][2]string
@@ -116,6 +117,9 @@ func (c *Ctx) docTypeRefColumns() [][2]string {
 				if sib := d.Field(opt); meta.HasColumnField(sib) {
 					add(t, opt)
 				}
+			}
+			if f.IsDocTypePicker() && meta.HasColumnField(f) {
+				add(t, f.Fieldname)
 			}
 		}
 	}

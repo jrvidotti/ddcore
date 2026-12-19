@@ -53,7 +53,7 @@ var FieldProps = map[string]bool{
 	"gridSort": true, "gridSortable": true, "gridExport": true, "gridSelect": true, "gridFilters": true, "gridSearch": true, "gridIndex": true,
 	"gridLayout": true, "gridMaxWidth": true, "gridSubField": true, "linkTitleField": true, "minDateField": true,
 	"showFileName": true, "hideLabel": true, "descriptionPlacement": true,
-	"optionColors": true, "optionIcons": true, "optionIconOnly": true, "options": true, "permlevel": true,
+	"optionColors": true, "optionIcons": true, "optionIconOnly": true, "options": true, "emptyLabel": true, "permlevel": true,
 }
 
 // DoctypeProps are the DocType properties an extension may override. `idGeneration`,
@@ -68,7 +68,7 @@ var DoctypeProps = map[string]bool{
 
 // textProps are the properties whose value is a catalogue key. Overriding one
 // moves the key into the extending app's CSV — see Field.App.
-var textProps = map[string]bool{"label": true, "idLabel": true, "description": true, "options": true}
+var textProps = map[string]bool{"label": true, "idLabel": true, "description": true, "options": true, "emptyLabel": true}
 
 // ApplyExtensions merges every extension into the registry.
 //

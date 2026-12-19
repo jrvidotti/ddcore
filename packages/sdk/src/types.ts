@@ -48,6 +48,9 @@ export interface FieldDef {
    *
    * Report: the name of a `defineReport`, shown as a grid inside the form.
    *
+   * Data: `"DocType"` makes it a DocType picker. The desk lists the DocTypes
+   * the user can read, by label, and a save refuses a name that is not one.
+   *
    * The other types that read it: `Rating` takes the number of stars (1–10,
    * default 5), `Code` the language (`"sql"`, `"ts"`) and `Duration` the
    * display flags `["hideDays", "hideSeconds"]`. `Autocomplete` takes the
@@ -60,6 +63,13 @@ export interface FieldDef {
    * None of those are catalogue keys — they are never translated.
    */
   options?: string | string[] | number;
+  /**
+   * What the empty choice reads, for a field where empty means something
+   * ("All DocTypes"): a Select, or a Data with `options: "DocType"`. Blank by
+   * default. A catalogue key. List filters keep a blank one, which there
+   * means "no filter".
+   */
+  emptyLabel?: string;
   /**
    * Select only: indicator colour per option, keyed by the canonical value.
    *

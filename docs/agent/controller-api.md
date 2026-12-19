@@ -142,7 +142,7 @@ Every message a person reads goes through `_()`, and the key is its English text
 ## The document (`doc`)
 
 Fields are properties; child tables are arrays. Methods: `insert()`, `save()`, `submit()`, `cancel()`, `delete()`, `reload()`,
-`dbSet(field, value)` / `dbSet({ ... })` (writes straight through, no validate — allowed after submission), `append(table, row)`, `isNew()`,
+`dbSet(field, value)` / `dbSet({ ... })` (writes straight through, no validate — allowed after submission; a tree's parent and a `User Permission`'s rule are still checked), `append(table, row)`, `isNew()`,
 `getDocBeforeSave()`, `hasValueChanged(field)`, `runMethod(name, args)`, `applyWorkflow(action, { comment }?)` (applies a workflow transition, with the actor's reason when given or required, and
 reloads the document with the new state and docstatus; see `workflows`), `doc.flags` (see below).
 
