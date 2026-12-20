@@ -115,4 +115,13 @@ describe("computeAnchoredPosition", () => {
     expect(pos.maxHeight).toBe(588); // 600 - gap - margin
     expect(pos.top).toBe(8); // clamped to the margin, the panel scrolls
   });
+
+  it("keeps to the part of the viewport left visible by an on-screen keyboard", () => {
+    const seen = { width: 400, height: 380, top: 330 };
+    const below = computeAnchoredPosition({ anchor: { left: 16, top: 480, width: 368, height: 32 }, panel: { width: 368, height: 260 }, viewport: seen });
+    expect(below).toMatchObject({ placement: "below", top: 516, maxHeight: 186 }); // 330 + 380 - 512 - gap - margin
+
+    const above = computeAnchoredPosition({ anchor: { left: 16, top: 620, width: 368, height: 32 }, panel: { width: 368, height: 400 }, viewport: seen });
+    expect(above).toMatchObject({ placement: "above", top: 338, maxHeight: 278 }); // never over the visible top
+  });
 });

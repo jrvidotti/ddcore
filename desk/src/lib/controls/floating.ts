@@ -13,7 +13,8 @@ export interface AnchorRect {
 export interface AnchoredOptions {
   anchor: AnchorRect;
   panel: { width: number; height: number };
-  viewport: { width: number; height: number };
+  /** The part of the viewport the reader sees; `top` is where it starts, when an on-screen keyboard panned the page. */
+  viewport: { width: number; height: number; top?: number };
   /** Which edge of the panel lines up with the anchor's. Default "start". */
   align?: "start" | "end";
   /** Never narrower than the anchor; wider when the content asks for it (the Link typeahead does). */
@@ -36,9 +37,10 @@ export function computeAnchoredPosition(opts: AnchoredOptions): AnchoredPosition
   const { anchor, panel, viewport } = opts;
   const gap = opts.gap ?? 4;
   const margin = opts.margin ?? 8;
+  const visibleTop = viewport.top ?? 0;
 
-  const roomBelow = viewport.height - (anchor.top + anchor.height) - gap - margin;
-  const roomAbove = anchor.top - gap - margin;
+  const roomBelow = visibleTop + viewport.height - (anchor.top + anchor.height) - gap - margin;
+  const roomAbove = anchor.top - visibleTop - gap - margin;
   const placement = panel.height <= roomBelow || roomBelow >= roomAbove ? "below" : "above";
 
   const width = opts.matchWidth
@@ -51,7 +53,7 @@ export function computeAnchoredPosition(opts: AnchoredOptions): AnchoredPosition
   const height = Math.min(panel.height, maxHeight);
   const top = placement === "below"
     ? anchor.top + anchor.height + gap
-    : Math.max(margin, anchor.top - gap - height);
+    : Math.max(visibleTop + margin, anchor.top - gap - height);
 
   return { left, top, width, maxHeight, placement };
 }
@@ -67,17 +69,26 @@ export interface AnchoredParams {
 
 /**
  * Svelte action: pins `node` to `params.anchor` in viewport coordinates and
- * keeps it there while anything scrolls or the window resizes. The node stays
+ * keeps it there while anything scrolls, the window resizes or an on-screen
+ * keyboard opens. The node stays
  * where Svelte put it in the DOM — only its layout leaves the flow — so
  * mousedown handlers and block teardown behave as before.
  */
 export function anchored(node: HTMLElement, params: AnchoredParams) {
   let current = params;
+  const visual = window.visualViewport;
 
   function place() {
     const anchor = current.anchor;
     if (!anchor?.isConnected) return;
     const rect = anchor.getBoundingClientRect();
+
+    // Where `position:fixed` counts from, in the coordinates rects come in. Safari on iOS pans the page when its
+    // keyboard opens, and then measures rects from the visible part while fixed still counts from the layout
+    // viewport: placed at its anchor's rect, the panel would land that much above it, out of sight.
+    node.style.position = "fixed";
+    node.style.left = node.style.top = "0px";
+    const origin = node.getBoundingClientRect();
 
     // Let content changes grow the panel before measuring it. A previous
     // placement may have capped max-height, which keeps ResizeObserver from
@@ -96,15 +107,14 @@ export function anchored(node: HTMLElement, params: AnchoredParams) {
     const natural = node.scrollHeight + (node.offsetHeight - node.clientHeight);
     const wanted = Number.isFinite(cssMax) ? Math.min(natural, cssMax) : natural;
     const pos = computeAnchoredPosition({
-      anchor: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      anchor: { left: rect.left - origin.left, top: rect.top - origin.top, width: rect.width, height: rect.height },
       panel: { width: node.offsetWidth, height: wanted },
-      viewport: { width: document.documentElement.clientWidth, height: window.innerHeight },
+      viewport: { width: document.documentElement.clientWidth, height: visual?.height ?? window.innerHeight, top: visual?.offsetTop },
       align: current.align,
       matchWidth: current.matchWidth,
       gap: current.gap,
     });
 
-    node.style.position = "fixed";
     node.style.left = `${pos.left}px`;
     node.style.top = `${pos.top}px`;
     node.style.maxHeight = `${Math.min(wanted, pos.maxHeight)}px`;
@@ -124,6 +134,9 @@ export function anchored(node: HTMLElement, params: AnchoredParams) {
   // `capture` so a scroll in any ancestor — the grid card, a dialog — is seen.
   window.addEventListener("scroll", onScroll, true);
   window.addEventListener("resize", place);
+  // the keyboard opening, and the pan that comes with it, are announced here alone
+  visual?.addEventListener("scroll", place);
+  visual?.addEventListener("resize", place);
   const observer = new ResizeObserver(place);
   observer.observe(node);
 
@@ -135,6 +148,8 @@ export function anchored(node: HTMLElement, params: AnchoredParams) {
     destroy() {
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
+      visual?.removeEventListener("scroll", place);
+      visual?.removeEventListener("resize", place);
       observer.disconnect();
     },
   };

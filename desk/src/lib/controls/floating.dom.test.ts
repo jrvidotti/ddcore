@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dismiss } from "./floating";
+import { anchored, dismiss } from "./floating";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((fn) => fn()));
@@ -85,5 +85,52 @@ describe("dismiss", () => {
     press(t.outside);
     escape(t.inside);
     expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Safari on iOS pans the page when its keyboard opens: rects are then measured from what is visible, while
+// `position:fixed` still counts from the layout viewport, `offsetTop` above it. Elsewhere the two agree.
+describe("anchored", () => {
+  function phone(opts: { rectsFromVisible: boolean }) {
+    const vv = Object.assign(new EventTarget(), { offsetTop: 0, height: 714 });
+    vi.stubGlobal("visualViewport", vv);
+    vi.stubGlobal("innerHeight", 714);
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    cleanups.push(() => vi.unstubAllGlobals());
+    const page = { anchorTop: 612 }; // from the layout viewport's top
+    const origin = () => (opts.rectsFromVisible ? -vv.offsetTop : 0);
+    const rect = (top: number, height: number) => ({ left: 16, top, width: 368, height, bottom: top + height, right: 384 }) as DOMRect;
+    const anchor = document.createElement("div"), node = document.createElement("div");
+    document.body.append(anchor, node);
+    cleanups.push(() => { anchor.remove(); node.remove(); });
+    anchor.getBoundingClientRect = () => rect(origin() + page.anchorTop, 32);
+    node.getBoundingClientRect = () => ({ ...rect(origin() + (parseFloat(node.style.top) || 0), 30), left: parseFloat(node.style.left) || 0 });
+    Object.defineProperty(node, "scrollHeight", { value: 30 });
+    const action = anchored(node, { anchor, matchWidth: true, gap: 2 });
+    cleanups.push(() => action.destroy());
+    const keyboard = () => { page.anchorTop = 506; vv.offsetTop = 330; vv.height = 384; };
+    /** From the bottom of the field to the top of the list, as the reader sees them. */
+    const distance = () => node.getBoundingClientRect().top - anchor.getBoundingClientRect().bottom;
+    return { vv, node, action, anchor, keyboard, distance };
+  }
+
+  it.each([true, false])("stays with its field once the keyboard pans the page (rects from the visible part: %s)", (rectsFromVisible) => {
+    const t = phone({ rectsFromVisible });
+    t.keyboard();
+    t.action.update({ anchor: t.anchor, matchWidth: true, gap: 2, content: 1 });
+    expect(t.node.dataset.placement).toBe("below");
+    expect(t.distance()).toBe(2);
+  });
+
+  it.each(["scroll", "resize"])("follows a %s of the visible part, which the window does not announce", (type) => {
+    const t = phone({ rectsFromVisible: true });
+    t.keyboard();
+    t.vv.dispatchEvent(new Event(type));
+    expect(t.distance()).toBe(2);
+    t.action.destroy();
+    const top = t.node.style.top;
+    t.vv.offsetTop = 100;
+    t.vv.dispatchEvent(new Event(type));
+    expect(t.node.style.top).toBe(top);
   });
 });

@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **A field's list stays with the field when the iPhone's keyboard is open.** Safari on iOS pans the page to keep the
+  field above the keyboard, and the options of a Link, a Table MultiSelect or an autocomplete, and the date and colour
+  pickers, were then placed as far above it as the page had moved, often out of sight, so a search looked as if it had
+  found nothing. They now follow the part of the page that is visible, and never open under the keyboard.
+
 ## 0.34.5 — 2026-12-20
 
 ### Fixed
