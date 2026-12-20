@@ -27,7 +27,7 @@
   import DocSidebar from "./DocSidebar.svelte";
   import { cellWidthClass, isBareSection, LINE_SLOTS, packLines } from "./form-layout";
   import { isSectionCollapsed, toggleSection } from "./section-state";
-  import { resolveActiveTab, tabToSearchParams } from "./form-tabs";
+  import { isTabSwitch, resolveActiveTab, tabToSearchParams } from "./form-tabs";
   import { doctypeWsPrefix, getRememberedWorkspace, type WorkspaceItem } from "./sidebar-workspace";
   import { commitFocusedEdit, getModifierKey, openShortcutsHelp, saveShortcutTarget, shouldSave } from "$lib/shortcuts.svelte";
   import { virtualRedirect } from "$lib/virtual";
@@ -214,7 +214,7 @@
     if (!frm?.isDirty || frm.saving) return;
     if (nav.type === "leave") { nav.cancel(); return; } // the browser asks in its own dialog
     const to = nav.to?.url;
-    if (!to) return;
+    if (!to || (nav.from && isTabSwitch(nav.from.url, to))) return;
     nav.cancel();
     const go = async (discard: boolean) => {
       h.hide();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveActiveTab, tabToSearchParams } from "./form-tabs";
+import { isTabSwitch, resolveActiveTab, tabToSearchParams } from "./form-tabs";
 
 describe("form tabs URL state", () => {
   const tabs = [{ label: "Details" }, { label: "Financeiro" }, { label: "Reajuste" }, { label: "Documentos" }];
@@ -27,5 +27,15 @@ describe("form tabs URL state", () => {
     const p0 = tabToSearchParams(tabs, 0, p1);
     expect(p0.has("tab")).toBe(false);
     expect(p0.get("edit")).toBe("1");
+  });
+});
+
+describe("isTabSwitch", () => {
+  const u = (s: string) => new URL(s, "http://x");
+  it("is a move between tabs of the same form, and nothing else", () => {
+    expect(isTabSwitch(u("/app/T/1"), u("/app/T/1?tab=More"))).toBe(true);
+    expect(isTabSwitch(u("/app/T?id=a&tab=More"), u("/app/T?id=a"))).toBe(true);
+    expect(isTabSwitch(u("/app/T?id=a"), u("/app/T?id=b"))).toBe(false);
+    expect(isTabSwitch(u("/app/T/1"), u("/app/T/2?tab=More"))).toBe(false);
   });
 });

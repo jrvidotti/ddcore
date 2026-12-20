@@ -48,7 +48,7 @@ async function open(onload: (frm: any) => any) {
 const load = (title: string, draftKey?: string) => (f: any) => { f.setValue("title", title); f.markClean({ draftKey }); };
 /** types a title and leaves with the draft written, as a tab the phone dropped would */
 async function typeAndDrop(title: string) { frm.setValue("title", title); flushSync(); close(); await settle(); }
-const leave = () => { const nav = { type: "link", to: { url: new URL("http://x/app/other") }, cancel: vi.fn() }; h.guard!(nav); return nav; };
+const leave = (to = "/app/other") => { const nav = { type: "link", from: { url: new URL("http://x/app/item-editor") }, to: { url: new URL(to, "http://x") }, cancel: vi.fn() }; h.guard!(nav); return nav; };
 
 beforeEach(() => {
   localStorage.clear();
@@ -81,6 +81,12 @@ describe("a tool Single on leaving", () => {
     flushSync();
     expect(target.textContent).not.toContain("Not saved");
     expect(leave().cancel).not.toHaveBeenCalled();
+  });
+
+  it("does not ask when only the tab of the form changes", async () => {
+    await open(load("loaded"));
+    frm.setValue("title", "typed");
+    expect(leave("/app/item-editor?tab=More").cancel).not.toHaveBeenCalled();
   });
 
   it("keeps the draft under its key and offers to discard it", async () => {

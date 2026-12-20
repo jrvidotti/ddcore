@@ -15,3 +15,10 @@ export function tabToSearchParams(tabs: { label?: string }[], activeIndex: numbe
   }
   return params;
 }
+
+/** Whether going from one URL to the other only changes the form's tab, so the form stays on screen. */
+export function isTabSwitch(from: URL, to: URL): boolean {
+  if (from.origin !== to.origin || from.pathname !== to.pathname) return false;
+  const rest = (url: URL) => { const p = new URLSearchParams(url.search); p.delete("tab"); return p.toString(); };
+  return rest(from) === rest(to);
+}

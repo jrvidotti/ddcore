@@ -22,6 +22,11 @@ older series, and `whats_new` reads across every one of them.
   `frm.markClean({ draftKey: id })` also keeps a draft per user and key. A tool that does not call
   it is never dirty, as before. See "A tool that edits a record" in `form-api`.
 
+### Fixed
+
+- **Switching tabs inside a form with unsaved changes no longer asks whether to leave it.** The tab
+  goes to the URL as `?tab=`, which the prompt took for leaving.
+
 ## 0.34.3 — 2026-12-19
 
 ### Added
