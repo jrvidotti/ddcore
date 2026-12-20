@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.4 — 2026-12-19
+
 ### Added
 
 - **A tool Single can warn about unsaved typing and keep it (#194).** `frm.markClean()`, called
