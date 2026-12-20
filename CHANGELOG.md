@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.6 — 2026-12-20
+
 ### Added
 
 - **A Link can list some options first.** `frm.setQuery` and `dlg.setQuery` take `first`, the ids to put before the other
