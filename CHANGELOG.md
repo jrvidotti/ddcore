@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.3 — 2026-12-19
+
 ### Added
 
 - **A dialog's Link can be filtered (#193).** `dlg.setQuery(field, (values) => ({ filters }))` on a
