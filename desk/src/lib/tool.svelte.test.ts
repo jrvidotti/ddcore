@@ -58,3 +58,79 @@ describe("tool Singles", () => {
     expect(frm.isFieldEditable(field(frm, "cpf"))).toBe(false);
   });
 });
+
+// an editor: its content exists only on screen until the script hands it over (#194)
+describe("markClean on a tool Single", () => {
+  const open = () => new FormController(meta(true), { doctype: "Link Generator", id: "singleton", __islocal: true });
+
+  it("makes the form dirty from then on when its doc differs", () => {
+    const frm = open();
+    frm.setValue("cpf", "loaded");
+    expect(frm.isDirty).toBe(false);
+
+    frm.markClean();
+    expect(frm.isDirty).toBe(false);
+    frm.setValue("cpf", "typed");
+    expect(frm.isDirty).toBe(true);
+    frm.setValue("cpf", "loaded");
+    expect(frm.isDirty).toBe(false);
+    frm.addChild("rows", { selected: 0 });
+    expect(frm.isDirty).toBe(true);
+
+    frm.markClean();
+    expect(frm.isDirty).toBe(false);
+  });
+
+  it("goes back to the content last marked clean, on Discard and on Reload", async () => {
+    const frm = open();
+    frm.setValue("cpf", "loaded");
+    frm.markClean();
+    frm.setValue("cpf", "typed");
+    await frm.discardChanges();
+    expect(frm.doc.cpf).toBe("loaded");
+    expect(frm.isDirty).toBe(false);
+
+    frm.setValue("cpf", "typed");
+    await frm.reload();
+    expect(frm.doc.cpf).toBe("loaded");
+    expect(frm.isDirty).toBe(false);
+  });
+
+  it("keeps the draft key until another is given", () => {
+    const frm = open();
+    const before: (string | null)[] = [];
+    frm.onMarkClean = (previous) => before.push(previous);
+    frm.markClean();
+    expect(frm.draftId).toBe(null);
+    frm.markClean({ draftKey: "new" });
+    frm.markClean();
+    expect(frm.draftId).toBe("new");
+    frm.markClean({ draftKey: "ITEM-1" });
+    expect(frm.draftId).toBe("ITEM-1");
+    frm.markClean({ draftKey: null });
+    expect(frm.draftId).toBe(null);
+    expect(before).toEqual([null, null, "new", "new", "ITEM-1"]);
+  });
+
+  it("still never saves", async () => {
+    const frm = open();
+    frm.markClean();
+    frm.setValue("cpf", "typed");
+    expect(await frm.save()).toBe(false);
+  });
+
+  it("is refused on a form that is saved", () => {
+    const frm = new FormController(meta(false), { doctype: "Link Generator", id: "singleton", __islocal: true });
+    expect(() => frm.markClean()).toThrow(/tool Single/);
+  });
+
+  it("warns when refresh gives a draft key, which would bless a restored draft", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const frm = open();
+    frm.handlers = [{ refresh: (f: any) => { f.markClean({ draftKey: "ITEM-1" }); } }];
+    await frm.runRefresh();
+    await frm.runRefresh();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+});

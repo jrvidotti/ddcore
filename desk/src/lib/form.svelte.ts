@@ -98,7 +98,8 @@ export interface GridSelection {
 
 export class FormController {
   doc = $state<any>({});
-  original = "";
+  /** The document as last loaded or marked clean, as JSON: what isDirty compares with. */
+  original = $state("");
   /** The document as last loaded from the server: what a setOnlyOnce field is held to. */
   saved = $state.raw<any>({});
   meta: Meta;
@@ -137,6 +138,12 @@ export class FormController {
   private refreshing = 0;
   /** the methods already reported by warnCallInRefresh */
   private warnedCalls = new Set<string>();
+  /** whether a tool Single's script said what its clean content is (markClean) */
+  private tracked = $state(false);
+  /** the key a tool Single's draft is kept under; null keeps none */
+  draftId = $state<string | null>(null);
+  /** the view's: told of each markClean, with the draft key that was in effect before it */
+  onMarkClean: ((previous: string | null) => void) | null = null;
   /** what onRealtime subscribed, dropped by dispose when the form closes */
   private realtimeOffs: (() => void)[] = [];
   /** per Table, the working copy of a row its open row dialog edits (#162) */
@@ -178,11 +185,14 @@ export class FormController {
   isNewDoc() { return this.isNew; }
   /**
    * A tool Single (#114) is a form filled on screen and handed to a service:
-   * its readers edit it, nothing of it is saved, so it is never dirty — no
-   * "Not saved", no Save, no draft and no prompt on leaving.
+   * its readers edit it and nothing of it is saved. It is never dirty — no
+   * "Not saved", no draft and no prompt on leaving — until its script calls
+   * markClean (#194).
    */
   get isTool() { return this.isSingle && !!this.meta.doctype.tool; }
-  get isDirty() { return !this.isTool && JSON.stringify(this.doc) !== this.original; }
+  get isDirty() { return (!this.isTool || this.tracked) && JSON.stringify(this.doc) !== this.original; }
+  /** What a draft is made over: if it differs on coming back, the record changed underneath the draft. */
+  get draftBase(): string | null { return this.isTool ? this.original : this.doc.modified ?? null; }
   get docstatus(): number { return Number(this.doc.docstatus || 0); }
   get isSubmittable() { return !!this.meta.doctype.submittable; }
   get workflow() { return this.doc?._workflow; }
@@ -518,6 +528,13 @@ export class FormController {
     console.warn(`ddcore: frm.call("${method}") on ${this.doctype} was made during refresh and reloads the form, which runs refresh again: this can loop forever. Pass { reload: false } as the third argument.`);
   }
 
+  /** refresh runs again on a restored draft, which a markClean made there would take for saved (#194). */
+  private warnMarkCleanInRefresh() {
+    if (this.warnedCalls.has("markClean")) return;
+    this.warnedCalls.add("markClean");
+    console.warn(`ddcore: frm.markClean({ draftKey }) on ${this.doctype} was called during refresh, which runs again after a draft is restored: the draft would count as saved and be dropped. Call it from onload and after saving.`);
+  }
+
   /** Client-side mandatory check before hitting the server. */
   validateMandatory(): boolean {
     this.fieldErrors = {};
@@ -645,6 +662,24 @@ export class FormController {
     this.fieldErrors = {};
   }
 
+  /**
+   * A tool Single's script says that what is on screen is what the server has
+   * (#194), after loading and after saving. From then on the form is dirty when
+   * its doc differs. With `draftKey`, what the reader types is also kept as a
+   * draft under that key; it stays until another is given, and null drops it.
+   */
+  markClean(opts: { draftKey?: string | null } = {}) {
+    if (!this.isTool) throw new Error(`markClean: ${this.doctype} is not a tool Single`);
+    if (opts.draftKey && this.refreshing) this.warnMarkCleanInRefresh();
+    const previous = this.draftId;
+    if (opts.draftKey !== undefined) this.draftId = opts.draftKey ? String(opts.draftKey) : null;
+    this.original = JSON.stringify(this.doc);
+    this.saved = JSON.parse(this.original);
+    this.tracked = true;
+    this.onMarkClean?.(previous);
+    return this;
+  }
+
   /** Throws the local edits away and goes back to the document as it was loaded. */
   async discardChanges() {
     this.load(JSON.parse(this.original));
@@ -653,6 +688,8 @@ export class FormController {
 
   async reload() {
     if (this.isNew && !this.isSingle) return;
+    // the server holds only a tool's defaults: its content is what the script marked clean
+    if (this.tracked) return this.discardChanges();
     try {
       this.load(await api.getDoc(this.doctype, this.doc.id));
       await this.runRefresh();

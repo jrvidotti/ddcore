@@ -50,6 +50,7 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
   meta: { doctype: any; children: Record<string, any>; permissions: Record<string, boolean> };
   /** `false` on a Single, even before its first save. */
   readonly isNew: boolean;
+  /** whether there is something unsaved; always `false` on a tool Single until it calls `markClean` */
   readonly isDirty: boolean;
   readonly docstatus: number;
   readonly perm: Record<string, boolean>;
@@ -117,6 +118,13 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
   reload(): Promise<void>;
   /** throws the unsaved edits away and goes back to the document as it was loaded */
   discardChanges(): Promise<void>;
+  /**
+   * tool Singles only: says that what is on screen is what the server has. Call it after loading
+   * and after saving, not from `refresh`. From then on the form is dirty when its doc differs, and
+   * leaving it asks first. `draftKey` (the id of the record being edited) also keeps what was typed
+   * as a draft under that key, until another key is given; `null` stops keeping one
+   */
+  markClean(opts?: { draftKey?: string | null }): this;
   /**
    * calls a controller method (POST /api/resource/:doctype/:id/:method) and returns its result.
    * `reload` defaults to true: the form takes the answered doc and runs `refresh` again, so a

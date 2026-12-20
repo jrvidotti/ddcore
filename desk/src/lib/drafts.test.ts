@@ -124,6 +124,13 @@ describe("draftDecision", () => {
     expect(draftDecision(draft({ modified: "2026-01-01 09:00:00" }), server)).toBe("conflict");
   });
 
+  it("compares the content a tool's draft was made over, which has no modified", () => {
+    const tool = { title: "saved" };
+    const d = draft({ doc: { title: "typed" }, modified: '{"title":"saved"}' });
+    expect(draftDecision(d, tool, '{"title":"saved"}')).toBe("restore");
+    expect(draftDecision(d, { title: "newer" }, '{"title":"newer"}')).toBe("conflict");
+  });
+
   it("has nothing to restore when the draft matches the record field by field", () => {
     expect(draftDecision(draft({ doc: { ...server } }), server)).toBe("none");
   });

@@ -32,17 +32,17 @@ API keys,Chaves de API,# desk/src/lib/components/Profile.svelte:267
 About {0},Sobre {0},# desk/src/lib/controls/InfoTip.svelte:24
 Account,Conta,# desk/src/lib/components/Profile.svelte:163
 Action,Ação,# core.doctypes.audit_event.audit_event.doctype
-Action '{0}' applied,Ação '{0}' aplicada,# desk/src/lib/form.svelte.ts:603
+Action '{0}' applied,Ação '{0}' aplicada,# desk/src/lib/form.svelte.ts:633
 Action '{0}' is not valid for {1} {2} in state '{3}',Ação '{0}' não é válida para {1} {2} no estado '{3}',# internal/engine/workflow.go:144
 Action '{0}' requires a comment,A ação '{0}' exige um comentário,# internal/engine/workflow.go:192
-Actions,Ações,# desk/src/lib/components/FormView.svelte:543
+Actions,Ações,# desk/src/lib/components/FormView.svelte:557
 Active sessions,Sessões ativas,# desk/src/lib/components/Profile.svelte:238
 Actor,Autor,# core.doctypes.audit_event.audit_event.doctype
 Actual result,Resultado obtido,# core/mail/feedback.mail.ts:45
 Add a column,Adicionar uma coluna,# desk/src/lib/components/views/ColumnMenu.svelte:92
 Add child,Adicionar filho,# desk/src/lib/components/views/TreeView.svelte:160
 Add row,Adicionar linha,# desk/src/lib/controls/Grid.svelte:249
-Add {0},Adicionar {0},# desk/src/lib/controls/TableMultiSelectControl.svelte:89
+Add {0},Adicionar {0},# desk/src/lib/controls/TableMultiSelectControl.svelte:92
 Address,Endereço,# desk/src/lib/components/Profile.svelte:243
 Admin has no account at the identity provider to change,Admin não tem conta no provedor de identidade para alterar,# internal/engine/pocketid.go:523
 Admin sign-in,Entrar como Admin,# desk/src/routes/login/+page.svelte:170
@@ -58,7 +58,7 @@ All rows matching the filters ({0}) as NDJSON,Todas as linhas que casam com os f
 All rows matching the filters ({0}) as NDJSON with the child tables,Todas as linhas que casam com os filtros ({0}) em NDJSON com as tabelas filhas,# desk/src/lib/components/ListView.svelte:495
 All rows matching the filters ({0}) as XLSX,Todas as linhas que casam com os filtros ({0}) em XLSX,# desk/src/lib/components/ListView.svelte:493
 Allowed,Permitido,# core.doctypes.audit_event.audit_event.doctype
-Amend,Emendar,# desk/src/lib/components/FormView.svelte:585
+Amend,Emendar,# desk/src/lib/components/FormView.svelte:599
 An account was created for you on {0}. Choose a password to get in.,Uma conta foi criada para você em {0}. Escolha uma senha para entrar.,# core/mail/invite.mail.ts:22
 "An account was created for you on {0}. You sign in through {1} with a passkey — your fingerprint, face or device PIN — and no password.","Uma conta foi criada para você em {0}. Você entra pelo {1} com uma passkey — sua digital, rosto ou PIN do dispositivo — e sem senha.",# core/mail/invite_sso.mail.ts:18
 An invited person chooses their own password: clear the New password field,Quem é convidado escolhe a própria senha: limpe o campo Nova senha,# core/doctypes/user/user.form.ts:107
@@ -97,7 +97,7 @@ Audit Event records are immutable and cannot be created directly,Registros de Ev
 Audit Event records are immutable and cannot be deleted,Registros de Evento de Auditoria são imutáveis e não podem ser excluídos,# internal/engine/doc.go:1475
 Audit Event records are immutable and cannot be imported,Registros de Evento de Auditoria são imutáveis e não podem ser importados,# internal/engine/import.go:72
 Audit Event records are immutable and cannot be modified,Registros de Evento de Auditoria são imutáveis e não podem ser modificados,# internal/engine/doc.go:831
-Back,Voltar,# desk/src/lib/components/FormView.svelte:75
+Back,Voltar,# desk/src/lib/components/FormView.svelte:77
 Back to sign in,Voltar para o acesso,# desk/src/routes/login/forgot/+page.svelte:33
 Back to the desk,Voltar ao desk,# desk/src/routes/portal/+layout.svelte:45
 Back to {0},Voltar para {0},# desk/src/lib/components/NotCreatable.svelte:15
@@ -117,12 +117,12 @@ Cancel,Cancelar,# core/doctypes/todo/to_do.form.ts:27
 Cancel this task?,Cancelar esta tarefa?,# core/doctypes/todo/to_do.form.ts:28
 Cancel {0} {1} before deleting,Cancele {0} {1} antes de apagar,# internal/engine/doc.go:1518
 Cancel {0} {1} before merging it,Cancele {0} {1} antes de mesclá-lo,# internal/engine/merge.go:416
-Cancel {0}?,Cancelar {0}?,# desk/src/lib/components/FormView.svelte:582
+Cancel {0}?,Cancelar {0}?,# desk/src/lib/components/FormView.svelte:596
 Cancelled,Cancelado,# desk/src/lib/components/ListView.svelte:594
 Cannot delete,Não é possível apagar,# internal/engine/doc.go:2472
 Cannot manually modify workflow state field '{0}'. Use workflow actions to transition.,Não é permitido alterar manualmente o campo de estado de workflow '{0}'. Use ações de workflow para a transição.,# internal/engine/doc.go:867
 Cannot sort by {0},Não é possível ordenar por {0},# internal/api/portal.go:311
-Card {0} does not exist,Card {0} não existe,# internal/api/api.go:1775
+Card {0} does not exist,Card {0} não existe,# internal/api/api.go:1776
 Cards,Cartões,# desk/src/lib/components/ListView.svelte:556
 Cell {0} of sheet {1} holds {2} characters; an XLSX cell holds at most {3},A célula {0} da planilha {1} tem {2} caracteres; uma célula XLSX comporta no máximo {3},# internal/engine/spreadsheet.go:188
 Center,Centro,# core.doctypes.letter_head.letter_head.doctype
@@ -131,9 +131,9 @@ Change history,Histórico de Alterações,# desk/src/lib/components/DocSidebar.s
 Change my password,Trocar minha senha,# desk/src/routes/login/reset/+page.svelte:75
 Change password,Trocar a senha,# desk/src/lib/components/Profile.svelte:230
 Changed,Alterada,# desk/src/lib/components/history.ts:122
-Changed by someone else — reload,Alterado por outro usuário — recarregar,# desk/src/lib/components/FormView.svelte:503
+Changed by someone else — reload,Alterado por outro usuário — recarregar,# desk/src/lib/components/FormView.svelte:517
 Changes,Alterações,# core.doctypes.version.version.doctype
-Changes discarded,Alterações descartadas,# desk/src/lib/components/FormView.svelte:227
+Changes discarded,Alterações descartadas,# desk/src/lib/components/FormView.svelte:241
 Changing the password signs out every other device.,Trocar a senha desconecta todos os outros dispositivos.,# desk/src/lib/components/Profile.svelte:229
 Check your email,Verifique seu e-mail,# desk/src/routes/login/forgot/+page.svelte:29
 Checking…,Verificando…,# desk/src/lib/components/DataImportModal.svelte:177
@@ -180,14 +180,14 @@ Comments,Comentários,# desk/src/lib/components/DocSidebar.svelte:191
 Complete,Concluir,# core/doctypes/todo/to_do.form.ts:25
 Condition for action '{0}' was not met,A condição para a ação '{0}' não foi atendida,# internal/engine/workflow.go:185
 Configured,Configurado,# desk/src/lib/controls/Control.svelte:222
-Confirm,Confirmar,# desk/src/lib/ui.svelte.ts:95
+Confirm,Confirmar,# desk/src/lib/ui.svelte.ts:98
 Confirm a dialog (its primary button),Confirmar um diálogo (seu botão principal),# desk/src/lib/shortcuts.ts:114
 Confirm the new password,Confirme a nova senha,# desk/src/lib/components/Profile.svelte:224
 Content,Conteúdo,# core.doctypes.comment.comment.doctype
 Context,Contexto,# core.doctypes.feedback.feedback.doctype
 Continue,Continuar,# desk/src/routes/login/+page.svelte:135
 Continue with {0},Continuar com {0},# desk/src/routes/login/+page.svelte:121
-Copy created — save it to keep it,Cópia criada — salve para gravar,# desk/src/lib/components/FormView.svelte:398
+Copy created — save it to keep it,Cópia criada — salve para gravar,# desk/src/lib/components/FormView.svelte:412
 Copy this key now — it is not shown again.,Copie esta chave agora — ela não é mostrada de novo.,# desk/src/lib/components/Profile.svelte:270
 Could not load the form script: {0},Falha ao carregar o script do formulário: {0},# desk/src/lib/form.svelte.ts:74
 Could not read the file: {0},Não foi possível ler o arquivo: {0},# internal/engine/data_import.go:309
@@ -206,15 +206,15 @@ Day,Dia,# desk/src/lib/components/ListView.svelte:601
 Day/month/year,Dia/mês/ano,# desk/src/lib/components/DataImportModal.svelte:155
 Decimal separator,Separador decimal,# desk/src/lib/components/DataImportModal.svelte:160
 Default,Padrão,# desk/src/lib/components/PrintView.svelte:176
-Delete,Excluir,# desk/src/lib/components/Dialogs.svelte:98
+Delete,Excluir,# desk/src/lib/components/Dialogs.svelte:102
 Delete attachment,Excluir anexo,# desk/src/lib/controls/Grid.svelte:99
 Delete selected,Excluir selecionadas,# desk/src/lib/controls/Grid.svelte:69
 Delete this attachment?,Excluir este anexo?,# desk/src/lib/controls/Grid.svelte:102
 Delete this comment?,Excluir este comentário?,# desk/src/lib/components/DocSidebar.svelte:118
 Delete {0} record(s)?,Apagar {0} registro(s)?,# desk/src/lib/components/ListView.svelte:439
 Delete {0} rows?,Excluir {0} linhas?,# desk/src/lib/controls/Grid.svelte:69
-Delete {0}?,Apagar {0}?,# desk/src/lib/components/FormView.svelte:326
-Deleted,Apagado,# desk/src/lib/form.svelte.ts:651
+Delete {0}?,Apagar {0}?,# desk/src/lib/components/FormView.svelte:340
+Deleted,Apagado,# desk/src/lib/form.svelte.ts:701
 Deleted this document,Apagou este documento,# desk/src/lib/components/DocHistory.svelte:120
 Delivery,Entrega,# core.doctypes.webhook.webhook.doctype
 Delivery in progress,Entrega em andamento,# internal/engine/webhooks.go:573
@@ -224,14 +224,14 @@ Describe what this key is for,Descreva para que serve esta chave,# core/services
 Description,Descrição,# desk/src/lib/components/AssignModal.svelte:89
 Desk access,Acesso ao desk,# core.doctypes.role.role.doctype
 Detail,Detalhe,# core.doctypes.audit_event.audit_event.doctype
-Details,Detalhes,# desk/src/lib/components/FormView.svelte:235
+Details,Detalhes,# desk/src/lib/components/FormView.svelte:249
 Device,Dispositivo,# desk/src/lib/components/Profile.svelte:243
 Direct submit or cancel is disabled for documents governed by workflow '{0}',O envio ou cancelamento direto está desativado para documentos controlados pelo workflow '{0}',# internal/engine/doc.go:870
 Disabled,Desativado,# core.doctypes.letter_head.letter_head.doctype
 Disabled in {0},Desativado no {0},# core/doctypes/user/user.form.ts:93
-Discard,Descartar,# desk/src/lib/components/FormView.svelte:539
-Discard changes,Descartar alterações,# desk/src/lib/components/FormView.svelte:217
-Discard your unsaved changes?,Descartar suas alterações não salvas?,# desk/src/lib/components/FormView.svelte:224
+Discard,Descartar,# desk/src/lib/components/FormView.svelte:553
+Discard changes,Descartar alterações,# desk/src/lib/components/FormView.svelte:232
+Discard your unsaved changes?,Descartar suas alterações não salvas?,# desk/src/lib/components/FormView.svelte:238
 DocType,DocType,# core.doctypes.comment.comment.doctype
 DocType {0} does not exist,DocType {0} não existe,# internal/engine/engine.go:941
 Document,Documento,# core.doctypes.comment.comment.doctype
@@ -246,14 +246,14 @@ Download template,Baixar modelo,# desk/src/lib/components/DataImportModal.svelte
 Draft,Rascunho,# desk/src/lib/components/ListView.svelte:594
 Drag to reorder (Alt+Up/Down),Arraste para reordenar (Alt+Cima/Baixo),# desk/src/lib/components/views/ColumnMenu.svelte:83
 Due Date,Data de Vencimento,# desk/src/lib/components/AssignModal.svelte:77
-Duplicate,Duplicar,# desk/src/lib/components/FormView.svelte:527
+Duplicate,Duplicar,# desk/src/lib/components/FormView.svelte:541
 Duplicate ID,ID duplicado,# internal/engine/bulk.go:379
 Duplicate value,Valor duplicado,# internal/engine/bulk.go:389
 Duplicate value in {0},Valor duplicado em {0},# internal/engine/doc.go:2286
 E-mail,E-mail,# desk/src/routes/login/+page.svelte:24
 Edit,Editar,# desk/src/lib/components/DocSidebar.svelte:337
 Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:172
-Edit {0},Editar {0},# desk/src/lib/components/FormView.svelte:302
+Edit {0},Editar {0},# desk/src/lib/components/FormView.svelte:316
 Email,E-mail,# desk/src/lib/components/Profile.svelte:165
 Email Delivery,Entrega de E-mail,# core.doctypes.email_delivery.email_delivery.doctype
 Email Delivery {0} does not exist,A entrega de e-mail {0} não existe,# internal/engine/mailqueue.go:262
@@ -274,7 +274,7 @@ Error generating print format,Erro ao gerar formato de impressão,# desk/src/lib
 Event,Evento,# core.doctypes.webhook_delivery.webhook_delivery.doctype
 Event Name,Nome do Evento,# core.doctypes.webhook.webhook.doctype
 Event Type,Tipo de Evento,# core.doctypes.webhook.webhook.doctype
-"Every link to {0} moves to the {1} chosen below, and {0} is deleted.","Todos os vínculos com {0} passam para o {1} escolhido abaixo, e {0} é excluído.",# desk/src/lib/components/FormView.svelte:357
+"Every link to {0} moves to the {1} chosen below, and {0} is deleted.","Todos os vínculos com {0} passam para o {1} escolhido abaixo, e {0} é excluído.",# desk/src/lib/components/FormView.svelte:371
 Excel 97-2003 (.xls) files are not supported: save the sheet as .xlsx or CSV,Arquivos do Excel 97-2003 (.xls) não são suportados: salve a planilha como .xlsx ou CSV,# internal/engine/data_import.go:307
 Expand,Expandir,# desk/src/lib/components/views/TreeView.svelte:149
 Expand all,Expandir tudo,# desk/src/lib/components/views/TreeView.svelte:131
@@ -308,19 +308,19 @@ File {0} does not exist,O arquivo {0} não existe,# internal/engine/mailqueue.go
 File {0} not found,Arquivo {0} não encontrado,# internal/engine/files_api.go:289
 Files are attached on the form,Arquivos são anexados no formulário,# internal/engine/data_import.go:352
 Fill in the email and the full name first,Preencha primeiro o e-mail e o nome completo,# core/doctypes/user/user.form.ts:103
-Fill in the required fields: {0},Preencha os campos obrigatórios: {0},# desk/src/lib/form.svelte.ts:526
+Fill in the required fields: {0},Preencha os campos obrigatórios: {0},# desk/src/lib/form.svelte.ts:556
 Fill in with AI,Preencher com IA,# desk/src/lib/components/FeedbackModal.svelte:336
 Fill in with AI is turned off on this site,O preenchimento com IA está desativado neste site,# internal/engine/feedback_assist.go:254
-Fill in {0},Preencha {0},# desk/src/lib/components/Dialogs.svelte:20
+Fill in {0},Preencha {0},# desk/src/lib/components/Dialogs.svelte:23
 Fill this in to set or change the password.,Preencha para definir ou trocar a senha.,# core.doctypes.user.user.doctype
 Filling in…,Preenchendo…,# desk/src/lib/components/FeedbackModal.svelte:336
 "Filter by field, value or user…","Filtrar por campo, valor ou usuário...",# desk/src/lib/components/DocHistory.svelte:79
-Filter {0} by {1} and {2},Filtre {0} por {1} e {2},# internal/api/api.go:1632
+Filter {0} by {1} and {2},Filtre {0} por {1} e {2},# internal/api/api.go:1633
 Filters,Filtros,# desk/src/lib/components/ListView.svelte:568
 Filters apply to the list view,Filtros valem para a visão em lista,# desk/src/lib/components/ListView.svelte:583
 Finish,Concluir,# desk/src/lib/controls/GeolocationControl.svelte:236
 "First, set up your passkey on {0}:","Primeiro, configure sua passkey no {0}:",# core/mail/invite_sso.mail.ts:19
-Fix the invalid email fields.,Corrija os campos de e-mail inválidos.,# desk/src/lib/form.svelte.ts:530
+Fix the invalid email fields.,Corrija os campos de e-mail inválidos.,# desk/src/lib/form.svelte.ts:560
 Footer HTML,HTML do Rodapé,# core.doctypes.letter_head.letter_head.doctype
 For Value,Para o Valor,# core.doctypes.user_permission.user_permission.doctype
 Forgotten password,Esqueci a senha,# desk/src/routes/login/forgot/+page.svelte:38
@@ -386,7 +386,7 @@ Invalid docstatus transition ({0} → {1}),Transição de docstatus inválida ({
 "Invalid duration in {0}: ""{1}""","Duração inválida em {0}: ""{1}""",# internal/engine/doc.go:265
 Invalid email,E-mail inválido,# desk/src/lib/controls/Control.svelte:112
 Invalid event,Evento inválido,# internal/engine/webhooks.go:289
-Invalid filters: {0},Filtros inválidos: {0},# internal/api/api.go:1617
+Invalid filters: {0},Filtros inválidos: {0},# internal/api/api.go:1618
 Invalid link,Link inválido,# internal/engine/bulk.go:494
 Invalid location,Localização inválida,# desk/src/lib/controls/GeolocationControl.svelte:255
 "Invalid month in {0}: ""{1}""","Mês/ano inválido em {0}: ""{1}""",# internal/engine/doc.go:309
@@ -396,7 +396,7 @@ Invalid signature,Assinatura inválida,# desk/src/lib/controls/SignatureControl.
 Invalid slug,Slug inválido,# core/doctypes/site_tenant/site_tenant.controller.ts:8
 Invalid tenant id: {0},Id de conta inválido: {0},# internal/engine/tenancy.go:331
 "Invalid time in {0}: ""{1}""","Hora inválida em {0}: ""{1}""",# internal/engine/doc.go:333
-Invalid upload: {0},upload inválido: {0},# internal/api/api.go:1986
+Invalid upload: {0},upload inválido: {0},# internal/api/api.go:1987
 Invalid username or password,Usuário ou senha inválidos,# internal/engine/auth.go:124
 Invalid {0}: {1},{0} inválido: {1},# internal/api/api.go:440
 Invitation sent,Convite enviado,# core/doctypes/user/user.form.ts:56
@@ -410,14 +410,15 @@ Job {0} is {1}; only a failed or cancelled job can be retried,O job {0} está {1
 Job {0} was already retried as {1},O job {0} já foi repetido como {1},# internal/engine/jobs_admin.go:146
 Kanban,Kanban,# desk/src/lib/components/ListView.svelte:554
 Key revoked,Chave revogada,# desk/src/lib/components/Profile.svelte:149
-Keyboard shortcuts,Atalhos de teclado,# desk/src/lib/components/FormView.svelte:532
+Keyboard shortcuts,Atalhos de teclado,# desk/src/lib/components/FormView.svelte:546
 Language,Idioma,# desk/src/lib/components/PrintView.svelte:183
 Last login,Último acesso,# desk/src/lib/components/Profile.svelte:167
 Last seen,Último acesso,# desk/src/lib/components/Profile.svelte:243
 Last used,Último uso,# desk/src/lib/components/Profile.svelte:289
 Leave blank for a key that never expires.,Deixe em branco para uma chave que nunca expira.,# core.doctypes.api_key.api_key.doctype
 Leave blank to follow the site language.,Deixe em branco para seguir o idioma do site.,# core.doctypes.user.user.doctype
-Leave without saving? Your changes are kept as a draft.,Sair sem salvar? Suas alterações ficam guardadas como rascunho.,# desk/src/lib/components/FormView.svelte:214
+Leave without saving? Your changes are kept as a draft.,Sair sem salvar? Suas alterações ficam guardadas como rascunho.,# desk/src/lib/components/FormView.svelte:229
+Leave without saving? Your changes will be lost.,Sair sem salvar? Suas alterações serão perdidas.,# desk/src/lib/components/FormView.svelte:229
 Left,Esquerda,# core.doctypes.letter_head.letter_head.doctype
 Letter Head,Timbre,# desk/src/lib/components/PrintView.svelte:172
 Letter Head Name,Nome do Timbre,# core.doctypes.letter_head.letter_head.doctype
@@ -454,15 +455,15 @@ Markdown,Markdown,# desk/src/lib/controls/MarkdownControl.svelte:60
 Max Attempts,Máximo de Tentativas,# core.doctypes.webhook.webhook.doctype
 Max attempts must be between {0} and {1},O máximo de tentativas deve estar entre {0} e {1},# internal/engine/webhooks.go:638
 Medium,Média,# core.doctypes.feedback.feedback.doctype
-Merge,Mesclar,# desk/src/lib/components/FormView.svelte:379
-Merge into,Mesclar em,# desk/src/lib/components/FormView.svelte:360
-Merge into…,Mesclar em…,# desk/src/lib/components/FormView.svelte:529
-Merge {0} into…,Mesclar {0} em…,# desk/src/lib/components/FormView.svelte:356
-Method {0} accepts only {1},O método {0} aceita apenas {1},# internal/api/api.go:1424
+Merge,Mesclar,# desk/src/lib/components/FormView.svelte:393
+Merge into,Mesclar em,# desk/src/lib/components/FormView.svelte:374
+Merge into…,Mesclar em…,# desk/src/lib/components/FormView.svelte:543
+Merge {0} into…,Mesclar {0} em…,# desk/src/lib/components/FormView.svelte:370
+Method {0} accepts only {1},O método {0} aceita apenas {1},# internal/api/api.go:1425
 Method {0} does not exist on {1},Método {0} não existe em {1},# internal/api/api.go:1369
-Method {0} does not exist or is not whitelisted,Método {0} não existe ou não é whitelisted,# internal/api/api.go:1407
+Method {0} does not exist or is not whitelisted,Método {0} não existe ou não é whitelisted,# internal/api/api.go:1408
 Microphone access was denied. Allow it in the browser to record a note.,O acesso ao microfone foi negado. Permita-o no navegador para gravar um áudio.,# desk/src/lib/controls/AudioRecorder.svelte:45
-Missing file field,campo file ausente,# internal/api/api.go:1990
+Missing file field,campo file ausente,# internal/api/api.go:1991
 Modified,Modificado,# desk/src/lib/components/ListView.svelte:522
 Modified by,Modificado por,# desk/src/lib/components/DocSidebar.svelte:202
 Month,Mês,# desk/src/lib/components/views/GanttView.svelte:26
@@ -478,19 +479,19 @@ Name,Nome,# core.doctypes.file.file.doctype
 Name and language,Nome e idioma,# desk/src/lib/components/Profile.svelte:183
 Navigation & modals,Navegação & Modais,# desk/src/lib/shortcuts.ts:108
 New,Novo,# desk/src/lib/components/ListView.svelte:577
-New ID,Novo ID,# desk/src/lib/components/FormView.svelte:338
+New ID,Novo ID,# desk/src/lib/components/FormView.svelte:352
 New Task,Nova Tarefa,# desk/src/routes/app/todo/+page.svelte:234
 New feedback: {0},Novo feedback: {0},# internal/engine/feedback.go:248
 New password,Nova senha,# desk/src/lib/components/Profile.svelte:220
 New records take their ID from the DocType's naming rule,Novos registros recebem o ID pela regra de nomeação do DocType,# internal/engine/data_import.go:491
-New {0},Novo {0},# desk/src/lib/components/FormView.svelte:292
+New {0},Novo {0},# desk/src/lib/components/FormView.svelte:306
 New {0} must start in initial workflow state '{1}',Novo {0} deve iniciar no estado inicial de workflow '{1}',# internal/engine/doc.go:727
 New {0} must start with the docstatus of initial workflow state '{1}',Novo {0} deve iniciar com o docstatus do estado inicial de workflow '{1}',# internal/engine/doc.go:731
 Next,Próxima,# desk/src/lib/components/views/GanttView.svelte:49
 Next 7 days,Próximos 7 dias,# desk/src/routes/app/todo/+page.svelte:55
 Next month,Próximo mês,# desk/src/lib/components/views/CalendarView.svelte:84
 Next year,Próximo ano,# desk/src/lib/controls/MonthControl.svelte:59
-No,Não,# desk/src/lib/components/FormView.svelte:215
+No,Não,# desk/src/lib/components/FormView.svelte:230
 No AI model: set ai.model in ddcore.json or pass model,Nenhum modelo de IA: defina ai.model no ddcore.json ou informe model,# internal/ai/respond.go:81
 No AI transcription model: set ai.transcriptionModel in ddcore.json or pass model,Nenhum modelo de transcrição: defina ai.transcriptionModel no ddcore.json ou informe model,# internal/ai/transcribe.go:51
 No Link shows {0} of {1} as its title,Nenhum Link mostra {0} de {1} como título,# internal/engine/query.go:1038
@@ -511,10 +512,10 @@ No location,Sem localização,# desk/src/lib/controls/GeolocationControl.svelte:
 No notifications,Nenhuma notificação,# desk/src/routes/app/notifications/+page.svelte:34
 No permission ({0}) on {1} {2},Sem permissão ({0}) em {1} {2},# internal/api/portal.go:520
 No permission ({0}) to import {1},Sem permissão ({0}) para importar {1},# internal/engine/data_import.go:280
-No permission for report {0},Sem permissão para o relatório {0},# internal/api/api.go:1683
+No permission for report {0},Sem permissão para o relatório {0},# internal/api/api.go:1684
 No permission for the file {0},Sem permissão para o arquivo {0},# internal/engine/mailqueue.go:208
-No permission for this file,Sem permissão para este arquivo,# internal/api/api.go:2061
-No permission for workspace {0},Sem permissão para o workspace {0},# internal/api/api.go:1834
+No permission for this file,Sem permissão para este arquivo,# internal/api/api.go:2062
+No permission for workspace {0},Sem permissão para o workspace {0},# internal/api/api.go:1835
 No permission for {0},Sem permissão para {0},# internal/api/api.go:1073
 No permission to amend {0},Sem permissão para emendar {0},# internal/engine/doc.go:1147
 No permission to complete this task,Sem permissão para concluir esta tarefa,# internal/api/assignments.go:151
@@ -535,7 +536,7 @@ No permission to write {0},Sem permissão para alterar {0},# internal/engine/bul
 No recipient,Sem destinatário,# internal/engine/mailqueue.go:125
 No records,Nenhum registro,# desk/src/lib/components/ReportGrid.svelte:145
 No records in this period,Nenhum registro neste período,# desk/src/lib/components/views/GanttView.svelte:81
-No report permission on {0},Sem permissão de relatório em {0},# internal/api/api.go:1696
+No report permission on {0},Sem permissão de relatório em {0},# internal/api/api.go:1697
 No results,Nenhum resultado,# desk/src/lib/components/SearchPalette.svelte:109
 No rows,Nenhuma linha,# desk/src/lib/controls/Grid.svelte:243
 No rows match the filters,Nenhuma linha corresponde aos filtros,# desk/src/lib/components/ReportGrid.svelte:145
@@ -548,7 +549,7 @@ Not available while impersonating,Indisponível enquanto impersona outro usuári
 Not permitted to change {0},Sem permissão para alterar {0},# internal/engine/fieldperm.go:294
 Not permitted to upload files to {0},Sem permissão para enviar arquivos para {0},# internal/engine/files_api.go:106
 Not permitted to upload here,Sem permissão para enviar arquivos aqui,# internal/engine/files_api.go:60
-Not saved,Não salvo,# desk/src/lib/components/FormView.svelte:499
+Not saved,Não salvo,# desk/src/lib/components/FormView.svelte:513
 Not shared with anyone,Não compartilhado com ninguém,# desk/src/lib/components/DocSidebar.svelte:274
 Not signed,Não assinado,# desk/src/lib/controls/SignatureControl.svelte:162
 Not your organization?,Não é a sua organização?,# desk/src/routes/login/[provider]/[tenant]/+page.svelte:61
@@ -560,7 +561,7 @@ Notification rule {0} does not exist,A regra de notificação {0} não existe,# 
 Notifications,Notificações,# desk/src/lib/components/Sidebar.svelte:157
 Now,Agora,# desk/src/lib/controls/TimeControl.svelte:54
 Numbered list,Lista numerada,# desk/src/lib/controls/RichTextControl.svelte:119
-OK,OK,# desk/src/lib/ui.svelte.ts:111
+OK,OK,# desk/src/lib/ui.svelte.ts:114
 On Cancel,Ao Cancelar,# core.doctypes.webhook.webhook.doctype
 On Delete,Ao Excluir,# core.doctypes.webhook.webhook.doctype
 On Insert,Ao Inserir,# core.doctypes.webhook.webhook.doctype
@@ -633,7 +634,7 @@ Preview,Pré-visualizar,# desk/src/lib/controls/MarkdownControl.svelte:43
 Previous,Anterior,# desk/src/lib/components/views/GanttView.svelte:47
 Previous month,Mês anterior,# desk/src/lib/components/views/CalendarView.svelte:82
 Previous year,Ano anterior,# desk/src/lib/controls/MonthControl.svelte:58
-Print,Imprimir,# desk/src/lib/components/FormView.svelte:520
+Print,Imprimir,# desk/src/lib/components/FormView.svelte:534
 Print Preview,Visualização de Impressão,# desk/src/lib/components/PrintView.svelte:225
 Print template {0} does not exist,Modelo de impressão {0} não existe,# internal/engine/print.go:137
 "Print template {0} is for {1}, not {2}","Modelo de impressão {0} é para {1}, não {2}",# internal/engine/print.go:144
@@ -642,7 +643,7 @@ Private,Privado,# core.doctypes.file.file.doctype
 Problem to solve,Problema a resolver,# core/mail/feedback.mail.ts:48
 Profile saved,Perfil salvo,# desk/src/lib/components/Profile.svelte:84
 Provide the document ID,Informe o ID do documento,# internal/engine/bulk.go:851
-Provide the reference document,Informe o documento de referência,# internal/api/api.go:1590
+Provide the reference document,Informe o documento de referência,# internal/api/api.go:1591
 Queued,Na fila,# core.doctypes.email_delivery.email_delivery.doctype
 Quote,Citação,# desk/src/lib/controls/RichTextControl.svelte:120
 Rating,Avaliação,# desk/src/lib/controls/RatingControl.svelte:29
@@ -658,27 +659,27 @@ Reference ID,ID de Referência,# core.doctypes.email_delivery.email_delivery.doc
 Reference Type,Tipo de Referência,# core.doctypes.todo.todo.doctype
 Refresh,Atualizar,# desk/src/routes/app/notifications/+page.svelte:18
 Refuses a row changed since this file was exported,Recusa uma linha alterada desde que este arquivo foi exportado,# internal/engine/data_import.go:422
-Reload,Recarregar,# desk/src/lib/components/FormView.svelte:526
+Reload,Recarregar,# desk/src/lib/components/FormView.svelte:540
 Remove,Remover,# desk/src/lib/controls/AttachControl.svelte:84
 Remove share,Remover compartilhamento,# desk/src/lib/components/DocSidebar.svelte:294
 Remove the status filter,Remover filtro de status,# desk/src/lib/components/ListView.svelte:596
 Remove the {0} filter,Remover filtro de {0},# desk/src/lib/components/ListView.svelte:604
 Remove {0},Remover {0},# desk/src/lib/components/FeedbackModal.svelte:312
 Removed,Removida,# desk/src/lib/components/history.ts:121
-Rename,Renomear,# desk/src/lib/components/FormView.svelte:528
-Rename {0},Renomear {0},# desk/src/lib/components/FormView.svelte:303
+Rename,Renomear,# desk/src/lib/components/FormView.svelte:542
+Rename {0},Renomear {0},# desk/src/lib/components/FormView.svelte:317
 Rendering print preview...,Renderizando visualização de impressão...,# desk/src/lib/components/PrintView.svelte:210
 Reopen,Reabrir,# core/doctypes/todo/to_do.form.ts:31
 Replace,Substituir,# desk/src/lib/controls/AttachControl.svelte:82
 Replay,Reenviar,# core/doctypes/webhook_delivery/webhook_delivery.form.ts:8
-Report {0} does not exist,Relatório {0} não existe,# internal/api/api.go:1679
+Report {0} does not exist,Relatório {0} não existe,# internal/api/api.go:1680
 Reported by,Enviado por,# core.doctypes.feedback.feedback.doctype
 Reporter email,E-mail de quem enviou,# core.doctypes.feedback.feedback.doctype
 Reporter name,Nome de quem enviou,# core.doctypes.feedback.feedback.doctype
 Request ID,ID da Requisição,# core.doctypes.audit_event.audit_event.doctype
 Request without a CSRF header,Requisição sem cabeçalho CSRF,# internal/api/api.go:537
-Required,Obrigatório,# desk/src/lib/form.svelte.ts:519
-Required fields,Campos obrigatórios,# desk/src/lib/components/Dialogs.svelte:20
+Required,Obrigatório,# desk/src/lib/form.svelte.ts:549
+Required fields,Campos obrigatórios,# desk/src/lib/components/Dialogs.svelte:23
 Resend invitation,Reenviar convite,# core/doctypes/user/user.form.ts:55
 Reset to default,Restaurar o padrão,# desk/src/lib/components/views/ColumnMenu.svelte:97
 Reset your password on {0},Redefina sua senha em {0},# core/mail/reset.mail.ts:14
@@ -696,7 +697,7 @@ Rights,Direitos,# desk/src/lib/components/ShareModal.svelte:48
 Role,Papel,# core.doctypes.has_role.has_role.doctype
 Role {0} is repeated,Papel {0} repetido,# core/doctypes/user/user.controller.ts:10
 Roles,Papéis,# desk/src/lib/components/Profile.svelte:169
-Route {0} does not exist,rota {0} não existe,# internal/api/api.go:2226
+Route {0} does not exist,rota {0} não existe,# internal/api/api.go:2227
 Row,Linha,# desk/src/lib/components/DataImportModal.svelte:212
 Row #{0} changed,Linha #{0} alterada,# desk/src/lib/components/DocHistory.svelte:151
 Row added,Linha adicionada,# desk/src/lib/components/DocHistory.svelte:48
@@ -770,7 +771,7 @@ Shown to the author with the status,"Mostrada a quem enviou, junto com o status"
 Sign again,Assinar novamente,# desk/src/lib/controls/SignatureControl.svelte:158
 Sign in,Entrar,# desk/src/routes/login/+page.svelte:106
 Sign in to continue,Faça login para continuar,# core/services/api_keys.ts:14
-Sign in to upload files,Faça login para enviar arquivos,# internal/api/api.go:1975
+Sign in to upload files,Faça login para enviar arquivos,# internal/api/api.go:1976
 Sign in with an API key (Authorization: token key:secret) or an access token (Authorization: Bearer),Entre com uma chave de API (Authorization: token key:secret) ou um token de acesso (Authorization: Bearer),# internal/api/mcp_users.go:72
 Sign in with the password you just chose.,Entre com a senha que você acabou de escolher.,# desk/src/routes/login/reset/+page.svelte:56
 Sign in with {0},Entrar com {0},# desk/src/routes/login/[provider]/[tenant]/+page.svelte:55
@@ -805,8 +806,8 @@ Stop impersonating {0} first,Pare de impersonar {0} primeiro,# internal/engine/i
 Strikethrough,Tachado,# desk/src/lib/controls/RichTextControl.svelte:113
 Subheading,Subtítulo,# desk/src/lib/controls/RichTextControl.svelte:116
 Subject,Assunto,# core.doctypes.email_delivery.email_delivery.doctype
-Submit,Enviar,# desk/src/lib/components/FormView.svelte:574
-Submit {0} permanently?,Enviar permanentemente {0}?,# desk/src/lib/components/FormView.svelte:574
+Submit,Enviar,# desk/src/lib/components/FormView.svelte:588
+Submit {0} permanently?,Enviar permanentemente {0}?,# desk/src/lib/components/FormView.svelte:588
 Submitted,Enviado,# desk/src/lib/components/ListView.svelte:594
 Submitted document,Documento enviado,# internal/engine/doc.go:2355
 Suggested improvement,Melhoria sugerida,# core/mail/feedback.mail.ts:47
@@ -866,7 +867,7 @@ The signature in {0} is too large (at most {1} by {2} pixels),A assinatura em {0
 The site is in maintenance mode; changes are paused. Try again shortly.,O site está em modo de manutenção; as alterações estão pausadas. Tente novamente em instantes.,# internal/engine/maintenance.go:178
 The subject of the identity is required,O subject da identidade é obrigatório,# internal/engine/identity.go:67
 The tenant {0} is disabled,A conta {0} está desativada,# internal/engine/tenancy.go:362
-The text is too long to preview,O texto é longo demais para pré-visualizar,# internal/api/api.go:1539
+The text is too long to preview,O texto é longo demais para pré-visualizar,# internal/api/api.go:1540
 The upsert key must be id or a unique field of {0},A chave do upsert precisa ser id ou um campo único de {0},# internal/engine/bulk.go:188
 The vault has not been migrated to this version: run ddcore migrate,O cofre não foi migrado para esta versão: rode ddcore migrate,# internal/engine/vault.go:333
 The webhook of delivery {0} was deleted,O webhook da entrega {0} foi excluído,# internal/engine/webhooks.go:576
@@ -899,7 +900,7 @@ This month,Este mês,# desk/src/lib/controls/MonthControl.svelte:53
 "This person also works elsewhere on this site, so only they or the operator can change how they sign in","Esta pessoa também trabalha em outro lugar deste site, então só ela ou o operador podem mudar como ela entra",# core/services/users.ts:141
 "This person also works elsewhere on this site, so they cannot be renamed","Esta pessoa também trabalha em outro lugar deste site, então não pode ser renomeada",# internal/engine/person.go:607
 "This person also works elsewhere on this site. Only they, or the operator, can change how they sign in.","Esta pessoa também trabalha em outro lugar deste site. Só ela, ou o operador, pode mudar como ela entra.",# core/doctypes/user/user.form.ts:45
-This record changed after your unsaved edits. Keep your edits?,Este registro mudou depois das suas alterações não salvas. Manter suas alterações?,# desk/src/lib/components/FormView.svelte:153
+This record changed after your unsaved edits. Keep your edits?,Este registro mudou depois das suas alterações não salvas. Manter suas alterações?,# desk/src/lib/components/FormView.svelte:166
 This report is for the platform space,Este relatório é do espaço da plataforma,# internal/api/health.go:68
 This report requires the System Manager role,Este relatório exige o papel System Manager,# internal/api/health.go:64
 This server accepts API keys only (Authorization: token key:secret),Este servidor aceita apenas chaves de API (Authorization: token key:secret),# internal/engine/mcpauth.go:49
@@ -912,7 +913,7 @@ Timeout (seconds),Tempo Limite (segundos),# core.doctypes.webhook.webhook.doctyp
 Timeout must be between {0} and {1} seconds,O tempo limite deve estar entre {0} e {1} segundos,# internal/engine/webhooks.go:635
 Title,Título,# desk/src/lib/components/FeedbackModal.svelte:348
 To,Para,# core.doctypes.email_delivery.email_delivery.doctype
-"To change it, click the title above or Rename in the menu.","Para alterar, clique no título acima ou em Renomear no menu.",# desk/src/lib/form.svelte.ts:200
+"To change it, click the title above or Rename in the menu.","Para alterar, clique no título acima ou em Renomear no menu.",# desk/src/lib/form.svelte.ts:214
 To-Do,Tarefas,# desk/src/lib/components/Sidebar.svelte:161
 ToDo,Tarefa,# core.doctypes.todo.todo.doctype
 Today,Hoje,# desk/src/lib/components/views/CalendarView.svelte:83
@@ -941,10 +942,10 @@ Unknown sign-in provider,Provedor de acesso desconhecido,# internal/api/credenti
 Unread,Não lida,# desk/src/routes/app/notifications/+page.svelte:40
 Unread notifications,Não lidas,# desk/src/routes/app/notifications/+page.svelte:23
 Unreadable colour,Cor ilegível,# core/doctypes/letter_head/letter_head.controller.ts:25
-Unsaved changes,Alterações não salvas,# desk/src/lib/components/FormView.svelte:153
-Unsaved changes recovered,Alterações não salvas recuperadas,# desk/src/lib/components/FormView.svelte:159
+Unsaved changes,Alterações não salvas,# desk/src/lib/components/FormView.svelte:166
+Unsaved changes recovered,Alterações não salvas recuperadas,# desk/src/lib/components/FormView.svelte:172
 Up to {0} files per feedback,Até {0} arquivos por feedback,# desk/src/lib/components/FeedbackModal.svelte:101
-Update,Atualizar,# desk/src/lib/components/FormView.svelte:579
+Update,Atualizar,# desk/src/lib/components/FormView.svelte:593
 Update existing records,Atualizar registros existentes,# desk/src/lib/components/DataImportModal.svelte:143
 Updating needs an ID column naming the record each row changes,A atualização precisa de uma coluna ID indicando o registro que cada linha altera,# internal/engine/data_import.go:328
 Uploaded,Enviado em,# desk/src/lib/controls/AttachControl.svelte:74
@@ -990,14 +991,14 @@ Won't Do,Não será feito,# core.doctypes.feedback.feedback.doctype
 Workflow,Fluxo,# core.doctypes.comment.comment.doctype
 "Workspace ""{0}"" not found.","Workspace ""{0}"" não encontrado.",# desk/src/routes/app/[workspace]/+page.svelte:47
 Workspace not found,Workspace não encontrado,# desk/src/lib/components/Workspace.svelte:79
-Workspace {0} does not exist,Workspace {0} não existe,# internal/api/api.go:1827
+Workspace {0} does not exist,Workspace {0} não existe,# internal/api/api.go:1828
 Write,Escrever,# desk/src/lib/controls/MarkdownControl.svelte:42
 Write a comment,Escreva um comentário,# desk/src/lib/components/DocSidebar.svelte:360
 "Wrong check digit in {0}: ""{1}""","Dígito verificador incorreto em {0}: ""{1}""",# internal/barcode/barcode.go:166
 "XLSX cannot carry child tables or attachments: use format=ndjson, or `ddcore export --format xlsx`, which writes one workbook per table.","O XLSX não comporta tabelas filhas nem anexos: use format=ndjson, ou `ddcore export --format xlsx`, que grava uma planilha por tabela.",# internal/api/export.go:62
 Year/month/day,Ano/mês/dia,# desk/src/lib/components/DataImportModal.svelte:157
-Yes,Sim,# desk/src/lib/components/FormView.svelte:215
-You are not impersonating anyone,Você não está impersonando ninguém,# internal/api/api.go:1886
+Yes,Sim,# desk/src/lib/components/FormView.svelte:230
+You are not impersonating anyone,Você não está impersonando ninguém,# internal/api/api.go:1887
 "You are signed in as {0} in {1}, but none of your roles opens a module.","Você entrou como {0} em {1}, mas nenhum dos seus papéis dá acesso a um módulo.",# desk/src/routes/app/+page.svelte:32
 "You are signed in as {0}, but none of your roles opens a module.","Você entrou como {0}, mas nenhum dos seus papéis dá acesso a um módulo.",# desk/src/routes/app/+page.svelte:33
 You cannot change this field,Você não pode alterar este campo,# internal/engine/data_import.go:360
@@ -1146,16 +1147,16 @@ since: {0} is not a duration,since: {0} não é uma duração,# internal/api/job
 spreadsheet.file needs a doctype and an id,spreadsheet.file precisa de um doctype e um id,# internal/engine/spreadsheet.go:63
 spreadsheet.file needs at least one sheet,spreadsheet.file precisa de ao menos uma planilha,# internal/engine/spreadsheet.go:160
 spreadsheet.file: {0},spreadsheet.file: {0},# internal/engine/host.go:392
-title,título,# desk/src/lib/components/FormView.svelte:302
+title,título,# desk/src/lib/components/FormView.svelte:316
 to submit,para enviar,# desk/src/lib/components/DocSidebar.svelte:363
 unknown bridge operation: {0},operação desconhecida no bridge: {0},# internal/engine/ai.go:82
 user is required,user é obrigatório,# internal/engine/share.go:293
 webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é JSON: {1},# internal/engine/webhooks.go:326
 "what you do is recorded as them, tagged with your name.","o que você faz é registrado em nome dessa pessoa, marcado com o seu nome.",# desk/src/lib/components/ImpersonationBanner.svelte:27
-"{0} ""{1}""","{0} ""{1}""",# desk/src/lib/components/FormView.svelte:444
+"{0} ""{1}""","{0} ""{1}""",# desk/src/lib/components/FormView.svelte:458
 "{0} ""{1}"" already exists","{0} ""{1}"" já existe",# internal/engine/bulk.go:389
 "{0} ""{1}"" already exists on {2} {3}","{0} ""{1}"" já existe em {2} {3}",# internal/engine/doc.go:2184
-"{0} ""{1}""?","{0} ""{1}""?",# desk/src/lib/components/FormView.svelte:456
+"{0} ""{1}""?","{0} ""{1}""?",# desk/src/lib/components/FormView.svelte:470
 "{0} already belongs to a file of another tenant: storage keys are site-wide, so loading it here would overwrite that file","{0} já pertence a um arquivo de outra conta: as chaves de armazenamento valem para o site todo, então carregá-lo aqui sobrescreveria esse arquivo",# internal/engine/import_files.go:134
 {0} already exists,{0} já existe,# internal/engine/bulk.go:404
 {0} already exists on {1} {2},{0} já existe em {1} {2},# internal/engine/doc.go:2221

@@ -590,13 +590,14 @@ such as "type a CPF, tick the installments, get a payment link". Nothing about i
   read-only;
 - the desk shows no Save, Ctrl+S runs the script's primary action (`frm.setPrimaryAction`) or,
   without one, does nothing, and the form is never "Not saved", so it keeps no draft and does
-  not ask before the user leaves;
+  not ask before the user leaves, unless its script calls `frm.markClean`;
 - the comments and assignments sidebar is gone;
 - the server refuses every write to it (`save`, `insert`, `dbSet`, REST, MCP), to **Admin** too.
 
 The form script fills it (`frm.setValue`, `frm.addChild`) and calls a whitelisted service with
 `ddcore.call`, passing what it read from the form. `frm.call` won't do: a controller method
-sees the stored document and reloads the form from it. **Reload** in the menu clears the form.
+sees the stored document and reloads the form from it. **Reload** in the menu clears the form, or goes
+back to the content last given to `frm.markClean`.
 Only a Single may declare `tool`. See "Tool Singles" in `form-api`.
 
 `isTree` makes the documents a hierarchy: the DocType gets a self-referencing Link for the

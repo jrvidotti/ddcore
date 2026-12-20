@@ -13,7 +13,10 @@ export interface Draft {
   doc: any;
   /** when the draft was written, ms since the epoch */
   savedAt: number;
-  /** the document's `modified` when it was loaded — how a stale draft is spotted */
+  /**
+   * the document's `modified` when it was loaded — how a stale draft is spotted.
+   * A tool Single has none: there it is the content the draft was made over, as JSON
+   */
   modified: string | null;
 }
 
@@ -73,11 +76,12 @@ export function pruneDrafts(store: DraftStore | null, now = Date.now()): void {
 /**
  * What to do with the draft found for a record that has just been loaded:
  * restore it, ask first because the record changed underneath it, or nothing.
+ * `base` is what `Draft.modified` is compared with.
  */
-export function draftDecision(draft: Draft | null, serverDoc: any): "none" | "restore" | "conflict" {
+export function draftDecision(draft: Draft | null, serverDoc: any, base: string | null = serverDoc?.modified ?? null): "none" | "restore" | "conflict" {
   if (!draft) return "none";
   if (JSON.stringify(draft.doc) === JSON.stringify(serverDoc)) return "none";
-  return (draft.modified ?? null) === (serverDoc?.modified ?? null) ? "restore" : "conflict";
+  return (draft.modified ?? null) === base ? "restore" : "conflict";
 }
 
 function parseDraft(store: DraftStore | null, key: string): Draft | null {

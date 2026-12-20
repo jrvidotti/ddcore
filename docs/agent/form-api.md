@@ -75,7 +75,8 @@ defineForm("Plan", {
 ### Tool Singles
 
 A Single declared `tool: true` (see "DocType properties" in `fieldtypes`) is a screen, not a
-record. Its readers edit it, it is never dirty and it is never saved. The script fills its fields
+record. Its readers edit it, it is never saved, and it is never dirty unless the script asks for
+it (see "A tool that edits a record" below). The script fills its fields
 and rows and calls a service with what is on the form, and the primary button is the script's
 own: Cmd/Ctrl+S runs it, after committing the field being typed, as it saves any other form. A Table declared `gridSelect: true` lets the reader tick the rows to act on, and the script
 reads them with `frm.getSelectedRows` (see "Actions on a grid's selected rows"):
@@ -95,6 +96,42 @@ defineForm("Link Generator", {
 
 Use `ddcore.call`, never `frm.call`: a controller method sees the stored document, which for a
 tool is only its defaults, and reloads the form from it.
+
+#### A tool that edits a record
+
+A tool whose content exists only on screen until its button is pressed would lose it all to a
+click on the back button. `frm.markClean()` says that what is on screen is what the server has.
+From then on the form is dirty when its `doc` differs: it shows "Not saved" and **Discard**, and
+leaving it asks first. Call it after loading and after saving:
+
+```ts
+defineForm("Item Editor", {
+  async onload(frm) {
+    const id = new URLSearchParams(location.search).get("id");
+    if (id) fill(frm, await ddcore.call("app.services.items.load", { id }));
+    frm.markClean({ draftKey: id || "new" });
+  },
+  refresh(frm) {
+    frm.setPrimaryAction(__("Save"), async () => {
+      const { id } = await ddcore.call("app.services.items.save", payload(frm));
+      frm.markClean({ draftKey: id });
+    });
+  },
+});
+```
+
+- **`draftKey`** names the record on screen, since one tool edits many. With it, what the reader
+  types is also kept as a draft, per user and key, as "Unsaved changes" describes, so a phone that
+  reloads the tab loses nothing. A load that finds a draft made over other content than the one
+  just marked clean asks whether to keep it. Without it there is only the prompt, which says the
+  changes will be lost.
+- The key stays until another is given; `null` stops keeping a draft. Each `markClean` drops the
+  draft of the key in effect until then, so a new record that got its id from the save leaves none
+  behind. A script that loads another record into the same form should look at `frm.isDirty` first.
+- **Never from `refresh`** with a `draftKey`: `refresh` runs again after a draft is restored, and
+  would mark the restored text as saved. The desk warns in the browser console.
+- **Discard** and **Reload** go back to the content last marked clean.
+- It throws on any other form.
 
 ### Field width and layout
 
@@ -132,7 +169,8 @@ back and says so, and a record saved by someone else in the meantime asks whethe
 draft. **Discard changes** in the form's menu — `frm.discardChanges()` — throws the draft away
 and goes back to the document as it was loaded, without asking the server for it again.
 
-None of this needs anything from a form script. What it does mean is that `refresh` runs again
+None of this needs anything from a form script, except on a tool Single, which opts in with
+`frm.markClean` (see "A tool that edits a record"). What it does mean is that `refresh` runs again
 after a draft is restored, on a `doc` that is already dirty.
 
 ### Buttons on a field

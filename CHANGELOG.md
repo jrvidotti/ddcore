@@ -14,6 +14,14 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A tool Single can warn about unsaved typing and keep it (#194).** `frm.markClean()`, called
+  after loading and after saving, says that what is on screen is what the server has: from then on
+  the form is dirty when its doc differs, with "Not saved", **Discard** and the prompt on leaving.
+  `frm.markClean({ draftKey: id })` also keeps a draft per user and key. A tool that does not call
+  it is never dirty, as before. See "A tool that edits a record" in `form-api`.
+
 ## 0.34.3 — 2026-12-19
 
 ### Added

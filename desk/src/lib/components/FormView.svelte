@@ -56,9 +56,11 @@
   const drafts = localDrafts();
   /** set by duplicate(), which turns the open record into an unsaved copy */
   let duplicated = $state(false);
-  /** the record the draft belongs to */
-  const draftRecord = () => (duplicated ? "new" : id);
-  const currentDraftKey = () => draftKey(boot.data?.user, doctype, draftRecord());
+  /** the record the draft belongs to; a tool Single's is the key its script gave, or null for no draft (#194) */
+  const draftRecord = () => (frm?.isTool ? frm.draftId : duplicated ? "new" : id);
+  function dropDraft(record = draftRecord()) {
+    if (record !== null) clearDraft(drafts, draftKey(boot.data?.user, doctype, record));
+  }
   /** set when the user has agreed to leave, so the guard lets the navigation through */
   let leaving = false;
 
@@ -107,6 +109,12 @@
         const f = await createForm(doctype, id, initial, ownBase);
         if (!alive) { f.dispose(); return; } // navigated away while loading
         frm = f;
+        f.onMarkClean = (previous) => {
+          recovery++; // a draft still being asked about was for what is no longer on screen
+          if (previous !== null) dropDraft(previous);
+          if (alive && f.draftId !== previous) recoverDraft(f);
+          else recovered = true;
+        };
         if (f.isNew && !f.isSingle) {
           for (const [k, v] of page.url.searchParams) if (f.field(k)) f.doc[k] = v;
         }
@@ -141,30 +149,37 @@
     return true;
   }
 
+  /** counts the recoveries begun, so that one overtaken while it asks changes nothing */
+  let recovery = 0;
   /** Puts back what the user had typed and not saved the last time they were here. */
   async function recoverDraft(f: FormController) {
+    const mine = ++recovery;
+    recovered = false;
     try {
       pruneDrafts(drafts);
-      const key = currentDraftKey();
-      const draft = readDraft(drafts, key);
-      const decision = draftDecision(draft, f.doc);
-      if (decision === "none") { if (draft) clearDraft(drafts, key); return; }
-      if (decision === "conflict" && !(await confirm(
-        __("This record changed after your unsaved edits. Keep your edits?"), __("Unsaved changes")))) {
-        clearDraft(drafts, key);
-        return;
+      const record = draftRecord();
+      if (record === null) return;
+      const draft = readDraft(drafts, draftKey(boot.data?.user, doctype, record));
+      const decision = draftDecision(draft, f.doc, f.draftBase);
+      if (decision === "none") { if (draft) dropDraft(record); return; }
+      if (decision === "conflict") {
+        const keep = await confirm(__("This record changed after your unsaved edits. Keep your edits?"), __("Unsaved changes"));
+        if (mine !== recovery) return;
+        if (!keep) { dropDraft(record); return; }
       }
       f.applyDraft(draft!.doc);
       await f.runRefresh();
       if (decision === "restore") toast(__("Unsaved changes recovered"), { indicator: "blue" });
     } finally {
-      recovered = true;
+      if (mine === recovery) recovered = true;
     }
   }
 
   function persist(f: FormController) {
+    const record = draftRecord();
+    if (record === null) return;
     const doc = $state.snapshot(f.doc) as any;
-    writeDraft(drafts, currentDraftKey(), { doctype, id: draftRecord(), doc, savedAt: Date.now(), modified: doc.modified ?? null });
+    writeDraft(drafts, draftKey(boot.data?.user, doctype, record), { doctype, id: record, doc, savedAt: Date.now(), modified: f.draftBase });
   }
 
   /**
@@ -186,8 +201,7 @@
     if (!f || f.loading || !recovered) return;
     const dirty = f.isDirty; // reads the whole document, so every edit re-runs this
     if (f.saving) return;
-    const key = currentDraftKey();
-    if (!dirty) { clearDraft(drafts, key); return; }
+    if (!dirty) { dropDraft(); return; }
     const t = setTimeout(() => persist(f), 400);
     return () => clearTimeout(t);
   });
@@ -205,24 +219,24 @@
     const go = async (discard: boolean) => {
       h.hide();
       // a clean form leaves nothing for the unmount to write back as a draft
-      if (discard && frm) { await frm.discardChanges(); clearDraft(drafts, currentDraftKey()); }
+      if (discard && frm) { await frm.discardChanges(); dropDraft(); }
       leaving = true;
       await goto(to);
     };
+    const kept = draftRecord() !== null; // without a draft, leaving is discarding
     const h = dialog({
       title: __("Unsaved changes"), size: "sm",
-      message: __("Leave without saving? Your changes are kept as a draft."),
+      message: kept ? __("Leave without saving? Your changes are kept as a draft.") : __("Leave without saving? Your changes will be lost."),
       primaryLabel: __("Yes"), secondaryLabel: __("No"),
       primaryAction: () => go(false),
-      dangerLabel: __("Discard changes"), dangerShortcut: true,
-      dangerAction: () => go(true),
+      ...(kept && { dangerLabel: __("Discard changes"), dangerShortcut: true, dangerAction: () => go(true) }),
     });
     h.show();
   });
 
   async function discard() {
     if (!frm || !(await confirm(__("Discard your unsaved changes?"), __("Discard changes"), { destructive: true }))) return;
-    clearDraft(drafts, currentDraftKey());
+    dropDraft();
     await frm.discardChanges();
     toast(__("Changes discarded"), { indicator: "blue", timeout: 2000 });
   }
@@ -328,7 +342,7 @@
     try {
       await frm.delete();
       gone = true;
-      clearDraft(drafts, currentDraftKey());
+      dropDraft();
     } catch (e) { leaving = false; showError(e); }
   }
   async function rename() {
