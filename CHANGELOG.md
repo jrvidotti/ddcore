@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.5 — 2026-12-20
+
 ### Fixed
 
 - **Tapping a field on an iPhone no longer zooms the page in (#195).** iOS zooms on a focused
