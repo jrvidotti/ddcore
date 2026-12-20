@@ -1,10 +1,33 @@
 // The typeahead of the Link and Table MultiSelect controls: a debounced search that drops stale answers, the open list and its highlight.
-import { boot } from "$lib/boot.svelte";
+import type { LinkQuery } from "@ddcore/desk-sdk";
+import { api } from "$lib/api";
+import { __, boot } from "$lib/boot.svelte";
 import { setLinkTitle } from "$lib/titles.svelte";
+
+export interface LinkOptions { rows: any[]; first: string[]; firstLabel?: string }
+
+/**
+ * Searches a target as the field's query asks. The ones to put first are searched by their ids, next to the ordinary
+ * search: its page may not reach them. The filters and the typed text hold for both, and so do the reader's permissions.
+ */
+export async function queryOptions(target: string, text: string, query: LinkQuery | undefined, limit: number, titleField?: string): Promise<LinkOptions> {
+  const filters = query?.filters;
+  const wanted = [...new Set((query?.first ?? []).filter(Boolean))];
+  const titled: [string?] = titleField ? [titleField] : [];
+  const rest = api.linkSearch(target, text, filters, limit, ...titled);
+  if (!wanted.length) return { rows: await rest, first: [] };
+  const given = filters && Object.keys(filters).length ? [{ any: [filters] }] : [];
+  const [all, found] = await Promise.all([rest, api.linkSearch(target, text, [...given, ["id", "in", wanted]], wanted.length, ...titled)]);
+  const first = wanted.filter((id) => found.some((o) => o.id === id));
+  return {
+    rows: [...first.map((id) => found.find((o) => o.id === id)), ...all.filter((o) => !first.includes(o.id))],
+    first, firstLabel: query?.firstLabel,
+  };
+}
 
 interface Source {
   target: () => string | undefined;
-  fetch: (text: string) => Promise<any[]>;
+  fetch: (text: string) => Promise<any[] | LinkOptions>;
   /** An option's own title (a portal search's rows); undefined falls back to the default. */
   ownTitle?: (o: any) => string | undefined;
   /** The Link's linkTitleField: the field of the option shown as its title, in place of the target's titleField. */
@@ -18,6 +41,8 @@ export class LinkSearch {
   active = $state(0);
   /** The latest search got no answer, which is not finding nothing: the list says so (LinkSearchFailed). */
   failed = $state(false);
+  #first = $state<string[]>([]);
+  #firstLabel = $state<string | undefined>(undefined);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #version = 0;
   #src!: Source;
@@ -32,14 +57,25 @@ export class LinkSearch {
     return own ?? String(o._title || (titleField && o[titleField]) || o.id);
   }
 
+  /** The heading over the option at `i` of the `items` shown: where the ones put first start, and where they end. */
+  heading(items: any[], i: number): string {
+    if (!this.#firstLabel) return "";
+    const isFirst = this.#first.includes(items[i].id);
+    if (i === 0) return isFirst ? this.#firstLabel : "";
+    return !isFirst && this.#first.includes(items[i - 1].id) ? __("Others") : "";
+  }
+
   async search(text: string) {
     const target = this.#src.target();
     const version = ++this.#version;
     this.failed = false;
     if (!target) { this.options = []; return; }
     try {
-      const results = await this.#src.fetch(text);
+      const answer = await this.#src.fetch(text);
       if (version !== this.#version) return;
+      const { rows: results, first, firstLabel } = Array.isArray(answer) ? { rows: answer, first: [], firstLabel: undefined } : answer;
+      this.#first = first;
+      this.#firstLabel = firstLabel;
       this.options = results;
       for (const o of results) setLinkTitle(target, o.id, this.title(o), this.#src.titleField?.());
       this.active = 0;

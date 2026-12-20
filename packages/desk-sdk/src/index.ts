@@ -72,7 +72,8 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
    * offers; `null` takes it away, and so does each refresh
    */
   setBanner(message: string | null, opts?: FormBannerOptions): void;
-  setQuery(fieldname: string, fn: () => { filters?: Filters }): void;
+  /** limits what a Link or a Table MultiSelect field searches, and which options it lists first; `fn` runs at each search */
+  setQuery(fieldname: string, fn: () => LinkQuery): void;
   /** re-runs a Report field's report; it also re-runs by itself after a save or a reload */
   refreshField(fieldname: string): void;
   toggleDisplay(fieldname: string, show: boolean): void;
@@ -143,9 +144,10 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
  * `loading` puts a Table's grid in its loading state while a script fetches its rows: a
  * spinner in place of "No rows", or the rows on screen dimmed, with its actions disabled.
  * `displayScale` shows a Currency, Float or Int as value ÷ scale and stores what is typed × scale
- * (1000: thousands), with `displayPrecision` places on screen; what is stored does not change
+ * (1000: thousands), with `displayPrecision` places on screen; what is stored does not change.
+ * `quickCreate: false` leaves out the "+" inside a Link, for an app with its own way to create the target
  */
-export type DfProperty = keyof FieldDef | "cannotAddRows" | "cannotDeleteRows" | "loading" | "displayScale" | "displayPrecision";
+export type DfProperty = keyof FieldDef | "quickCreate" | "cannotAddRows" | "cannotDeleteRows" | "loading" | "displayScale" | "displayPrecision";
 
 /** what `frm.setGridDfProperty` changes on a child field */
 export type GridDfProperty = "hidden" | "label" | "description" | "readOnly" | "displayScale" | "displayPrecision";
@@ -190,6 +192,15 @@ export interface FormHandlers<T extends BaseDoc = BaseDoc> {
   }>;
 }
 
+/** what a field's `setQuery` answers */
+export interface LinkQuery {
+  filters?: Filters;
+  /** ids to list before the other options, in this order; the filters, the typed text and the reader's permissions hold for them too */
+  first?: string[];
+  /** the heading over them in the list; the rest then goes under "Others" */
+  firstLabel?: string;
+}
+
 export interface DialogHandle {
   values: Record<string, any>;
   setValue(f: string, v: any): void;
@@ -200,7 +211,7 @@ export interface DialogHandle {
    * limits what a Link or a Table MultiSelect field searches, as `frm.setQuery` does on a form;
    * `fn` runs at each search, with the dialog's values at that moment
    */
-  setQuery(fieldname: string, fn: (values: Record<string, any>) => { filters?: Filters }): void;
+  setQuery(fieldname: string, fn: (values: Record<string, any>) => LinkQuery): void;
   hide(): void;
   show(): void;
   busy: boolean;

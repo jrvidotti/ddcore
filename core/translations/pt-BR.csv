@@ -126,7 +126,7 @@ Card {0} does not exist,Card {0} não existe,# internal/api/api.go:1776
 Cards,Cartões,# desk/src/lib/components/ListView.svelte:556
 Cell {0} of sheet {1} holds {2} characters; an XLSX cell holds at most {3},A célula {0} da planilha {1} tem {2} caracteres; uma célula XLSX comporta no máximo {3},# internal/engine/spreadsheet.go:188
 Center,Centro,# core.doctypes.letter_head.letter_head.doctype
-Change,Alterar,# desk/src/lib/controls/Control.svelte:227
+Change,Alterar,# desk/src/lib/controls/Control.svelte:228
 Change history,Histórico de Alterações,# desk/src/lib/components/DocSidebar.svelte:406
 Change my password,Trocar minha senha,# desk/src/routes/login/reset/+page.svelte:75
 Change password,Trocar a senha,# desk/src/lib/components/Profile.svelte:230
@@ -179,7 +179,7 @@ Comment,Comentário,# desk/src/lib/components/DocSidebar.svelte:362
 Comments,Comentários,# desk/src/lib/components/DocSidebar.svelte:191
 Complete,Concluir,# core/doctypes/todo/to_do.form.ts:25
 Condition for action '{0}' was not met,A condição para a ação '{0}' não foi atendida,# internal/engine/workflow.go:185
-Configured,Configurado,# desk/src/lib/controls/Control.svelte:222
+Configured,Configurado,# desk/src/lib/controls/Control.svelte:223
 Confirm,Confirmar,# desk/src/lib/ui.svelte.ts:98
 Confirm a dialog (its primary button),Confirmar um diálogo (seu botão principal),# desk/src/lib/shortcuts.ts:114
 Confirm the new password,Confirme a nova senha,# desk/src/lib/components/Profile.svelte:224
@@ -263,8 +263,8 @@ Enabled,Ativo,# core.doctypes.api_key.api_key.doctype
 Enabled in {0},Ativado no {0},# core/doctypes/user/user.form.ts:93
 End,Encerrar,# desk/src/lib/components/Profile.svelte:256
 End this session?,Encerrar esta sessão?,# desk/src/lib/components/Profile.svelte:115
-Enter new secret,Digite o novo segredo,# desk/src/lib/controls/Control.svelte:243
-Enter secret,Digite o segredo,# desk/src/lib/controls/Control.svelte:243
+Enter new secret,Digite o novo segredo,# desk/src/lib/controls/Control.svelte:244
+Enter secret,Digite o segredo,# desk/src/lib/controls/Control.svelte:244
 Enter your username and password,Informe seu usuário e senha,# internal/engine/credentials.go:292
 Enter {0},Entrar em {0},# desk/src/lib/components/TenantMismatch.svelte:45
 "Entering a tenant needs a session; with an API key, send the X-Tenant header","Entrar em uma conta exige uma sessão; com uma chave de API, envie o cabeçalho X-Tenant",# internal/engine/tenancy.go:996
@@ -384,7 +384,7 @@ Invalid column mapping: {0},Mapeamento de colunas inválido: {0},# internal/api/
 Invalid docstatus for an insert,docstatus inválido para inserção,# internal/engine/doc.go:717
 Invalid docstatus transition ({0} → {1}),Transição de docstatus inválida ({0} → {1}),# internal/engine/doc.go:860
 "Invalid duration in {0}: ""{1}""","Duração inválida em {0}: ""{1}""",# internal/engine/doc.go:265
-Invalid email,E-mail inválido,# desk/src/lib/controls/Control.svelte:112
+Invalid email,E-mail inválido,# desk/src/lib/controls/Control.svelte:113
 Invalid event,Evento inválido,# internal/engine/webhooks.go:289
 Invalid filters: {0},Filtros inválidos: {0},# internal/api/api.go:1618
 Invalid link,Link inválido,# internal/engine/bulk.go:494
@@ -471,7 +471,7 @@ Month/day/year,Mês/dia/ano,# desk/src/lib/components/DataImportModal.svelte:156
 More information,Mais informações,# desk/src/lib/controls/InfoTip.svelte:24
 Move through the list options,Navegar entre as opções da lista,# desk/src/lib/shortcuts.ts:120
 Moves to {0}:,Passa para {0}:,# desk/src/lib/merge.ts:28
-Must be on or after {0},Deve ser igual ou posterior a {0},# desk/src/lib/controls/Control.svelte:59
+Must be on or after {0},Deve ser igual ou posterior a {0},# desk/src/lib/controls/Control.svelte:60
 My feedback,Meus feedbacks,# desk/src/lib/components/FeedbackModal.svelte:262
 My portal,Meu portal,# desk/src/lib/components/UserMenuItems.svelte:24
 My profile,Meu perfil,# desk/src/lib/components/Profile.svelte:157
@@ -598,6 +598,7 @@ Open {0},Abrir {0},# core/mail/access.mail.ts:19
 Open {0} ({1}),Abrir {0} ({1}),# desk/src/lib/controls/LinkControl.svelte:155
 "Optional. Limits this rule to one DocType, which must link to the DocType above.","Opcional. Limita esta regra a um DocType, que precisa ter um vínculo com o DocType acima.",# core.doctypes.user_permission.user_permission.doctype
 Origin,Origem,# core/mail/feedback.mail.ts:61
+Others,Outros,# desk/src/lib/controls/link-search.svelte.ts:65
 Outcome,Resultado,# core.doctypes.audit_event.audit_event.doctype
 Overdue,Atrasadas,# desk/src/routes/app/todo/+page.svelte:55
 Override Security Scope,Ignorar escopo de segurança,# desk/src/lib/components/DocSidebar.svelte:286
@@ -986,7 +987,7 @@ What needs to be done?,O que precisa ser feito?,# desk/src/lib/components/Assign
 "What the audio notes say, as transcribed when the author used Fill in with AI","O que dizem os áudios, transcritos quando o autor usou Preencher com IA",# core.doctypes.feedback.feedback.doctype
 What the file does,O que o arquivo faz,# desk/src/lib/components/DataImportModal.svelte:141
 Which session?,Qual sessão?,# core/services/sessions.ts:31
-Will be cleared on save,Será removido ao salvar,# desk/src/lib/controls/Control.svelte:211
+Will be cleared on save,Será removido ao salvar,# desk/src/lib/controls/Control.svelte:212
 Won't Do,Não será feito,# core.doctypes.feedback.feedback.doctype
 "Work as {0}? You will see what they see, and everything you do will be recorded as them, tagged with your name.","Trabalhar como {0}? Você verá o que essa pessoa vê, e tudo o que fizer será registrado em nome dela, marcado com o seu nome.",# core/doctypes/user/user.form.ts:134
 Workflow,Fluxo,# core.doctypes.comment.comment.doctype

@@ -18,10 +18,10 @@ globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {
 
 const childMeta: any = { name: "Note Tag", fields: [{ fieldname: "tag", fieldtype: "Link", options: "Tag" }] };
 
-function setup(initial: any[], readOnly = false) {
+function setup(initial: any[], readOnly = false, query?: () => any) {
   const props = $state({
     field: { fieldname: "tags", fieldtype: "Table MultiSelect", options: "Note Tag" } as any,
-    value: initial as any, readOnly, childMeta, onchange: (v: any) => { props.value = v; },
+    value: initial as any, readOnly, childMeta, query, onchange: (v: any) => { props.value = v; },
   });
   const target = document.createElement("div");
   document.body.append(target);
@@ -57,6 +57,15 @@ describe("TableMultiSelectControl", () => {
     expect(t.props.value.map((r: any) => r.tag)).toEqual(["red", "green"]);
     expect(t.props.value[1]).toMatchObject({ doctype: "Note Tag", tag: "green", idx: 2 });
     await vi.waitFor(() => expect([...t.target.querySelectorAll("[role=option]")].map((o) => o.textContent)).toEqual(["Blue"]));
+    t.done();
+  });
+
+  it("lists the options to put first under their label, less the ones chosen", async () => {
+    const t = setup([{ id: "r1", tag: "green", idx: 1 }], false, () => ({ first: ["green", "blue"], firstLabel: "Usual" }));
+    linkSearch.mockImplementationOnce(async () => [{ id: "red", title: "Red" }, { id: "blue", title: "Blue" }, { id: "green", title: "Green" }]);
+    linkSearch.mockImplementationOnce(async () => [{ id: "blue", title: "Blue" }, { id: "green", title: "Green" }]);
+    t.target.querySelector("input")!.dispatchEvent(new FocusEvent("focus"));
+    await vi.waitFor(() => expect([...t.target.querySelectorAll(".ms-options > div")].map((d) => d.textContent)).toEqual(["Usual", "Blue", "Others", "Red"]));
     t.done();
   });
 

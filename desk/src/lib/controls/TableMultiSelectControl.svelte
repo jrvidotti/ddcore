@@ -2,7 +2,6 @@
   import { seg, appPrefix } from "$lib/routes";
   // Table MultiSelect: the child rows shown as pills, one per chosen value, with
   // a typeahead over the child's Link target to add more.
-  import { api } from "$lib/api";
   import type { DocTypeMeta, Field } from "$lib/meta";
   import { getMeta } from "$lib/meta";
   import { boot, __ } from "$lib/boot.svelte";
@@ -10,12 +9,13 @@
   import { page } from "$app/state";
   import { getRememberedWorkspace } from "$lib/components/sidebar-workspace";
   import { anchored } from "./floating";
-  import { LinkSearch } from "./link-search.svelte";
+  import type { LinkQuery } from "@ddcore/desk-sdk";
+  import { LinkSearch, queryOptions } from "./link-search.svelte";
   import LinkSearchFailed from "./LinkSearchFailed.svelte";
   import { multiSelectLinkField, multiSelectValues, withValue, withoutValue } from "./multiselect-state";
 
   let { field, value, onchange, doc = {}, readOnly = false, query = undefined, error = "", id = "", childMeta = undefined }:
-    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => { filters?: any }; error?: string; id?: string;
+    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => LinkQuery; error?: string; id?: string;
       /** The child DocType; read from the parent's meta when left out. */
       childMeta?: DocTypeMeta } = $props();
 
@@ -35,7 +35,7 @@
   const values = $derived(link ? multiSelectValues(value, link.fieldname!) : []);
 
   // one more than a page, so a page of choices already made still leaves some
-  const ls = new LinkSearch({ target: () => target, fetch: (txt) => api.linkSearch(target!, txt, query?.()?.filters, 20 + values.length) });
+  const ls = new LinkSearch({ target: () => target, fetch: (txt) => queryOptions(target!, txt, query?.(), 20 + values.length) });
   let inputEl: HTMLInputElement | null = $state(null);
   let wrapEl: HTMLDivElement | null = $state(null);
 
@@ -96,6 +96,8 @@
   {#if ls.open && !readOnly && shown.length}
     <div class="ms-options" role="listbox" use:anchored={{ anchor: wrapEl, matchWidth: true, gap: 2, content: shown.length }}>
       {#each shown as o, i (o.id)}
+        {@const heading = ls.heading(shown, i)}
+        {#if heading}<div class="heading" role="presentation" onmousedown={(e) => e.preventDefault()}>{heading}</div>{/if}
         <div role="option" tabindex="-1" aria-selected={i === ls.active} class:active={i === ls.active} onmousedown={(e) => { e.preventDefault(); pick(o); }}>{ls.title(o)}</div>
       {/each}
     </div>
@@ -118,5 +120,6 @@
   .ms-input { flex: 1; min-width: 80px; border: 0; outline: none; background: transparent; padding: 2px; font: inherit; }
   .ms-options { position: fixed; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-pop); z-index: 80; max-height: 260px; overflow: auto; }
   .ms-options > div { padding: 6px 10px; cursor: pointer; font-size: 13px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ms-options > div.active, .ms-options > div:hover { background: var(--active); }
+  .ms-options > div.heading { padding: 6px 10px 2px; background: none; font-size: 11px; font-weight: 600; color: var(--muted); cursor: default; }
+  .ms-options > div.active, .ms-options > div:not(.heading):hover { background: var(--active); }
 </style>

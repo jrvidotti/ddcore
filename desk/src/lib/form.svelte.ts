@@ -2,7 +2,7 @@ import { seg, appPrefix } from "./routes";
 // FormController — the `frm` object form scripts receive. Holds the doc as
 // reactive state, tracks dirtiness and exposes the API described in
 // @ddcore/desk-sdk (setValue, addButton, call, setQuery...).
-import type { FieldButton, GridAction } from "@ddcore/desk-sdk";
+import type { FieldButton, GridAction, LinkQuery } from "@ddcore/desk-sdk";
 import { api } from "./api";
 import { subscribe } from "./events";
 import { getMeta, newDoc, type Meta, type Field, isLayout } from "./meta";
@@ -126,7 +126,7 @@ export class FormController {
   gridDfProps = $state<Record<string, Record<string, Partial<Field>>>>({});
   /** the notice a script put at the top of the form (setBanner) */
   banner = $state<FormBanner | null>(null);
-  queries = new Map<string, () => { filters?: any }>();
+  queries = new Map<string, () => LinkQuery>();
   saving = $state(false);
   loading = $state(true);
   fieldErrors = $state<Record<string, string>>({});
@@ -499,7 +499,7 @@ export class FormController {
   setBanner(message: string | null, opts: Omit<FormBanner, "message"> = {}) {
     this.banner = message ? { ...opts, message } : null;
   }
-  setQuery(fieldname: string, fn: () => { filters?: any }) { this.queries.set(fieldname, fn); }
+  setQuery(fieldname: string, fn: () => LinkQuery) { this.queries.set(fieldname, fn); }
   /** Re-runs a Report field's report (it also re-runs by itself after a save or a reload). */
   refreshField(fieldname: string) { this.fieldRefresh[fieldname] = (this.fieldRefresh[fieldname] || 0) + 1; }
   toggleDisplay(fieldname: string, show: boolean) { this.setDfProperty(fieldname, "hidden", !show); }

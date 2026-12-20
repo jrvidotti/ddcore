@@ -28,7 +28,7 @@ defineForm<Entry>("Entry", {
 `setDfProperty(field, prop, value)` (`hidden`, `readOnly`, `reqd`, `label`, `description`, `options`, `width`, `rows`, `cannotAddRows`, `cannotDeleteRows`,
 `gridSort`, `gridSortable`, `gridExport`, `gridSelect`, `gridFilters`, `gridSearch`, `gridIndex`, `hideLabel`, `reportFilters`, and a Table's `loading`, see "A grid a script fills"), `refreshField(field)` (re-runs a Report field's report),
 `setGridDfProperty(table, childField, prop, value)` (see "Grids: columns a script hides or relabels"), `setBanner(message | null, { color, actions })` (see "A notice at the top of the form"),
-`setQuery(field, () => ({ filters }))`, `toggleDisplay/toggleReqd/toggleEnable`, `addButton(label, fn, group)`, `removeButton`,
+`setQuery(field, () => ({ filters, first, firstLabel }))`, `toggleDisplay/toggleReqd/toggleEnable`, `addButton(label, fn, group)`, `removeButton`,
 `setBackRoute(path | null, label?)` (see "The back button"),
 `setPrimaryAction(label, fn)`, `setInnerGroupAsPrimary(group)`, `addIndicator(label, colour)`, `addChild(table, values)`, `removeChild(table, idx)`,
 `setRowValue(table, row | rowId, field | {..}, value)`,
@@ -172,6 +172,28 @@ and goes back to the document as it was loaded, without asking the server for it
 None of this needs anything from a form script, except on a tool Single, which opts in with
 `frm.markClean` (see "A tool that edits a record"). What it does mean is that `refresh` runs again
 after a draft is restored, on a `doc` that is already dirty.
+
+### The options a Link lists first
+
+`setQuery` limits what a Link or a Table MultiSelect searches, and can also say which options come
+first, in `first`, a list of ids in the order wanted:
+
+```ts
+// the suppliers already known for the order's brand, then every other supplier
+frm.setQuery("supplier", () => ({
+  filters: { is_supplier: 1 },
+  first: known.map((s) => s.id),
+  firstLabel: __("Suppliers of this brand"),
+}));
+```
+
+They are listed as soon as the field is focused, under `firstLabel`, and the other options follow
+under **Others**; without `firstLabel` only the order changes. The filters, the typed text and the
+reader's permissions hold for them as for the rest, so an id that does not pass is left out. The
+function runs at each search: what a script looked up meanwhile is used by the next one.
+
+`frm.setDfProperty(link, "quickCreate", false)` leaves out the **+** inside the input, for a field
+with its own button to register the target.
 
 ### Buttons on a field
 
@@ -515,12 +537,12 @@ defineForm<Charge>("Charge", {
   read. Without `limit` it returns a page of **20**, unlike the server's `getList`, which returns
   every row; `limit: 0` returns every matching row, with no cap, and a negative limit is refused.
   A bulk action that acts on "all of them" passes `limit: 0`.
-- `ddcore.ui.Dialog({ title, fields, values, primaryLabel, primaryAction(values, dlg), secondaryLabel, hideSecondary, dangerLabel, dangerAction(values, dlg), dangerShortcut, actions, onChange(field, values, dlg), size })` → `dlg.show()/hide()/setValue/getValue/setHtml(htmlField, html)/setDfProperty(field, property, value)/setQuery(field, (values) => ({ filters }))`.
+- `ddcore.ui.Dialog({ title, fields, values, primaryLabel, primaryAction(values, dlg), secondaryLabel, hideSecondary, dangerLabel, dangerAction(values, dlg), dangerShortcut, actions, onChange(field, values, dlg), size })` → `dlg.show()/hide()/setValue/getValue/setHtml(htmlField, html)/setDfProperty(field, property, value)/setQuery(field, (values) => ({ filters, first, firstLabel }))`.
   `secondaryLabel` names the button that closes the dialog without acting (**Cancel** when left
   out); `hideSecondary: true` leaves it out. `dangerAction` is for what loses something: its
   button is red, on the left.
 - `dlg.setQuery(field, (values) => ({ filters }))` limits what a dialog's `Link` or
-  `Table MultiSelect` searches, with the filters `frm.setQuery` takes. It runs at each search and
+  `Table MultiSelect` searches, with the answer `frm.setQuery` takes. It runs at each search and
   receives the dialog's values at that moment, so a filter can depend on another field. Like the
   form's, it only narrows what is offered: the server still has to check what it receives.
   ```ts

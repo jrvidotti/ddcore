@@ -6,6 +6,7 @@
   import { selectLabels, selectOptions } from "$lib/meta";
   import { displayScale, fieldCurrencyPrecision, formatNumber, isIndicatorSelect, parseNumber, roundCurrency, unscale } from "$lib/format";
   import SelectIndicator from "$lib/components/SelectIndicator.svelte";
+  import type { LinkQuery } from "@ddcore/desk-sdk";
   import LinkControl from "./LinkControl.svelte";
   import AutocompleteControl from "./AutocompleteControl.svelte";
   import BarcodeControl from "./BarcodeControl.svelte";
@@ -37,7 +38,7 @@
     buttons = [], extraOptions = [], linkSearch = undefined,
   }: {
     field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; mandatory?: boolean; error?: string; compact?: boolean;
-    query?: () => { filters?: any }; inGrid?: boolean; onbusychange?: (busy: boolean) => void;
+    query?: () => LinkQuery; inGrid?: boolean; onbusychange?: (busy: boolean) => void;
     /** actions attached to this field, rendered beside the input (see frm.addFieldButton) */
     buttons?: FieldButton[];
     /** Select only: choices appended after a divider, beyond the field's options (list filters). */

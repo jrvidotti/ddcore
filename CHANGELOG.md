@@ -14,6 +14,14 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A Link can list some options first.** `frm.setQuery` and `dlg.setQuery` take `first`, the ids to put before the other
+  options of a Link or a Table MultiSelect, and `firstLabel`, the heading over them. See "The options a Link lists first"
+  in `form-api`.
+- **`frm.setDfProperty(link, "quickCreate", false)`** leaves out the "+" inside a Link, for a field whose app has its own
+  way to create the target.
+
 ### Fixed
 
 - **A field's list stays with the field when the iPhone's keyboard is open.** Safari on iOS pans the page to keep the

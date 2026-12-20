@@ -11,7 +11,9 @@ export interface Field {
   fieldname?: string; fieldtype: string; label?: string; options?: any; reqd?: boolean; unique?: boolean; default?: any;
   readOnly?: boolean; hidden?: boolean; fetchFrom?: string;
   /** A Link: the field of its target shown as the title, in place of the target's titleField. */
-  linkTitleField?: string; dependsOn?: string; readOnlyDependsOn?: string; mandatoryDependsOn?: string;
+  linkTitleField?: string;
+  /** A Link, set by a script: `false` leaves out the "+" that creates the target, where the app has its own way to. */
+  quickCreate?: boolean; dependsOn?: string; readOnlyDependsOn?: string; mandatoryDependsOn?: string;
   allowOnSubmit?: boolean; setOnlyOnce?: boolean;
   /** Duplicate leaves the value behind (as it does a unique field and a readOnly one without fetchFrom). */
   noCopy?: boolean;

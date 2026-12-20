@@ -1,12 +1,12 @@
 <script lang="ts">
   import { seg, appPrefix } from "$lib/routes";
   // Link / Dynamic Link: typeahead over /api/search/link with a shortcut to open the target.
-  import { api } from "$lib/api";
   import type { Field } from "$lib/meta";
   import { boot, __ } from "$lib/boot.svelte";
   import { getLinkTitle, setLinkTitle } from "$lib/titles.svelte";
   import { anchored } from "./floating";
-  import { LinkSearch } from "./link-search.svelte";
+  import type { LinkQuery } from "@ddcore/desk-sdk";
+  import { LinkSearch, queryOptions } from "./link-search.svelte";
   import LinkSearchFailed from "./LinkSearchFailed.svelte";
   import { page } from "$app/state";
   import { getRememberedWorkspace } from "$lib/components/sidebar-workspace";
@@ -16,7 +16,7 @@
   import { virtualSubtitle } from "$lib/virtual";
 
   let { field, value, onchange, doc = {}, readOnly = false, query = undefined, error = "", id = "", search: searchFn = undefined }:
-    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => { filters?: any }; error?: string; id?: string;
+    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => LinkQuery; error?: string; id?: string;
       /** Replaces /api/search/link, answering `{ id, title }` rows — a portal's own search (OPS-10). It also hides the link to the desk. */
       search?: (txt: string) => Promise<{ id: string; title?: string }[]> } = $props();
 
@@ -26,7 +26,7 @@
   const currentTitle = $derived(target && value ? getLinkTitle(target, value, linkTitleField) : "");
   const ls = new LinkSearch({
     target: () => target,
-    fetch: (txt) => (searchFn ? searchFn(txt) : api.linkSearch(target, txt, query?.()?.filters, 20, linkTitleField)),
+    fetch: (txt) => (searchFn ? searchFn(txt) : queryOptions(target, txt, query?.(), 20, linkTitleField)),
     ownTitle: (o) => (searchFn ? String(o.title || o.id) : undefined),
     titleField: () => linkTitleField,
   });
@@ -36,7 +36,7 @@
 
   // Keep the option the arrow keys reach inside the list's scroll.
   $effect(() => {
-    const el = listEl?.children[ls.active] as HTMLElement | undefined;
+    const el = listEl?.querySelectorAll<HTMLElement>("[role=option]")[ls.active];
     el?.scrollIntoView({ block: "nearest" });
   });
 
@@ -120,7 +120,7 @@
   $effect(() => {
     const dt = target;
     canCreate = false;
-    if (!dt || readOnly || searchFn) return;
+    if (!dt || readOnly || searchFn || field.quickCreate === false) return;
     getMeta(dt).then((m) => { if (dt === target) canCreate = !!m.permissions?.create; }).catch(() => {});
   });
   const showAdd = $derived(canCreate && !value && !!target && !readOnly && !searchFn);
@@ -157,6 +157,8 @@
   {#if ls.open && !readOnly && ls.options.length}
     <div bind:this={listEl} class="options" role="listbox" use:anchored={{ anchor: inputEl, matchWidth: true, gap: 2, content: ls.options.length }}>
       {#each ls.options as o, i}
+        {@const heading = ls.heading(ls.options, i)}
+        {#if heading}<div class="heading" role="presentation" onmousedown={(e) => e.preventDefault()}>{heading}</div>{/if}
         <div role="option" tabindex="-1" aria-selected={i === ls.active} class:active={i === ls.active} onmousedown={() => pick(o)}>
           <div class="ttl">{ls.title(o)}</div>
           {#if getOptionSubtitle(o)}<div class="sub">{getOptionSubtitle(o)}</div>{/if}
