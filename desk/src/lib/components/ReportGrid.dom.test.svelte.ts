@@ -218,6 +218,20 @@ describe("ReportGrid row drill-down", () => {
   });
 });
 
+describe("ReportGrid column widths", () => {
+  it("takes a column's width as its least one, and lets a number without one fit its content", () => {
+    const g = setup({ columns: [
+      { fieldname: "title", fieldtype: "Data", label: "Title" },
+      { fieldname: "unit", fieldtype: "Data", label: "Unit", width: 70 },
+      { fieldname: "cost", fieldtype: "Currency", label: "Cost" },
+      { fieldname: "total", fieldtype: "Currency", label: "Total", width: 130 },
+    ] });
+    const widths = [...g.target.querySelectorAll<HTMLElement>("thead th")].map((th) => th.style.minWidth);
+    expect(widths).toEqual(["100px", "70px", "", "130px"]);
+    g.done();
+  });
+});
+
 describe("ReportGrid subtotal rows", () => {
   const columns = [
     { fieldname: "unit", fieldtype: "Link", options: "Unit", label: "Unit" },

@@ -122,7 +122,7 @@
   });
 </script>
 
-<div class="page">
+<div class="page report-page">
   <div class="page-head">
     <div class="page-title">
       <h1>{label}</h1>
@@ -175,8 +175,10 @@
 </div>
 
 <style>
+  /* a report's table has as many columns as it needs: it takes the whole window, past .page's limit */
+  .report-page { max-width: none; }
   .page-title { flex: 1; min-width: 200px; }
-  .subtitle { margin: 2px 0 0; font-size: 13px; }
+  .subtitle { margin: 2px 0 0; font-size: 13px; max-width: 1100px; }
   .charts { display: grid; gap: 12px; margin-bottom: 12px; }
   .charts.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
   .chart-card { padding: 16px 20px; min-width: 0; }

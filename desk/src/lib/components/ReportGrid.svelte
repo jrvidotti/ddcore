@@ -50,6 +50,9 @@
   } = $props();
 
   const num = (c: any) => isNumericFieldtype(c.fieldtype);
+  // a column's `width` is its least one, and the table shares out the room left over. Without one
+  // a number is as wide as its content; text keeps a floor, or a full table would stack its words.
+  const minWidth = (c: any) => (c.width ? `${c.width}px` : num(c) ? undefined : "100px");
   // a row with `subtotal: true` closes the group of records before it: drawn like the footer,
   // its cells as plain text, kept after its group by a sort, and left out of the footer's sum
   const isSubtotal = (r: any) => r?.subtotal === true;
@@ -116,7 +119,7 @@
         {#if selectable}<th style="width:28px"><input type="checkbox" aria-label={__("Select all")} checked={grid.allSelected} onchange={(e) => grid.toggleAll(e.currentTarget.checked)} /></th>{/if}
         {#each columns as c}
           {@const sorted = grid.sort?.field === c.fieldname ? grid.sort!.order : null}
-          <th class:num={num(c)} style="min-width:{c.width || 100}px" aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : sortable ? "none" : undefined}>
+          <th class:num={num(c)} style:min-width={minWidth(c)} aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : sortable ? "none" : undefined}>
             {#if sortable}<button class="grid-sort" title={__("Sort by {0}", [c.label])} onclick={() => grid.toggleSort(c.fieldname)}>{c.label}{#if sorted} {sorted === "asc" ? "↑" : "↓"}{/if}</button>{:else}{c.label}{/if}
           </th>
         {/each}
@@ -158,6 +161,10 @@
 </div>
 
 <style>
+  /* a label wraps when its column is short of room, and a number never does
+     (table.grid: as specific as app.css's own rule, which keeps a label on one line) */
+  table.grid th { white-space: normal; vertical-align: bottom; }
+  table.grid td.num { white-space: nowrap; }
   .cell-click { all: unset; box-sizing: border-box; max-width: 100%; cursor: pointer; }
   .cell-click:hover { text-decoration: underline; }
   .cell-click:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }

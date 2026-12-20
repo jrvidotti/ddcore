@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **A report takes the whole width of the window, and its columns fit their content.** The report page no longer stops
+  at 1400px. In a report's table, on its page and in a form's Report field, a label wraps when its column is short of
+  room, and a numeric column without `width` is as wide as its content instead of at least 100px. A declared `width` is
+  still the column's least one: leave it out to let a number fit. See `report-api`.
+
 ## 0.34.6 — 2026-12-20
 
 ### Added

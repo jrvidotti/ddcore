@@ -70,6 +70,10 @@ The report page keeps its filters in the URL, one query parameter per filter fie
 it, and a link opens the report on that cut. A parameter the report has no filter for is
 ignored, a filter left out takes its `default`, and an empty one (`risk_band=`) stays empty.
 The report page sorts by a click on a column header and exports CSV or XLSX.
+It takes the whole width of the window. A column's `width` is its least one, in pixels: leave it
+out of a numeric column, which is then as wide as its content (any other column without one is at
+least 100). The room left over is shared out among the columns, and a label wraps when its column
+is short of room.
 A filter is a field (`fieldname`, `label`, `fieldtype`, `options`, `default`, `reqd`), and its
 `description` is drawn under its input, as in a form. The filter row is aligned by the top —
 labels on one line, inputs on one line — so a description or an error below one filter leaves its

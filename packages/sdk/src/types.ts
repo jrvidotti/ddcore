@@ -726,6 +726,10 @@ export interface ReportColumn {
   label: string;
   fieldtype?: FieldType;
   options?: string;
+  /**
+   * The column's least width, in pixels. Without one a numeric column is as wide as its content
+   * and any other is at least 100. The room left over is shared out among the columns.
+   */
   width?: number;
   /** A Select-like column: indicator colour per value, as on a field (`FieldDef.optionColors`). */
   optionColors?: Record<string, "blue" | "green" | "orange" | "red" | "purple" | "gray">;

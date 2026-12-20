@@ -57,6 +57,11 @@ describe("ReportView", () => {
     expect(title?.querySelector("p.subtitle")?.textContent).toBe("What each account holds today");
     unmount(view);
   });
+  it("marks its page, which takes the window's whole width", async () => {
+    const { target, view } = await render({});
+    expect(target.querySelector(".page")?.classList.contains("report-page")).toBe(true);
+    unmount(view);
+  });
   it("draws no subtitle when the report has no description", async () => {
     const { target, view } = await render({ label: "Balances", filters: [] });
     expect(target.querySelector("p.subtitle")).toBeNull();
