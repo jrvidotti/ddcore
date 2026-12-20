@@ -18,12 +18,15 @@
       /** The child DocType; read from the parent's meta when left out. */
       childMeta?: DocTypeMeta } = $props();
 
-  // the parent's meta carries its children, and judges their fields by its own levels
+  // the parent's meta carries its children, and judges their fields by its own levels;
+  // a dialog's values have no parent DocType, so there the child's own meta answers
   let loadedChild = $state<DocTypeMeta | undefined>(undefined);
   $effect(() => {
     const parent = doc?.doctype;
-    if (childMeta || !parent || !field.options) return;
-    getMeta(parent).then((m) => { loadedChild = m.children?.[field.options]; }).catch(() => {});
+    const name = field.options;
+    if (childMeta || !name) return;
+    (parent ? getMeta(parent).then((m) => m.children?.[name]) : getMeta(name).then((m) => m.doctype))
+      .then((m) => { loadedChild = m; }).catch(() => {});
   });
   const child = $derived(childMeta || loadedChild);
   const link = $derived(multiSelectLinkField(child));

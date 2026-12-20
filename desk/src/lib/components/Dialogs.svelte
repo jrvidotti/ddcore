@@ -16,7 +16,10 @@
     if (!d.spec.primaryAction) return d.hide();
     // client-side reqd check
     for (const f of d.spec.fields || []) {
-      if (f.reqd && f.fieldname && (d.values[f.fieldname] === null || d.values[f.fieldname] === undefined || d.values[f.fieldname] === "")) {
+      if (!f.reqd || !f.fieldname) continue;
+      const v = d.values[f.fieldname];
+      // a Table MultiSelect emptied of its values is an empty list
+      if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) {
         showError({ title: __("Required fields"), message: __("Fill in {0}", [f.label || f.fieldname]) });
         return;
       }
@@ -86,7 +89,8 @@
                   {:else if f.fieldtype === "HTML"}
                     <div class="field">{@html (f.fieldname ? d.html[f.fieldname] : "") || f.options || ""}</div>
                   {:else if f.fieldname}
-                    <Control field={f} value={d.values[f.fieldname]} onchange={(v) => d.setValue(f.fieldname!, v)} onbusychange={(busy) => (d.busy = busy)} doc={d.values} />
+                    <Control field={f} value={d.values[f.fieldname]} onchange={(v) => d.setValue(f.fieldname!, v)} onbusychange={(busy) => (d.busy = busy)} doc={d.values}
+                      query={() => d.queries.get(f.fieldname!)?.(d.values) ?? {}} />
                   {/if}
                 </div>
               {/each}

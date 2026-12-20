@@ -14,6 +14,18 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A dialog's Link can be filtered (#193).** `dlg.setQuery(field, (values) => ({ filters }))` on a
+  `ddcore.ui.Dialog` limits what a `Link` or a `Table MultiSelect` searches, as `frm.setQuery` does
+  on a form. It runs at each search with the dialog's current values. See `form-api`.
+
+### Fixed
+
+- **A `Table MultiSelect` works in a `ddcore.ui.Dialog` (#193).** It offered nothing to choose,
+  because a dialog has no parent DocType to find the child's Link through. With `reqd`, an emptied
+  one is now refused by the primary action, like any other empty field.
+
 ## 0.34.2 — 2026-12-19
 
 ### Fixed

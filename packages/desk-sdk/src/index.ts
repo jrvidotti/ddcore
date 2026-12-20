@@ -188,6 +188,11 @@ export interface DialogHandle {
   getValue(f: string): any;
   setHtml(f: string, html: string): void;
   setDfProperty(fieldname: string, prop: string, value: any): void;
+  /**
+   * limits what a Link or a Table MultiSelect field searches, as `frm.setQuery` does on a form;
+   * `fn` runs at each search, with the dialog's values at that moment
+   */
+  setQuery(fieldname: string, fn: (values: Record<string, any>) => { filters?: Filters }): void;
   hide(): void;
   show(): void;
   busy: boolean;

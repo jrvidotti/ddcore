@@ -477,10 +477,26 @@ defineForm<Charge>("Charge", {
   read. Without `limit` it returns a page of **20**, unlike the server's `getList`, which returns
   every row; `limit: 0` returns every matching row, with no cap, and a negative limit is refused.
   A bulk action that acts on "all of them" passes `limit: 0`.
-- `ddcore.ui.Dialog({ title, fields, values, primaryLabel, primaryAction(values, dlg), secondaryLabel, hideSecondary, dangerLabel, dangerAction(values, dlg), dangerShortcut, actions, onChange(field, values, dlg), size })` → `dlg.show()/hide()/setValue/getValue/setHtml(htmlField, html)/setDfProperty(field, property, value)`.
+- `ddcore.ui.Dialog({ title, fields, values, primaryLabel, primaryAction(values, dlg), secondaryLabel, hideSecondary, dangerLabel, dangerAction(values, dlg), dangerShortcut, actions, onChange(field, values, dlg), size })` → `dlg.show()/hide()/setValue/getValue/setHtml(htmlField, html)/setDfProperty(field, property, value)/setQuery(field, (values) => ({ filters }))`.
   `secondaryLabel` names the button that closes the dialog without acting (**Cancel** when left
   out); `hideSecondary: true` leaves it out. `dangerAction` is for what loses something: its
   button is red, on the left.
+- `dlg.setQuery(field, (values) => ({ filters }))` limits what a dialog's `Link` or
+  `Table MultiSelect` searches, with the filters `frm.setQuery` takes. It runs at each search and
+  receives the dialog's values at that moment, so a filter can depend on another field. Like the
+  form's, it only narrows what is offered: the server still has to check what it receives.
+  ```ts
+  const dlg = ddcore.ui.Dialog({
+    title: __("Register Group"),
+    fields: [
+      { fieldname: "name", fieldtype: "Data", label: "Name", reqd: true },
+      { fieldname: "parent", fieldtype: "Link", options: "Product Category", label: "Classification", reqd: true },
+    ],
+    async primaryAction(values, dlg) { await frm.call("registerGroup", values); dlg.hide(); },
+  });
+  dlg.setQuery("parent", () => ({ filters: { level: "Classification", active: 1 } }));
+  dlg.show();
+  ```
 - `actions: [{ label, icon?, action(values, dlg) }]` adds non-destructive buttons between the
   close button and the primary one, in order. An action receives the dialog's values and the
   dialog; while one that returns a promise runs, every action button of the dialog is disabled,

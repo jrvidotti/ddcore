@@ -13,6 +13,8 @@ export interface DialogHandle extends PublicDialogHandle {
   id: number;
   spec: DialogSpec;
   html: Record<string, string>;
+  /** set by setQuery; a Map stays out of the deep-reactive state, so it outlives a hide and show */
+  queries: Map<string, (values: Record<string, any>) => { filters?: any }>;
 }
 
 export const ui = $state<{ toasts: Toast[]; dialogs: DialogHandle[]; busy: number }>({ toasts: [], dialogs: [], busy: 0 });
@@ -55,7 +57,7 @@ export function dialog(spec: DialogSpec): DialogHandle {
   const values: Record<string, any> = { ...(spec.values || {}) };
   for (const f of spec.fields || []) if (f.fieldname && values[f.fieldname] === undefined && f.default !== undefined) values[f.fieldname] = f.default;
   const h: DialogHandle = {
-    id, spec, values, html: {}, busy: false,
+    id, spec, values, html: {}, queries: new Map(), busy: false,
     setValue(f, v) { const me = live(); me.values[f] = v; spec.onChange?.(f, me.values, me); },
     getValue(f) { return live().values[f]; },
     setHtml(f, html) { live().html[f] = html; },
@@ -63,6 +65,7 @@ export function dialog(spec: DialogSpec): DialogHandle {
       const field = live().spec.fields?.find((f) => f.fieldname === fieldname);
       if (field) (field as any)[prop] = value;
     },
+    setQuery(fieldname, fn) { h.queries.set(fieldname, fn); },
     hide() { const i = ui.dialogs.findIndex((d) => d.id === id); if (i >= 0) ui.dialogs.splice(i, 1); },
     show() { if (!ui.dialogs.find((d) => d.id === id)) ui.dialogs.push(h); },
   };

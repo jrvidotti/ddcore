@@ -1,7 +1,12 @@
 import { flushSync, mount, tick, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("$lib/api", () => ({ api: {} }));
+const linkSearch = vi.fn(async (..._: any[]) => [{ id: "red" }, { id: "blue" }]);
+const meta = vi.fn(async (name: string) => ({
+  doctype: { name, fields: name === "Note Tag" ? [{ fieldname: "tag", fieldtype: "Link", options: "Tag" }] : [] }, children: {}, permissions: {},
+}));
+vi.mock("$lib/api", () => ({ api: { linkSearch: (...a: any[]) => linkSearch(...a), meta: (n: string) => meta(n) } }));
+vi.mock("$app/state", () => ({ page: { params: {} } }));
 vi.mock("$lib/boot.svelte", () => ({ __: (s: string) => s, boot: { data: { doctypes: {} } } }));
 vi.mock("$lib/titles.svelte", () => ({ getLinkTitle: () => "", setLinkTitle: vi.fn() }));
 const shown: any[] = [];
@@ -9,6 +14,9 @@ vi.mock("$lib/ui.svelte", async (orig) => ({ ...(await orig<any>()), showError: 
 
 import Dialogs from "./Dialogs.svelte";
 import { dialog, ui } from "$lib/ui.svelte";
+
+// jsdom has no ResizeObserver, which the dropdown's positioning watches
+globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} } as any;
 
 function setup(spec: any) {
   const target = document.createElement("div");
@@ -23,7 +31,7 @@ function setup(spec: any) {
   return { target, d, buttons, labels, button, done: () => { unmount(view); target.remove(); } };
 }
 
-afterEach(() => { ui.dialogs.splice(0); shown.length = 0; });
+afterEach(() => { ui.dialogs.splice(0); shown.length = 0; linkSearch.mockClear(); });
 
 describe("dialog actions", () => {
   const fields = [{ fieldname: "link", fieldtype: "Data", label: "Payment Link", reqd: true }];
@@ -75,6 +83,81 @@ describe("dialog actions", () => {
   it("has no extra buttons without actions", () => {
     const t = setup({ title: "Payment Link", fields, primaryLabel: "Copy Link" });
     expect(t.labels()).toEqual(["Cancel", "Copy Link"]);
+    t.done();
+  });
+});
+
+describe("dialog queries (#193)", () => {
+  const fields = [
+    { fieldname: "level", fieldtype: "Data", label: "Level" },
+    { fieldname: "parent", fieldtype: "Link", label: "Classification", options: "Product Category" },
+  ];
+  const search = (t: ReturnType<typeof setup>, type: string) => {
+    const el = t.target.querySelector(`[data-fieldtype="${type}"]`)!;
+    const input = el instanceof HTMLInputElement ? el : el.querySelector("input")!;
+    input.dispatchEvent(new FocusEvent("focus"));
+  };
+  const filters = () => linkSearch.mock.lastCall?.[2];
+
+  it("filters a Link, reading the dialog's values again at each search", () => {
+    const t = setup({ title: "Register Group", fields, values: { level: "Classification" } });
+    t.d.setQuery("parent", (values: any) => ({ filters: { level: values.level, active: 1 } }));
+    search(t, "Link");
+    expect(linkSearch.mock.lastCall?.[0]).toBe("Product Category");
+    expect(filters()).toEqual({ level: "Classification", active: 1 });
+    t.d.setValue("level", "Group");
+    flushSync();
+    search(t, "Link");
+    expect(filters()).toEqual({ level: "Group", active: 1 });
+    t.done();
+  });
+
+  it("takes a query set before the dialog is shown, and keeps it when shown again", () => {
+    const t = setup({ title: "Other" });
+    const d = dialog({ title: "Register Group", fields: fields as any });
+    d.setQuery("parent", () => ({ filters: [["active", "=", 1]] }));
+    for (let i = 0; i < 2; i++) {
+      linkSearch.mockClear();
+      d.show();
+      flushSync();
+      search(t, "Link");
+      expect(filters()).toEqual([["active", "=", 1]]);
+      d.hide();
+      flushSync();
+    }
+    t.done();
+  });
+
+  it("leaves a Link without a query unfiltered", () => {
+    const t = setup({ title: "Register Group", fields });
+    search(t, "Link");
+    expect(linkSearch).toHaveBeenCalledOnce();
+    expect(filters()).toBeUndefined();
+    t.done();
+  });
+
+  it("filters a Table MultiSelect, whose child the dialog has no parent DocType to read from", async () => {
+    const t = setup({ title: "Tags", fields: [{ fieldname: "tags", fieldtype: "Table MultiSelect", label: "Tags", options: "Note Tag" }] });
+    t.d.setQuery("tags", () => ({ filters: { active: 1 } }));
+    await vi.waitFor(() => {
+      search(t, "Table MultiSelect");
+      expect(linkSearch).toHaveBeenCalled();
+    });
+    expect(linkSearch.mock.lastCall?.[0]).toBe("Tag");
+    expect(filters()).toEqual({ active: 1 });
+    t.done();
+  });
+
+  it("refuses an emptied Table MultiSelect that is required", async () => {
+    const primaryAction = vi.fn();
+    const t = setup({
+      title: "Tags", primaryLabel: "Save", primaryAction, values: { tags: [] },
+      fields: [{ fieldname: "tags", fieldtype: "Table MultiSelect", label: "Tags", options: "Note Tag", reqd: true }],
+    });
+    t.button("Save").click();
+    await tick();
+    expect(primaryAction).not.toHaveBeenCalled();
+    expect(shown).toHaveLength(1);
     t.done();
   });
 });
