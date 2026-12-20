@@ -629,7 +629,9 @@ A to Z, whatever the target's `sortField` — the list's order and a picker's ar
 When something is typed, the options whose id or title equals it come first, then those starting
 with it, then the rest of the matches in that same order. Text compares ignoring case and accents,
 so "Álamo" sits between "Abeto" and "Bosque". A DocType without a `titleField` falls back to its
-`sortField`, and a `translateId` DocType orders by the translated id. `linkOrderBy` sets the order
+`sortField`, and a `translateId` DocType orders by the translated id. Spaces before and after the
+typed text are ignored. A search that gets no answer (no connection, a server error) says so in the
+dropdown, and the next keystroke searches again. `linkOrderBy` sets the order
 instead, as `"field [asc|desc], ..."`:
 
 ```ts

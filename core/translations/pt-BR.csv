@@ -41,8 +41,8 @@ Actor,Autor,# core.doctypes.audit_event.audit_event.doctype
 Actual result,Resultado obtido,# core/mail/feedback.mail.ts:45
 Add a column,Adicionar uma coluna,# desk/src/lib/components/views/ColumnMenu.svelte:92
 Add child,Adicionar filho,# desk/src/lib/components/views/TreeView.svelte:160
-Add row,Adicionar linha,# desk/src/lib/controls/Grid.svelte:249
-Add {0},Adicionar {0},# desk/src/lib/controls/TableMultiSelectControl.svelte:92
+Add row,Adicionar linha,# desk/src/lib/controls/Grid.svelte:252
+Add {0},Adicionar {0},# desk/src/lib/controls/TableMultiSelectControl.svelte:93
 Address,Endereço,# desk/src/lib/components/Profile.svelte:243
 Admin has no account at the identity provider to change,Admin não tem conta no provedor de identidade para alterar,# internal/engine/pocketid.go:523
 Admin sign-in,Entrar como Admin,# desk/src/routes/login/+page.svelte:170
@@ -147,14 +147,14 @@ Choose files,Escolher arquivos,# desk/src/lib/components/FeedbackModal.svelte:29
 Choose image,Escolher imagem,# desk/src/lib/controls/AttachControl.svelte:87
 Choose on or off for each email notification,Escolha ligado ou desligado para cada notificação por e-mail,# core/services/profile.ts:92
 Choose the columns,Escolher as colunas,# desk/src/lib/components/views/ColumnMenu.svelte:72
-Choose the type first,Escolha o tipo antes,# desk/src/lib/controls/LinkControl.svelte:144
+Choose the type first,Escolha o tipo antes,# desk/src/lib/controls/LinkControl.svelte:145
 Choose the {0} to merge into,Escolha o {0} em que mesclar,# internal/engine/merge.go:382
 Choose where to sign in,Escolha onde entrar,# internal/engine/credentials.go:299
 "Chromium PDF conversion failed: {0}, output: {1}","Falha na conversão de PDF via Chromium: {0}, saída: {1}",# internal/print/pdf.go:220
 Clear,Limpar,# desk/src/lib/components/DocHistory.svelte:83
 Clear filters,Limpar filtros,# desk/src/lib/components/ListView.svelte:636
 Clear selection,Limpar seleção,# desk/src/lib/components/ReportGrid.svelte:106
-Clear {0} ({1}),Limpar {0} ({1}),# desk/src/lib/controls/LinkControl.svelte:152
+Clear {0} ({1}),Limpar {0} ({1}),# desk/src/lib/controls/LinkControl.svelte:153
 Click a shape to delete it,Clique em uma forma para apagá-la,# desk/src/lib/controls/GeolocationControl.svelte:220
 Click the map to add a point,Clique no mapa para adicionar um ponto,# desk/src/lib/controls/GeolocationControl.svelte:217
 Click to add each corner; double-click or Finish to close the polygon,Clique para adicionar cada vértice; clique duas vezes ou em Concluir para fechar o polígono,# desk/src/lib/controls/GeolocationControl.svelte:219
@@ -252,7 +252,7 @@ Duplicate value,Valor duplicado,# internal/engine/bulk.go:389
 Duplicate value in {0},Valor duplicado em {0},# internal/engine/doc.go:2286
 E-mail,E-mail,# desk/src/routes/login/+page.svelte:24
 Edit,Editar,# desk/src/lib/components/DocSidebar.svelte:337
-Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:172
+Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:175
 Edit {0},Editar {0},# desk/src/lib/components/FormView.svelte:316
 Email,E-mail,# desk/src/lib/components/Profile.svelte:165
 Email Delivery,Entrega de E-mail,# core.doctypes.email_delivery.email_delivery.doctype
@@ -494,7 +494,7 @@ Next year,Próximo ano,# desk/src/lib/controls/MonthControl.svelte:59
 No,Não,# desk/src/lib/components/FormView.svelte:230
 No AI model: set ai.model in ddcore.json or pass model,Nenhum modelo de IA: defina ai.model no ddcore.json ou informe model,# internal/ai/respond.go:81
 No AI transcription model: set ai.transcriptionModel in ddcore.json or pass model,Nenhum modelo de transcrição: defina ai.transcriptionModel no ddcore.json ou informe model,# internal/ai/transcribe.go:51
-No Link shows {0} of {1} as its title,Nenhum Link mostra {0} de {1} como título,# internal/engine/query.go:1038
+No Link shows {0} of {1} as its title,Nenhum Link mostra {0} de {1} como título,# internal/engine/query.go:1040
 No PDF renderer is configured or installed on the server. Please print directly using your browser.,Nenhum gerador de PDF está configurado ou instalado no servidor. Imprima diretamente pelo navegador.,# internal/print/pdf.go:281
 No account on this site for this sign-in,Nenhuma conta neste site para este acesso,# internal/engine/mcpauth.go:105
 No active assignments,Nenhuma atribuição ativa,# desk/src/lib/components/DocSidebar.svelte:224
@@ -538,7 +538,7 @@ No records,Nenhum registro,# desk/src/lib/components/ReportGrid.svelte:145
 No records in this period,Nenhum registro neste período,# desk/src/lib/components/views/GanttView.svelte:81
 No report permission on {0},Sem permissão de relatório em {0},# internal/api/api.go:1697
 No results,Nenhum resultado,# desk/src/lib/components/SearchPalette.svelte:109
-No rows,Nenhuma linha,# desk/src/lib/controls/Grid.svelte:243
+No rows,Nenhuma linha,# desk/src/lib/controls/Grid.svelte:246
 No rows match the filters,Nenhuma linha corresponde aos filtros,# desk/src/lib/components/ReportGrid.svelte:145
 No tasks found,Nenhuma tarefa encontrada,# desk/src/routes/app/todo/+page.svelte:331
 No unread notifications,Nenhuma notificação não lida,# desk/src/routes/app/notifications/+page.svelte:34
@@ -587,7 +587,7 @@ Only submitted documents can be cancelled,Só documentos enviados podem ser canc
 Open,Aberto,# core.doctypes.todo.todo.doctype
 Open document,Abrir documento,# core/mail/notification.mail.ts:22
 Open feedback,Abrir feedback,# core/mail/feedback.mail.ts:63
-Open file,Abrir arquivo,# desk/src/lib/controls/Grid.svelte:163
+Open file,Abrir arquivo,# desk/src/lib/controls/Grid.svelte:166
 Open menu,Abrir menu,# desk/src/routes/+layout.svelte:211
 Open the date picker,Abrir seletor de data,# desk/src/lib/controls/DateControl.svelte:87
 Open the full form,Abrir o formulário completo,# desk/src/lib/quick-create.ts:55
@@ -595,7 +595,7 @@ Open the full history,Abrir histórico completo,# desk/src/lib/components/DocSid
 Open the month picker,Abrir seletor de mês,# desk/src/lib/controls/MonthControl.svelte:54
 Open the time picker,Abrir seletor de hora,# desk/src/lib/controls/TimeControl.svelte:55
 Open {0},Abrir {0},# core/mail/access.mail.ts:19
-Open {0} ({1}),Abrir {0} ({1}),# desk/src/lib/controls/LinkControl.svelte:154
+Open {0} ({1}),Abrir {0} ({1}),# desk/src/lib/controls/LinkControl.svelte:155
 "Optional. Limits this rule to one DocType, which must link to the DocType above.","Opcional. Limita esta regra a um DocType, que precisa ter um vínculo com o DocType acima.",# core.doctypes.user_permission.user_permission.doctype
 Origin,Origem,# core/mail/feedback.mail.ts:61
 Outcome,Resultado,# core.doctypes.audit_event.audit_event.doctype
@@ -860,6 +860,7 @@ The password must have at least {0} characters,A senha precisa ter ao menos {0} 
 The password must have at most {0} characters,A senha pode ter no máximo {0} caracteres,# internal/engine/password.go:38
 The provider did not confirm this e-mail address.,O provedor não confirmou este endereço de e-mail.,# desk/src/routes/login/+page.svelte:62
 The record has no id,O registro não tem id,# internal/engine/import_batch.go:299
+The search failed. Type again to retry.,A busca falhou. Digite de novo para tentar outra vez.,# desk/src/lib/controls/LinkSearchFailed.svelte:11
 The sign-in expired or was started in another browser. Try again.,O acesso expirou ou foi iniciado em outro navegador. Tente novamente.,# desk/src/routes/login/+page.svelte:66
 The sign-in provider is required,O provedor de login é obrigatório,# internal/engine/identity.go:135
 The signature in {0} is too large (at most {1} KiB),A assinatura em {0} é grande demais (no máximo {1} KiB),# internal/signature/signature.go:108
@@ -969,7 +970,7 @@ Vault secret key ({0}) is not configured on this site,Chave secreta do cofre ({0
 Vault secret name cannot be empty,Nome do segredo do cofre não pode ser vazio,# internal/engine/vault.go:151
 "Vault secret {0} opens under neither {1} nor {2}; delete or set it again, or provide the key it was written with","O segredo do cofre {0} não abre nem com {1} nem com {2}; apague-o ou grave-o de novo, ou forneça a chave com que foi gravado",# internal/engine/vault_rekey.go:191
 Version,Versão,# core.doctypes.feedback.feedback.doctype
-View row,Visualizar linha,# desk/src/lib/controls/Grid.svelte:172
+View row,Visualizar linha,# desk/src/lib/controls/Grid.svelte:175
 Viewing as {0},Vendo como {0},# desk/src/lib/components/ImpersonationBanner.svelte:27
 Webhook,Webhook,# core.doctypes.webhook.webhook.doctype
 Webhook Delivery,Entrega de Webhook,# core.doctypes.webhook_delivery.webhook_delivery.doctype

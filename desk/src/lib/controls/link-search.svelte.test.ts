@@ -39,6 +39,65 @@ describe("LinkSearch", () => {
     expect(ls.options).toEqual([{ id: "ab" }]);
   });
 
+  it("says that the latest search failed, with nothing to pick, until the next keystroke", async () => {
+    let online = false;
+    const fetch = vi.fn(async (t: string) => { if (!online) throw new Error("offline"); return [{ id: t }]; });
+    const ls = new LinkSearch({ target: () => "Pessoa", fetch });
+    ls.options = [{ id: "old" }];
+    ls.typed("a");
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ls.failed).toBe(true);
+    expect(ls.open).toBe(true);
+    expect(ls.options).toEqual([]);
+    const pick = vi.fn();
+    ls.keydown(key("ArrowDown"), ls.options, pick);
+    ls.keydown(key("Enter"), ls.options, pick);
+    expect(pick).not.toHaveBeenCalled();
+    online = true;
+    ls.typed("ab");
+    expect(ls.failed).toBe(false);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(fetch).toHaveBeenLastCalledWith("ab");
+    expect(ls.failed).toBe(false);
+    expect(ls.options).toEqual([{ id: "ab" }]);
+    expect(ls.active).toBe(0);
+  });
+
+  it("finding nothing is not a failure", async () => {
+    const ls = new LinkSearch({ target: () => "Pessoa", fetch: async () => [] });
+    await ls.search("zzz");
+    expect(ls.failed).toBe(false);
+    expect(ls.options).toEqual([]);
+  });
+
+  it("ignores the failure of a superseded or cancelled search", async () => {
+    let fail: (e: Error) => void = () => {};
+    const fetch = vi.fn((t: string) => (t === "slow" ? new Promise<any[]>((_, no) => (fail = no)) : Promise.resolve([{ id: t }])));
+    const ls = new LinkSearch({ target: () => "Pessoa", fetch });
+    const slow = ls.search("slow");
+    await ls.search("ab");
+    fail(new Error("late"));
+    await slow;
+    expect(ls.failed).toBe(false);
+    expect(ls.options).toEqual([{ id: "ab" }]);
+    ls.open = false;
+    const left = ls.search("slow");
+    ls.cancel();
+    fail(new Error("late"));
+    await left;
+    expect(ls.failed).toBe(false);
+    expect(ls.open).toBe(false);
+    // it fails during the pause after a keystroke, before the next search starts
+    const overtaken = ls.search("slow");
+    ls.typed("abc");
+    fail(new Error("late"));
+    await overtaken;
+    expect(ls.failed).toBe(false);
+    expect(ls.options).toEqual([{ id: "ab" }]);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ls.options).toEqual([{ id: "abc" }]);
+  });
+
   it("moves the highlight within the list, picks on Enter and closes on Escape", () => {
     const ls = new LinkSearch({ target: () => "Pessoa", fetch: async () => [] });
     const pick = vi.fn();

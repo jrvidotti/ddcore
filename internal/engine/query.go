@@ -985,7 +985,8 @@ func (c *Ctx) LinkSearch(doctype, txt string, filters any, limit int) ([]map[str
 // LinkSearchTitled is LinkSearch for a Link that shows titleField of the
 // target as its title (linkTitleField): the column is returned, matched,
 // ranked on in place of the target's titleField and, without a linkOrderBy,
-// ordered by. Only a column some Link declares is read.
+// ordered by. Only a column some Link declares is read. The spaces around txt
+// are not searched for: a phone's keyboard leaves one after a suggested word.
 func (c *Ctx) LinkSearchTitled(doctype, titleField, txt string, filters any, limit int) ([]map[string]any, error) {
 	d, err := c.St.DocType(doctype)
 	if err != nil {
@@ -997,6 +998,7 @@ func (c *Ctx) LinkSearchTitled(doctype, titleField, txt string, filters any, lim
 	if limit <= 0 {
 		limit = 20
 	}
+	txt = strings.TrimSpace(txt)
 	if d.TitleIsTranslatedID() {
 		return c.linkSearchTranslated(d, txt, filters, limit)
 	}
@@ -1019,7 +1021,7 @@ func (c *Ctx) LinkSearchTitled(doctype, titleField, txt string, filters any, lim
 	if titleField != "" {
 		title = titleField
 	}
-	if txt = strings.TrimSpace(txt); txt != "" {
+	if txt != "" {
 		args.rankText = txt
 		args.rankFields = []string{"id"}
 		if title != "" && title != "id" && d.HasColumn(title) {

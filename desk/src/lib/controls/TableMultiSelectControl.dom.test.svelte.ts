@@ -77,6 +77,27 @@ describe("TableMultiSelectControl", () => {
     t.done();
   });
 
+  it("says that a search failed, and searches again on the next keystroke (#196)", async () => {
+    const t = setup([]);
+    const input = t.target.querySelector("input")!;
+    linkSearch.mockRejectedValueOnce(new Error("offline"));
+    input.dispatchEvent(new FocusEvent("focus"));
+    const alert = () => t.target.querySelector("[role=alert]");
+    await vi.waitFor(() => expect(alert()?.textContent).toBe("The search failed. Type again to retry."));
+    expect(t.target.querySelector("[role=listbox], [role=option]")).toBeNull();
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    alert()!.dispatchEvent(down);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    flushSync();
+    expect(down.defaultPrevented).toBe(true);
+    expect(t.props.value).toEqual([]);
+    input.value = "r";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() => expect(t.target.querySelectorAll("[role=option]").length).toBe(3));
+    expect(alert()).toBeNull();
+    t.done();
+  });
+
   it("removes the last value with Backspace on an empty input", async () => {
     const t = setup([{ tag: "red" }, { tag: "blue" }]);
     const input = t.target.querySelector("input")!;

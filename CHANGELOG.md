@@ -21,6 +21,12 @@ older series, and `whats_new` reads across every one of them.
   that takes text is now 16px, in the desk, the sign-in and the portals, over any size a component
   or an app's stylesheet sets, and an editable grid gives its columns more room to match. With a
   mouse nothing changes, and pinch zoom stays. See "The desk's look" in `conventions`.
+- **A Link search ignores the spaces around the typed text (#196).** `noteb ` found nothing where
+  `noteb` found "NOTEBOOK", and a phone's keyboard leaves that space after each word it suggests.
+  It applies to `GET /api/search/link` and the portal's search too; inner spaces still count.
+- **A Link or Table MultiSelect says when its search failed (#196).** With no connection or a server
+  error the list just closed, as if the record did not exist. The dropdown now says that the search
+  failed, and the next keystroke tries again. A late failure of an older search changes nothing.
 
 ## 0.34.4 — 2026-12-19
 

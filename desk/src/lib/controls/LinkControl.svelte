@@ -7,6 +7,7 @@
   import { getLinkTitle, setLinkTitle } from "$lib/titles.svelte";
   import { anchored } from "./floating";
   import { LinkSearch } from "./link-search.svelte";
+  import LinkSearchFailed from "./LinkSearchFailed.svelte";
   import { page } from "$app/state";
   import { getRememberedWorkspace } from "$lib/components/sidebar-workspace";
   import { getMeta } from "$lib/meta";
@@ -162,5 +163,7 @@
         </div>
       {/each}
     </div>
+  {:else if ls.open && !readOnly && ls.failed}
+    <LinkSearchFailed anchor={inputEl} />
   {/if}
 </div>

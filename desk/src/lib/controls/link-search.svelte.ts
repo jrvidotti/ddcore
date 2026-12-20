@@ -16,6 +16,8 @@ export class LinkSearch {
   open = $state(false);
   options = $state<any[]>([]);
   active = $state(0);
+  /** The latest search got no answer, which is not finding nothing: the list says so (LinkSearchFailed). */
+  failed = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #version = 0;
   #src!: Source;
@@ -32,8 +34,9 @@ export class LinkSearch {
 
   async search(text: string) {
     const target = this.#src.target();
-    if (!target) { this.options = []; return; }
     const version = ++this.#version;
+    this.failed = false;
+    if (!target) { this.options = []; return; }
     try {
       const results = await this.#src.fetch(text);
       if (version !== this.#version) return;
@@ -41,19 +44,29 @@ export class LinkSearch {
       for (const o of results) setLinkTitle(target, o.id, this.title(o), this.#src.titleField?.());
       this.active = 0;
       this.open = true;
-    } catch { this.options = []; }
+    } catch {
+      // superseded, or about to be by what was typed meanwhile: the next answer is the one that counts
+      if (version !== this.#version || this.#timer) return;
+      this.options = [];
+      this.active = 0;
+      this.failed = true;
+      this.open = true;
+    }
   }
 
   /** The user typed: search after a pause, or at once. */
   typed(text: string, now = false) {
     this.text = text;
-    clearTimeout(this.#timer);
+    this.failed = false;
+    this.#stopTimer();
     if (now) void this.search(text);
-    else this.#timer = setTimeout(() => this.search(this.text), 150);
+    else this.#timer = setTimeout(() => { this.#timer = undefined; void this.search(this.text); }, 150);
   }
 
   /** Drops the pending search and the answer of the one in flight. */
-  cancel() { clearTimeout(this.#timer); this.#version++; }
+  cancel() { this.#stopTimer(); this.#version++; }
+
+  #stopTimer() { clearTimeout(this.#timer); this.#timer = undefined; }
 
   /** Closes the list a moment later, so a click on an option still lands, then runs `after`. */
   blur(after: () => void) {

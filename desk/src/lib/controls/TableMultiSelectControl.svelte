@@ -11,6 +11,7 @@
   import { getRememberedWorkspace } from "$lib/components/sidebar-workspace";
   import { anchored } from "./floating";
   import { LinkSearch } from "./link-search.svelte";
+  import LinkSearchFailed from "./LinkSearchFailed.svelte";
   import { multiSelectLinkField, multiSelectValues, withValue, withoutValue } from "./multiselect-state";
 
   let { field, value, onchange, doc = {}, readOnly = false, query = undefined, error = "", id = "", childMeta = undefined }:
@@ -98,6 +99,8 @@
         <div role="option" tabindex="-1" aria-selected={i === ls.active} class:active={i === ls.active} onmousedown={(e) => { e.preventDefault(); pick(o); }}>{ls.title(o)}</div>
       {/each}
     </div>
+  {:else if ls.open && !readOnly && ls.failed}
+    <LinkSearchFailed anchor={wrapEl} />
   {/if}
 </div>
 
