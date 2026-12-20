@@ -30,6 +30,9 @@ const childMeta: any = {
   ],
 };
 
+/** An input's room, which touch devices widen with its text (#195). */
+const room = (px: number) => `calc(${px}px * var(--control-scale))`;
+
 function setup(field: any, perms: Record<string, boolean> = { export: true }, onCellClick: Record<string, (row: any) => void> = {}, editable = true, fieldButtons: Record<string, any[]> = {}, gridActions: Record<string, any[]> = {}, onRowClick?: (row: any) => void, meta: any = childMeta, gridDfProps: Record<string, any> = {}) {
   const doc = $state<any>({
     id: "C-1",
@@ -102,6 +105,10 @@ describe("Grid", () => {
     // 3 columns × 88 + the # column (44) + the row buttons (72)
     expect(table.style.minWidth).toBe("380px");
     inline.done();
+    // with inputs, the floor grows with their text on touch devices
+    const typed = setup({}, {}, {}, true, {}, {}, undefined, { ...childMeta, fields: childMeta.fields.map((f: any) => ({ ...f, readOnly: f.fieldname !== "grade" })) });
+    expect(typed.target.querySelector("table")!.style.minWidth).toBe(room(380));
+    typed.done();
     const dialog = setup({ gridEditMode: "dialog" });
     const dt = dialog.target.querySelector("table")!;
     expect(dt.classList.contains("inline-grid")).toBe(false);
@@ -137,10 +144,10 @@ describe("Grid", () => {
     const table = t.target.querySelector("table")!;
     const ths = [...table.querySelectorAll("thead th")] as HTMLElement[];
     // #, Name, Grade, In class, row buttons
-    expect(ths[2].style.width).toBe("124px");
+    expect(ths[2].style.width).toBe(room(124));
     const boxes = [...table.querySelectorAll("tbody tr td .fit-input")] as HTMLElement[];
     expect(boxes.length).toBe(3);
-    expect(boxes[0].style.width).toBe("124px");
+    expect(boxes[0].style.width).toBe(room(124));
     expect(boxes[0].querySelector("input")).not.toBeNull();
     // a read-only column has no box: it fits its values
     expect(table.querySelectorAll("tbody tr:first-child .fit-input").length).toBe(1);

@@ -14,6 +14,14 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **Tapping a field on an iPhone no longer zooms the page in (#195).** iOS zooms on a focused
+  control whose text is under 16px, and the desk's is 14px or less. On touch devices every control
+  that takes text is now 16px, in the desk, the sign-in and the portals, over any size a component
+  or an app's stylesheet sets, and an editable grid gives its columns more room to match. With a
+  mouse nothing changes, and pinch zoom stays. See "The desk's look" in `conventions`.
+
 ## 0.34.4 — 2026-12-19
 
 ### Added

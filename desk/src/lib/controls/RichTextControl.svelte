@@ -195,6 +195,12 @@
     overflow-x: auto;
   }
   .surface :global(.tiptap img) { max-width: 100%; border-radius: 4px; }
+  /* the body text is 16px here (app.css): the rest keeps its proportion to it */
+  @media (pointer: coarse) {
+    .surface :global(.tiptap h2) { font-size: 20px; }
+    .surface :global(.tiptap h3) { font-size: 17px; }
+    .surface :global(.tiptap pre) { font-size: 15px; }
+  }
   .richtext-read {
     min-height: 0;
     height: auto;

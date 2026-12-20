@@ -106,6 +106,10 @@ theme: {
   or a misspelt key — fails the load, naming the app.
 - Status colours (`green`, `red`, `orange`…, on indicators and chips) and the space mark stay the
   core's: they carry meaning, not brand.
+- On a touch device the desk, the sign-in and the portals draw every control that takes text at
+  16px, over any size a stylesheet sets: below that, iOS zooms the page in when the control takes
+  the focus. An app's own `input`, `select`, `textarea` or `contenteditable` gets it too, and a
+  larger size needs `!important`. Width an app fixes around a control should leave room for it.
 - The server writes the theme into the page's shell, so the first paint already wears it; under
   `ddcore dev` an edit to it applies on the next reload without a new page.
 

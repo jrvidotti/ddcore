@@ -190,7 +190,8 @@
   .link { background: none; border: 0; color: var(--muted); cursor: pointer; text-align: center; }
   .row { display: flex; justify-content: space-between; gap: 8px; }
   .sent { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
-  .code { font-size: 18px; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  /* !important: above the 16px app.css gives every control on touch devices */
+  .code { font-size: 18px !important; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
   .tabs { display: flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
   .tabs button { flex: 1; padding: 6px 8px; border: 0; border-radius: calc(var(--radius) - 2px); background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
   .tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }

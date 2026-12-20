@@ -129,7 +129,10 @@
   const rowClickable = $derived(frm.rowClickHandlers(field.fieldname!).length > 0);
   function clickRow(e: MouseEvent, row: any) { if (isRowClick(e)) frm.clickRow(field.fieldname!, row); }
   // an input has no width to fit: in a "fit" grid a column with inputs keeps room for one (grid-width.ts)
-  const fitWidth = (c: Field) => fitColumnWidth(c, !dialogOnly && editable && !c.readOnly && inlineEditable(c.fieldtype));
+  const hasInput = (c: Field) => !dialogOnly && editable && !c.readOnly && inlineEditable(c.fieldtype);
+  const fitWidth = (c: Field) => fitColumnWidth(c, hasInput(c));
+  // an input's text is larger on touch devices, and its room with it (--control-scale, app.css)
+  const inputRoom = (px: number) => `calc(${px}px * var(--control-scale))`;
   function rowEditable(f: Field, row: any) {
     return editable && !f.readOnly && !frm.isSetOnce(f, row, field.fieldname!) && !(f.readOnlyDependsOn && evalExpr(f.readOnlyDependsOn, row, frm.doc));
   }
@@ -197,14 +200,14 @@
         {#if exportable}<GridExport onexport={exportRows} />{/if}
       </div>
     {/if}
-    <table class="grid" class:fit-grid={fit} class:dialog-grid={dialogOnly && !fit} class:inline-grid={!dialogOnly && !fit} style={dialogOnly || fit ? undefined : `min-width:${inlineMinWidth}px`} class:loading={loading && grid.viewRows.length} aria-busy={loading || undefined}>
+    <table class="grid" class:fit-grid={fit} class:dialog-grid={dialogOnly && !fit} class:inline-grid={!dialogOnly && !fit} style={dialogOnly || fit ? undefined : `min-width:${columns.some(hasInput) ? inputRoom(inlineMinWidth) : `${inlineMinWidth}px`}`} class:loading={loading && grid.viewRows.length} aria-busy={loading || undefined}>
       <thead>
         <tr>
           {#if selectable}<th style="width:28px"><input type="checkbox" aria-label={__("Select all")} checked={grid.allSelected} onchange={(e) => grid.toggleAll(e.currentTarget.checked)} /></th>{/if}
           {#if showIndex}<th style="width:44px">#</th>{/if}
           {#each columns as c}
             {@const sorted = grid.sort?.field === c.fieldname ? grid.sort!.order : null}
-            {@const width = fit ? (fitWidth(c) ? `${fitWidth(c)}px` : undefined) : `${(100 * (c.columns || 2)) / totalCols}%`}
+            {@const width = fit ? (fitWidth(c) ? inputRoom(fitWidth(c)!) : undefined) : `${(100 * (c.columns || 2)) / totalCols}%`}
             <th class:num={num(c)} style:width={width} title={c.description || ""} aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : sortable ? "none" : undefined}>
               {#if sortable}<button class="grid-sort" title={__("Sort by {0}", [c.label])} onclick={() => grid.toggleSort(c.fieldname!)}>{@render heading(c, sorted, true)}</button>{:else}{@render heading(c, null, false)}{/if}
             </th>
@@ -227,7 +230,7 @@
               {@const sub = subFieldOf(c)}
               {@const subText = sub ? formatValue(row[sub.fieldname!], sub) : ""}
               <td class:num={num(c)} class:capped={cap} onclick={forwardCellClick}>
-                {#if input}<div class="fit-input" style:width="{input}px">{@render cell(c, row)}</div>
+                {#if input}<div class="fit-input" style:width={inputRoom(input)}>{@render cell(c, row)}</div>
                 {:else if cap}<div class="fit-cap" style:max-width="{c.gridMaxWidth}px">{@render cell(c, row)}</div>{:else}{@render cell(c, row)}{/if}
                 {#if subText}<div class="sub-value" title={sub!.label}>{subText}</div>{/if}
               </td>

@@ -27,6 +27,8 @@
   /* type: desk.theme.fonts */
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-heading: var(--font-body);
   --radius: 8px; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08); --sidebar-w: 232px;
+  /* what a grid's room for an input is multiplied by: 1 but on touch devices (end of this file) */
+  --control-scale: 1;
   font-family: var(--font-body); font-size: 14px; color: var(--text);
 }
 * { box-sizing: border-box; }
@@ -189,3 +191,16 @@ button.grid-sort:focus-visible { outline: 2px solid var(--primary); outline-offs
 .grid-filter.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 /* a grid's search box (gridSearch): narrow enough to share the toolbar with the toggles */
 .grid-toolbar input.grid-search { width: 220px; max-width: 100%; min-height: 28px; padding: 3px 8px; font-size: 12px; }
+/* Touch devices (#195). iOS zooms the page in on a focused control whose text is under 16px, and
+   leaves it zoomed. So every control that takes text, or opens a picker, is 16px there, in the
+   desk, the sign-in and the portals; a mouse keeps the 14px density.
+   !important, and not a longer selector: it beats any size a component or an app's stylesheet
+   sets, so a new control needs no care of its own (touch-controls.dom.test.ts). :where() keeps the
+   specificity at zero: a control that wants more than 16px says so with its own !important. */
+@media (pointer: coarse) {
+  :root { --control-scale: 1.231; /* a grid's text is 13px: 16/13 */ }
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+    select, textarea, [contenteditable]:not([contenteditable="false"])) { font-size: 16px !important; }
+  /* the same 32px outside: the taller line takes its 2px from the padding */
+  input.input, select.input, textarea.input { padding-top: 5px; padding-bottom: 5px; line-height: 20px; }
+}
