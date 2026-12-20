@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.7 — 2026-12-20
+
 ### Changed
 
 - **A report takes the whole width of the window, and its columns fit their content.** The report page no longer stops
