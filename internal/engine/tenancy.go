@@ -851,10 +851,15 @@ type SpaceReq struct {
 	// row, a session a tenant's credential provider opened, an
 	// impersonation. Nil when the credential goes wherever its user may.
 	Fixed *string
+	// Sessionless is a credential that names no space and has no session
+	// to remember one: a provider's access token on the users' MCP. It
+	// lands where the desk lands its person, an operator included (#188).
+	Sessionless bool
 }
 
 // RequestSpace is how a request finds where it works. An operator works in
-// the platform space or the tenant named. Anyone else works in one of their
+// the platform space or the tenant named, and without a session where they
+// land. Anyone else works in one of their
 // own enabled memberships: the one the session records, or else where they
 // land (LandingSpace). X-Tenant names the space for one request, among the
 // same ones, and is refused like EnterTenant otherwise (#181). A credential
@@ -893,6 +898,10 @@ func (e *Engine) RequestSpace(ctx context.Context, user string, req SpaceReq) (c
 		space = req.Header
 	case operator && req.Fixed != nil:
 		space = ""
+	case operator && req.Sessionless:
+		if space, err = e.LandingSpace(ctx, user); err != nil {
+			return ctx, err
+		}
 	case operator:
 		// a name that may not be honoured is ignored, not refused: a stale
 		// session value must not lock an account out of its own space

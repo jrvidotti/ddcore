@@ -18,6 +18,20 @@ import (
 // usersMCPTools registers the users' MCP tools, each on the function its REST
 // endpoint calls.
 func (s *Server) usersMCPTools(srv *mcp.Server, r *http.Request) {
+	usersTool(s, srv, r, "whoami", "Who this connection is signed in as, and on a site with tenancy the space its calls work in (tenant.id, \"\" for the platform space) and the other tenants the user may name with the X-Tenant header or ?tenant=<slug> on the connector's URL.",
+		func(c *engine.Ctx, _ struct{}) (any, error) {
+			out := map[string]any{"user": c.User, "full_name": c.User, "signed_in_with": engine.MCPSignIn(c.Ctx)}
+			if u, err := c.GetValues("User", c.User, []string{"full_name"}); err == nil && u != nil && u["full_name"] != "" && u["full_name"] != nil {
+				out["full_name"] = u["full_name"]
+			}
+			tb, err := c.TenantBoot()
+			if err != nil || tb == nil {
+				return out, err
+			}
+			out["tenant"] = tb
+			return out, nil
+		})
+
 	usersTool(s, srv, r, "list_doctypes", "Lists the DocTypes the user may read (GET /api/boot's doctypes): name, label, module, app.",
 		func(c *engine.Ctx, _ struct{}) (any, error) {
 			doctypes, _ := doctypesBoot(c)

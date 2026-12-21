@@ -14,6 +14,14 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A users' MCP connector can be pinned to a tenant in its address, and says where it works.** `/api/mcp?tenant=<slug>`
+  works as `X-Tenant` does, for a client that cannot send a header; the protected-resource document names that address
+  as the resource. The new `whoami` tool, and the server's instructions, say who the connection is signed in as and the
+  space its calls work in, with the tenants the person may name. A call refused for running in the platform space names
+  `X-Tenant` and `?tenant=`. See `mcp`. (#188)
+
 ### Fixed
 
 - **A chain of field renames in one release keeps its data, in any declared order.** With `department` renamed from
@@ -22,6 +30,12 @@ older series, and `whats_new` reads across every one of them.
   in an orphaned `line`, with migrate answering `ok`. The renames of a table now run in the order the data needs, and a
   cycle of renames longer than a swap is refused when the meta loads, as a swap already was. `ddcore doctor` also counts
   a field rename as retirable when its old name now belongs to another field. See `migrations`. (#197)
+- **An operator's provider token on the users' MCP works where the desk lands them.** It always worked in the platform
+  space, where an app's DocTypes answered "lives inside a tenant: enter one". With no `X-Tenant` it now lands where any
+  other person's token does: the tenant they last worked in on the desk. (#188)
+- **An operator whose desk was last in a tenant can sign in with single sign-on again.** The sign-in looked for their
+  account in that tenant, where an operator has none, and answered `no_account`; it now reads it in the platform space
+  and opens the session in the tenant. (#188)
 
 ## 0.34.7 — 2026-12-20
 

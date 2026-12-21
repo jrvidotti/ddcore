@@ -56,9 +56,16 @@ export function escondida() { return "no"; }`)
 // header auth ("token k:s" or "Bearer …").
 func (x *env) mcpSession(auth string, hdr ...string) *mcp.ClientSession {
 	x.t.Helper()
+	return x.mcpSessionAt("/api/mcp", auth, hdr...)
+}
+
+// mcpSessionAt is mcpSession on another address of the users' MCP, such as
+// one with ?tenant=.
+func (x *env) mcpSessionAt(path, auth string, hdr ...string) *mcp.ClientSession {
+	x.t.Helper()
 	hc := &http.Client{Transport: headerRT{auth: auth, hdr: hdr}}
 	cl := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
-	cs, err := cl.Connect(x.ctx, &mcp.StreamableClientTransport{Endpoint: x.ts.URL + "/api/mcp", HTTPClient: hc, DisableStandaloneSSE: true}, nil)
+	cs, err := cl.Connect(x.ctx, &mcp.StreamableClientTransport{Endpoint: x.ts.URL + path, HTTPClient: hc, DisableStandaloneSSE: true}, nil)
 	if err != nil {
 		x.t.Fatalf("connect: %v", err)
 	}
@@ -530,6 +537,131 @@ func TestUserMCP_TenantSpace(t *testing.T) {
 	res.Body.Close()
 	if res.StatusCode != 403 {
 		t.Fatalf("X-Tenant to a foreign tenant: %d", res.StatusCode)
+	}
+}
+
+// An operator's provider token works where the desk lands them, not in the
+// platform space: the token has no session to have entered a tenant with
+// (#188). ?tenant= on the address pins a connector to a space under the
+// checks X-Tenant has, whoami says where the calls work, and a refusal for
+// working in the wrong space says how to name another.
+func TestUserMCP_OperatorTokenLandsWhereTheDeskDoes(t *testing.T) {
+	dir := mcpUsersApp(t)
+	os.MkdirAll(filepath.Join(dir, "doctypes/folha"), 0o755)
+	if err := os.WriteFile(filepath.Join(dir, "doctypes/folha/folha.doctype.ts"), []byte(`import { defineDoctype } from "@ddcore/sdk";
+export default defineDoctype({ name: "Folha", space: "tenant",
+  fields: [{ fieldname: "mes", fieldtype: "Data", label: "Mes" }],
+  permissions: [{ role: "System Manager", read: true, write: true, create: true, delete: true }] });`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	x := setupTenantsWith(t, dir)
+	for _, tenant := range []string{"alfa", "beta"} {
+		if err := x.e.Run(engine.WithTenant(x.ctx, tenant), "Admin", func(c *engine.Ctx) error {
+			d, _ := c.NewDoc("Folha", engine.Doc{"mes": tenant})
+			_, err := c.Insert(d, engine.SaveOpts{})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	idp := mcpOAuth(t, x)
+	// a System Manager of the platform space: an operator, who reads Folha
+	const op = "root@x.com"
+	land := func(tenant string) {
+		t.Helper()
+		if _, err := x.e.DB.Sys.Exec(x.ctx, `UPDATE ddcore_person SET last_tenant = $2 WHERE id = $1`, op, tenant); err != nil {
+			t.Fatal(err)
+		}
+		x.e.Cache.Del("landing:" + op)
+	}
+	tok := idp.accessToken(t, map[string]any{"sub": "sub-root", "email": op})
+	folhas := func(cs *mcp.ClientSession) string {
+		t.Helper()
+		var rows []map[string]any
+		mustTool(t, cs, "list_docs", map[string]any{"doctype": "Folha", "fields": []string{"mes"}}, &rows)
+		var got []string
+		for _, r := range rows {
+			got = append(got, fmt.Sprint(r["mes"]))
+		}
+		return strings.Join(got, ",")
+	}
+
+	// the desk last left them in alfa: so does the MCP
+	land("alfa")
+	// the desk signs them in there too: their row is the platform space's
+	if loc, sid := x.ssoLogin(idp, "/app", map[string]any{"sub": "sub-root", "email": op}); loc != "/app" || sid == "" {
+		t.Fatalf("desk sign-in of an operator who left the desk in alfa: %q", loc)
+	} else if sp := x.e.SessionTenant(x.ctx, sid); sp.Tenant != "alfa" {
+		t.Fatalf("the desk session works in %q", sp.Tenant)
+	}
+	cs := x.mcpSession("Bearer " + tok)
+	if got := folhas(cs); got != "alfa" {
+		t.Fatalf("the operator's token lists %q", got)
+	}
+	if ins := cs.InitializeResult().Instructions; !strings.Contains(ins, `signed in as root@x.com in tenant "alfa"`) {
+		t.Fatalf("the instructions do not say where: %s", ins)
+	}
+	var who map[string]any
+	mustTool(t, cs, "whoami", nil, &who)
+	tb, _ := who["tenant"].(map[string]any)
+	if who["user"] != op || who["signed_in_with"] != "mcp:sso:fake" || tb["id"] != "alfa" || tb["platform"] != true || len(tb["tenants"].([]any)) != 2 {
+		t.Fatalf("whoami: %v", who)
+	}
+	// X-Tenant still names another space for one request
+	if got := folhas(x.mcpSession("Bearer "+tok, "X-Tenant", "beta")); got != "beta" {
+		t.Fatalf("naming beta, the operator lists %q", got)
+	}
+
+	// pinned in the address, whatever the desk did since
+	pinned := x.mcpSessionAt("/api/mcp?tenant=beta", "Bearer "+tok)
+	if got := folhas(pinned); got != "beta" {
+		t.Fatalf("?tenant=beta lists %q", got)
+	}
+	// and the protected-resource document is about that address
+	r := x.call("GET", "/.well-known/oauth-protected-resource/api/mcp?tenant=beta", nil, "")
+	x.expect(r, 200, "")
+	if r.Body["resource"] != x.ts.URL+"/api/mcp?tenant=beta" {
+		t.Fatalf("resource: %s", r.Raw)
+	}
+	res, err := http.Post(x.ts.URL+"/api/mcp?tenant=beta", "application/json", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if !strings.Contains(res.Header.Get("WWW-Authenticate"), `/.well-known/oauth-protected-resource/api/mcp?tenant=beta"`) {
+		t.Fatalf("401: %q", res.Header.Get("WWW-Authenticate"))
+	}
+
+	// in the platform space a tenant's DocType says how to leave it
+	land("")
+	mustRefuse(t, x.mcpSession("Bearer "+tok), "list_docs", map[string]any{"doctype": "Folha"}, "X-Tenant")
+	mustRefuse(t, x.mcpSession("Bearer "+tok), "list_docs", map[string]any{"doctype": "Folha"}, x.e.Cfg.SiteURL+"/api/mcp?tenant=")
+
+	// ?tenant= is checked as X-Tenant is: bia does not work in alfa
+	post := func(path string, hdr ...string) int {
+		t.Helper()
+		req, _ := http.NewRequest("POST", x.ts.URL+path, strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		req.Header.Set("Authorization", "Bearer "+idp.accessToken(t, map[string]any{"sub": "sub-bia", "email": betaUser}))
+		for i := 0; i+1 < len(hdr); i += 2 {
+			req.Header.Set(hdr[i], hdr[i+1])
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if got := post("/api/mcp?tenant=alfa"); got != 403 {
+		t.Fatalf("?tenant= a foreign tenant: %d", got)
+	}
+	if got := post("/api/mcp?tenant=beta", "X-Tenant", "alfa"); got == 200 {
+		t.Fatal("X-Tenant and ?tenant= naming different spaces were let through")
+	}
+	if got := post("/api/mcp?tenant=beta"); got != 200 {
+		t.Fatalf("?tenant= her own tenant: %d", got)
 	}
 }
 

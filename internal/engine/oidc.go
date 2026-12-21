@@ -354,7 +354,11 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 		}
 	}
 	landed = &space
-	err = e.Run(WithTenant(ctx, space), "Admin", func(c *Ctx) error {
+	home, err := e.signInSpace(ctx, account, space)
+	if err != nil {
+		return "", redirect, err
+	}
+	err = e.Run(WithTenant(ctx, home), "Admin", func(c *Ctx) error {
 		var linked bool
 		user, linked, err = e.resolveIdentity(c, id, idt.Subject, account, emailOK)
 		var oe *OIDCError
@@ -407,7 +411,7 @@ func (e *Engine) OIDCCallback(ctx context.Context, id, code, state, cookieState 
 				return err
 			}
 		}
-		sid, err = e.createSession(c, user, c.Tenant, SignInSSO(id), from, false)
+		sid, err = e.createSession(c, user, space, SignInSSO(id), from, false)
 		return err
 	})
 	if err != nil {

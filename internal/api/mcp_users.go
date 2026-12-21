@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/auth"
@@ -96,7 +97,7 @@ func (s *Server) mountMCPResourceMeta(root router) {
 func (s *Server) mcpResourceMeta(r *http.Request) *oauthex.ProtectedResourceMetadata {
 	m := s.E.Cfg.MCP
 	md := &oauthex.ProtectedResourceMetadata{
-		Resource:               config.ResourceURL(s.E.Cfg.SiteURL),
+		Resource:               s.mcpResourceURL(r),
 		BearerMethodsSupported: []string{"header"},
 		ScopesSupported:        m.RequestScopes(),
 		ResourceName:           s.mcpTitle(r),
@@ -179,12 +180,35 @@ func (s *Server) mcpUnauthorized(w http.ResponseWriter, r *http.Request, err err
 	if s.E.Cfg.MCP.OAuth() {
 		// scope is the client's first choice of what to ask for (MCP
 		// authorization, "Scope Selection Strategy")
+		prm := strings.TrimSuffix(s.E.Cfg.SiteURL, "/") + mcpResourceMetaPath
+		if slug := mcpTenantParam(r); slug != nil {
+			prm += "?tenant=" + url.QueryEscape(*slug)
+		}
 		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`,
-			strings.TrimSuffix(s.E.Cfg.SiteURL, "/")+mcpResourceMetaPath, strings.Join(s.E.Cfg.MCP.RequestScopes(), " ")))
+			prm, strings.Join(s.E.Cfg.MCP.RequestScopes(), " ")))
 	} else {
 		w.Header().Set("WWW-Authenticate", `Token realm="ddcore"`)
 	}
 	s.writeError(w, r, err, false)
+}
+
+// mcpTenantParam is the space the users' MCP's URL names, ?tenant=<slug>, and
+// "" when it names none (#188).
+func mcpTenantParam(r *http.Request) *string {
+	q, ok := r.URL.Query()["tenant"]
+	if !ok {
+		return nil
+	}
+	slug := strings.TrimSpace(q[0])
+	return &slug
+}
+
+// mcpResourceURL is the users' MCP's resource identifier as the request
+// names it: its address, with the ?tenant= a connector is pinned to (#188).
+// The protected-resource document repeats it, as RFC 9728 requires of the
+// resource a client asked about.
+func (s *Server) mcpResourceURL(r *http.Request) string {
+	return engine.MCPResource(s.E.Cfg.SiteURL, mcpTenantParam(r))
 }
 
 // isUsersMCP reports whether the request is for the users' MCP.
@@ -203,10 +227,28 @@ func (s *Server) usersMCPServer(r *http.Request) *mcp.Server {
 			"under their roles and permissions, in their language. Start with list_doctypes, then get_doctype for a DocType's fields, " +
 			"then list_docs / get_doc. Filters are [[field, op, value], ...] or {field: value}; ops: = != > >= < <= like not like in not in between is. " +
 			"Writes run the application's validation and are recorded under the user's name. " +
-			"On a site with tenancy the calls work in the user's own tenant; an X-Tenant header the client sends picks another of their own.",
+			"On a site with tenancy the calls work in one space, the user's own tenant or the platform space; whoami says which, and the others they may name. " +
+			"An X-Tenant header, or ?tenant=<slug> on the connector's URL, picks another." + s.mcpWhere(r),
 	})
 	s.usersMCPTools(srv, r)
 	return srv
+}
+
+// mcpWhere says, for the instructions, who the request is signed in as and
+// the space it works in, so a client knows from the start (#188).
+func (s *Server) mcpWhere(r *http.Request) string {
+	u, _ := r.Context().Value(userKey).(string)
+	if u == "" {
+		return ""
+	}
+	where := ""
+	if tenant, ok := engine.TenantFrom(r.Context()); ok {
+		where = " in the platform space"
+		if tenant != "" {
+			where = " in tenant " + strconv.Quote(tenant)
+		}
+	}
+	return " This connection is signed in as " + u + where + "."
 }
 
 // usersTool registers a tool that runs fn as the request's user, in one
@@ -246,6 +288,13 @@ func (s *Server) mcpToolError(r *http.Request, name string, err error) *mcp.Call
 	msg := e.Error()
 	if e.Type != "" {
 		msg = e.Type + ": " + msg
+	}
+	if strings.Contains(e.Key, "lives inside a tenant") {
+		// "enter one" is the desk's way; the MCP has no session to enter
+		// with, only the space its request names (#188)
+		msg += "\n" + s.E.Current().I18n.T(s.langFor(r),
+			"This call ran in the platform space. Call whoami for the tenants you may name, then send the X-Tenant header or connect to {0}",
+			config.ResourceURL(s.E.Cfg.SiteURL)+"?tenant=<slug>")
 	}
 	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: msg}}}
 }
