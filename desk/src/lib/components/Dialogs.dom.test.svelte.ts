@@ -3,9 +3,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const linkSearch = vi.fn(async (..._: any[]) => [{ id: "red" }, { id: "blue" }]);
 const meta = vi.fn(async (name: string) => ({
-  doctype: { name, fields: name === "Note Tag" ? [{ fieldname: "tag", fieldtype: "Link", options: "Tag" }] : [] }, children: {}, permissions: {},
+  doctype: {
+    name, fields: name === "Note Tag" ? [{ fieldname: "tag", fieldtype: "Link", options: "Tag" }] : [],
+    ...(name === "Category" ? { isTree: true, parentField: "parent_category", titleField: "title" } : {}),
+  },
+  children: {}, permissions: {},
 }));
-vi.mock("$lib/api", () => ({ api: { linkSearch: (...a: any[]) => linkSearch(...a), meta: (n: string) => meta(n) } }));
+const categories = [
+  { id: "MEN", title: "Men", parent_category: null, is_group: 1 },
+  { id: "JEANS", title: "Jeans", parent_category: "MEN", is_group: 0 },
+  { id: "SHIRTS", title: "Shirts", parent_category: "MEN", is_group: 0 },
+];
+const list = vi.fn(async (_: string, params: any) => (params.filters ? categories.filter((c) => !c.is_group).map((c) => ({ id: c.id })) : categories));
+vi.mock("$lib/api", () => ({
+  api: { linkSearch: (...a: any[]) => linkSearch(...a), meta: (n: string) => meta(n), list: (...a: any[]) => (list as any)(...a) },
+}));
 vi.mock("$app/state", () => ({ page: { params: {} } }));
 vi.mock("$lib/boot.svelte", () => ({ __: (s: string) => s, boot: { data: { doctypes: {} } } }));
 vi.mock("$lib/titles.svelte", () => ({ getLinkTitle: () => "", setLinkTitle: vi.fn() }));
@@ -17,6 +29,8 @@ import { dialog, ui } from "$lib/ui.svelte";
 
 // jsdom has no ResizeObserver, which the dropdown's positioning watches
 globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} } as any;
+// nor scrollIntoView, which the open list calls on its highlighted option
+Element.prototype.scrollIntoView ||= function () {};
 
 function setup(spec: any) {
   const target = document.createElement("div");
@@ -155,6 +169,49 @@ describe("dialog queries (#193)", () => {
       fields: [{ fieldname: "tags", fieldtype: "Table MultiSelect", label: "Tags", options: "Note Tag", reqd: true }],
     });
     t.button("Save").click();
+    await tick();
+    expect(primaryAction).not.toHaveBeenCalled();
+    expect(shown).toHaveLength(1);
+    t.done();
+  });
+
+  it("filters a Link with a query that answers with a promise", async () => {
+    const t = setup({ title: "Register Group", fields });
+    t.d.setQuery("parent", async () => ({ filters: { active: 1 } }));
+    search(t, "Link");
+    await vi.waitFor(() => expect(filters()).toEqual({ active: 1 }));
+    t.done();
+  });
+});
+
+describe("a Tree MultiSelect in a dialog (#198)", () => {
+  const fields = [{ fieldname: "groups", fieldtype: "Tree MultiSelect", label: "Groups", options: "Category", reqd: true }];
+  const boxes = (t: ReturnType<typeof setup>) => [...t.target.querySelectorAll<HTMLInputElement>('[data-fieldtype="Tree MultiSelect"] li input')];
+
+  it("hands the ticked ids to the primary action, the default ticked from the start", async () => {
+    const primaryAction = vi.fn();
+    const t = setup({ title: "Include groups", primaryLabel: "Include", primaryAction, fields: [{ ...fields[0], default: ["SHIRTS"] }] });
+    t.d.setQuery("groups", () => ({ selectable: [["is_group", "=", 0]] }));
+    await vi.waitFor(() => expect(boxes(t).map((b) => b.checked)).toEqual([false, false, true]));
+    boxes(t)[1].click();
+    flushSync();
+    expect(t.d.getValue("groups")).toEqual(["JEANS", "SHIRTS"]);
+    t.button("Include").click();
+    await tick();
+    expect(primaryAction.mock.lastCall?.[0].groups).toEqual(["JEANS", "SHIRTS"]);
+    t.done();
+  });
+
+  it("refuses an empty one that is required", async () => {
+    const primaryAction = vi.fn();
+    const t = setup({ title: "Include groups", primaryLabel: "Include", primaryAction, fields });
+    await vi.waitFor(() => expect(boxes(t)).toHaveLength(3));
+    boxes(t)[0].click();
+    flushSync();
+    boxes(t)[0].click();
+    flushSync();
+    expect(t.d.getValue("groups")).toEqual([]);
+    t.button("Include").click();
     await tick();
     expect(primaryAction).not.toHaveBeenCalled();
     expect(shown).toHaveLength(1);

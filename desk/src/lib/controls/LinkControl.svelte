@@ -16,7 +16,7 @@
   import { virtualSubtitle } from "$lib/virtual";
 
   let { field, value, onchange, doc = {}, readOnly = false, query = undefined, error = "", id = "", search: searchFn = undefined }:
-    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => LinkQuery; error?: string; id?: string;
+    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => LinkQuery | Promise<LinkQuery>; error?: string; id?: string;
       /** Replaces /api/search/link, answering `{ id, title }` rows — a portal's own search (OPS-10). It also hides the link to the desk. */
       search?: (txt: string) => Promise<{ id: string; title?: string }[]> } = $props();
 

@@ -13,6 +13,7 @@
   import SignatureControl from "./SignatureControl.svelte";
   import GeolocationControl from "./GeolocationControl.svelte";
   import TableMultiSelectControl from "./TableMultiSelectControl.svelte";
+  import TreeMultiSelectControl from "./TreeMultiSelectControl.svelte";
   import AttachControl from "./AttachControl.svelte";
   import FileControl from "./FileControl.svelte";
   import RichTextControl from "./RichTextControl.svelte";
@@ -38,7 +39,7 @@
     buttons = [], extraOptions = [], linkSearch = undefined,
   }: {
     field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; mandatory?: boolean; error?: string; compact?: boolean;
-    query?: () => LinkQuery; inGrid?: boolean; onbusychange?: (busy: boolean) => void;
+    query?: () => LinkQuery | Promise<LinkQuery>; inGrid?: boolean; onbusychange?: (busy: boolean) => void;
     /** actions attached to this field, rendered beside the input (see frm.addFieldButton) */
     buttons?: FieldButton[];
     /** Select only: choices appended after a divider, beyond the field's options (list filters). */
@@ -163,6 +164,9 @@
           <LinkControl {field} {value} {onchange} {doc} readOnly={ro} {query} {error} {id} search={linkSearch} />
         {:else if ft === "Table MultiSelect"}
           <TableMultiSelectControl {field} {value} {onchange} {doc} readOnly={ro} {query} {error} {id} />
+        {:else if ft === "Tree MultiSelect"}
+          <!-- dialog-only: no DocType stores it, the script receives the ticked ids -->
+          <TreeMultiSelectControl {field} {value} {onchange} {doc} readOnly={ro} {query} {error} {id} />
         {:else if ft === "Month" || (ft === "Date" && (field.options === "month" || (field as any).format === "mm/yyyy"))}
           <MonthControl {field} {value} {onchange} {id} readOnly={ro} error={shownError} />
         {:else if ft === "Date"}

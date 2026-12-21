@@ -199,6 +199,11 @@ export interface LinkQuery {
   first?: string[];
   /** the heading over them in the list; the rest then goes under "Others" */
   firstLabel?: string;
+  /**
+   * a dialog's `Tree MultiSelect` only: which of the nodes shown take a tick. `filters` choose the
+   * nodes shown, with the ancestors that lead to them; the others are only branches to open
+   */
+  selectable?: Filters;
 }
 
 export interface DialogHandle {
@@ -209,9 +214,11 @@ export interface DialogHandle {
   setDfProperty(fieldname: string, prop: string, value: any): void;
   /**
    * limits what a Link or a Table MultiSelect field searches, as `frm.setQuery` does on a form;
-   * `fn` runs at each search, with the dialog's values at that moment
+   * `fn` runs at each search, with the dialog's values at that moment. On a Tree MultiSelect it
+   * chooses the nodes shown and, with `selectable`, the ones that take a tick, and runs again when
+   * another field's value changes. It may return a promise
    */
-  setQuery(fieldname: string, fn: (values: Record<string, any>) => LinkQuery): void;
+  setQuery(fieldname: string, fn: (values: Record<string, any>) => LinkQuery | Promise<LinkQuery>): void;
   hide(): void;
   show(): void;
   busy: boolean;
@@ -231,13 +238,15 @@ export interface DialogFile {
 }
 
 /**
- * A dialog field: any DocType field, or the dialog-only `File`, which hands
- * the chosen file to the script as a `DialogFile` (or `null`) instead of
- * storing it. On a `File`, `options` is the accept list (`".pfx,.p12"`) and
- * `maxBytes` the size cap, 5 MB when left out.
+ * A dialog field: any DocType field, or one of the dialog-only ones. A `File`
+ * hands the chosen file to the script as a `DialogFile` (or `null`) instead of
+ * storing it; `options` is the accept list (`".pfx,.p12"`) and `maxBytes` the
+ * size cap, 5 MB when left out. A `Tree MultiSelect` shows the tree DocType
+ * named in `options` with a checkbox per node, and its value is the list of
+ * ticked ids; `dialog.setQuery` limits what it offers.
  */
 export type DialogField = Omit<FieldDef, "fieldtype"> & {
-  fieldtype: FieldDef["fieldtype"] | "File";
+  fieldtype: FieldDef["fieldtype"] | "File" | "Tree MultiSelect";
   maxBytes?: number;
 };
 

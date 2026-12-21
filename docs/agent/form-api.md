@@ -537,14 +537,16 @@ defineForm<Charge>("Charge", {
   read. Without `limit` it returns a page of **20**, unlike the server's `getList`, which returns
   every row; `limit: 0` returns every matching row, with no cap, and a negative limit is refused.
   A bulk action that acts on "all of them" passes `limit: 0`.
-- `ddcore.ui.Dialog({ title, fields, values, primaryLabel, primaryAction(values, dlg), secondaryLabel, hideSecondary, dangerLabel, dangerAction(values, dlg), dangerShortcut, actions, onChange(field, values, dlg), size })` → `dlg.show()/hide()/setValue/getValue/setHtml(htmlField, html)/setDfProperty(field, property, value)/setQuery(field, (values) => ({ filters, first, firstLabel }))`.
+- `ddcore.ui.Dialog({ title, fields, values, primaryLabel, primaryAction(values, dlg), secondaryLabel, hideSecondary, dangerLabel, dangerAction(values, dlg), dangerShortcut, actions, onChange(field, values, dlg), size })` → `dlg.show()/hide()/setValue/getValue/setHtml(htmlField, html)/setDfProperty(field, property, value)/setQuery(field, (values) => ({ filters, first, firstLabel, selectable }))`.
   `secondaryLabel` names the button that closes the dialog without acting (**Cancel** when left
   out); `hideSecondary: true` leaves it out. `dangerAction` is for what loses something: its
   button is red, on the left.
 - `dlg.setQuery(field, (values) => ({ filters }))` limits what a dialog's `Link` or
   `Table MultiSelect` searches, with the answer `frm.setQuery` takes. It runs at each search and
-  receives the dialog's values at that moment, so a filter can depend on another field. Like the
-  form's, it only narrows what is offered: the server still has to check what it receives.
+  receives the dialog's values at that moment, so a filter can depend on another field. It may
+  return a promise, to ask the server first. Like the form's, it only narrows what is offered: the
+  server still has to check what it receives. On a `Tree MultiSelect` it also takes `selectable`
+  (below).
   ```ts
   const dlg = ddcore.ui.Dialog({
     title: __("Register Group"),
@@ -575,7 +577,7 @@ defineForm<Charge>("Charge", {
     ],
   }).show();
   ```
-- A dialog's `fields` are DocType fields plus one type that exists only there, **`File`**: a file picker whose value is the file itself, `{ name, size, type, base64 }` (or `null`), handed to the script. **Nothing is uploaded and no `File` document is created**, which is what a credential needs; a file to keep is an `Attach`. `options` is the accept list (`".pfx,.p12"`) and `maxBytes` the size cap, 5 MB when left out: a larger file is refused before it is read. A DocType cannot declare it.
+- A dialog's `fields` are DocType fields plus two types that exist only there. **`File`**: a file picker whose value is the file itself, `{ name, size, type, base64 }` (or `null`), handed to the script. **Nothing is uploaded and no `File` document is created**, which is what a credential needs; a file to keep is an `Attach`. `options` is the accept list (`".pfx,.p12"`) and `maxBytes` the size cap, 5 MB when left out: a larger file is refused before it is read. A DocType cannot declare it.
   ```ts
   ddcore.ui.Dialog({
     title: __("Replace Certificate"),
@@ -590,6 +592,42 @@ defineForm<Charge>("Charge", {
   }).show();
   ```
   The server method checks it with `ddcore.crypto.pfxInfo` before storing it in the vault. See `controller-api`.
+- **`Tree MultiSelect`** ticks several nodes of a tree DocType (see `trees`), named in `options`:
+  the tree with a checkbox per node, branches to open and close, and a search box. Its value is
+  the list of ticked ids, in the tree's order (`[]` when none is), and `default` or `values` take
+  one. Ticking a branch ticks every node in it that can be ticked; a branch partly ticked shows a
+  dash, and ticking it ticks the rest. The search, case- and accent-insensitive, matches the title
+  and the id: it shows the matches with the branches that lead to them, opened, and what each
+  matched branch holds; ticking a branch then ticks only what is on screen, and a tick the search
+  hides stays. `reqd` refuses an empty list.
+  `dlg.setQuery(field, (values) => ({ filters, selectable }))` limits what it offers: `filters`
+  choose the nodes shown, and the branches that lead to them stay as headers; `selectable` chooses
+  which of the shown nodes take a tick — the others only open. Without it every node shown by the
+  filters takes one. The query runs when the dialog opens and again when another field's value
+  changes, and a tick it no longer offers is taken out of the value.
+  ```ts
+  const dlg = ddcore.ui.Dialog({
+    title: __("Include groups"),
+    fields: [
+      { fieldname: "brand", fieldtype: "Link", options: "Brand", label: "Brand", reqd: true },
+      { fieldname: "groups", fieldtype: "Tree MultiSelect", options: "Product Category", label: "Groups", reqd: true },
+    ],
+    async primaryAction(values, dlg) {
+      await frm.call("includeGroups", { brand: values.brand, groups: values.groups }); // ["CAT-001", "CAT-042"]
+      dlg.hide();
+    },
+  });
+  dlg.setQuery("groups", async (v) => {
+    // the groups this brand already bought, from a whitelisted method of the app
+    const bought: string[] = v.brand ? await ddcore.call("app.services.groups.bought", { brand: v.brand }) : [];
+    return { filters: [["active", "=", 1]], selectable: [["level", "=", "Group"], ["id", "not in", bought]] };
+  });
+  dlg.show();
+  ```
+  The tree is read once through the list path, so the user sees only what they may read, and a
+  node whose parent they may not read is a root. It reads at most 5000 nodes, and says so past
+  that: it is meant for hundreds to a few thousand. Only a dialog has it for now; a DocType cannot
+  declare it.
 - `ddcore.ui.msgprint(msg, { title, indicator, html? })`, `ddcore.ui.toast(msg, { title, indicator, timeout, html? })`, `ddcore.ui.confirm(msg, title?, { destructive?, html? })` (with `destructive: true` the confirm button is red and "No" is the primary, so Enter keeps the data and `Delete` — ⌫ on a Mac — confirms), `ddcore.ui.prompt(title, fields)`, `ddcore.ui.showError(e)`
 - The message of `msgprint`, `alert`, `toast`, `confirm` and a dialog's `message` is **text**: a
   document's data goes in as it is, and `<img onerror=…>` in a name shows as those characters.

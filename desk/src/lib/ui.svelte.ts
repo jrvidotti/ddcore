@@ -14,7 +14,7 @@ export interface DialogHandle extends PublicDialogHandle {
   spec: DialogSpec;
   html: Record<string, string>;
   /** set by setQuery; a Map stays out of the deep-reactive state, so it outlives a hide and show */
-  queries: Map<string, (values: Record<string, any>) => import("@ddcore/desk-sdk").LinkQuery>;
+  queries: Map<string, (values: Record<string, any>) => import("@ddcore/desk-sdk").LinkQuery | Promise<import("@ddcore/desk-sdk").LinkQuery>>;
 }
 
 export const ui = $state<{ toasts: Toast[]; dialogs: DialogHandle[]; busy: number }>({ toasts: [], dialogs: [], busy: 0 });
