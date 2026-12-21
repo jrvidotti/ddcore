@@ -30,7 +30,7 @@
 | Table | (child table) | `options: "Child DocType"` with `isChild: true`; `gridEditMode: "dialog"` turns off inline editing; `gridSort`, `gridSortable`, `gridExport`, `gridSelect`, `gridFilters`, `gridSearch` add a default order, header sorting, CSV/XLSX export, row selection, preset filters and a search box; `gridIndex: false` hides the `#` column; `gridLayout: "fit"` sizes the columns to their values. See "Form grids" below |
 | Table MultiSelect | (child table) | several links to one DocType, edited as pills: `options` is a child DocType with exactly one Link field. See below |
 | Attach | text | the file's URL (`/files/..` or `/private/files/..`); the desk shows an icon that opens the file and shows its original name, size and type on hover — `showFileName: true` also shows the name beside it |
-| Attach Image | text | an Attach restricted to png, jpg, gif or webp, refused at upload as well as on save; SVG is not one of them, because it carries script; the thumbnail stands in for the icon, and `showFileName` works the same |
+| Attach Image | text | an Attach restricted to png, jpg, gif or webp, refused at upload as well as on save; SVG is not one of them, because it carries script; the thumbnail stands in for the icon, and `showFileName` works the same; a report's or a form grid's cell draws the thumbnail too, opening the image in a new tab (see "Form grids"), and a list's cell draws it as the row's picture |
 | JSON | jsonb | |
 | Password | text | not hashed automatically; never read back through the API, never in Version, never exported. **Not for an integration credential** — see below |
 | Vault | — | virtual field backed by the encrypted vault (`ddcore_vault`); never a column in `tab_<doctype>`, never in Version or export; masked in Desk and API. See [vault.md](vault.md) |
@@ -62,6 +62,10 @@ A `Table` and a `Report` field are grids, and four properties shape both:
   selected", unless the grid is read-only or `cannotDeleteRows` is set. A form script reads the
   selection with `frm.getSelectedRows` and acts on it with `frm.addGridAction` (Table and Report);
   see [form-api.md](form-api.md#actions-on-a-grids-selected-rows).
+- An `Attach Image` column, child field or report column, draws a thumbnail: a click on it
+  opens the image in a new tab and is not a click on the row, and an empty value draws nothing.
+  An editable cell keeps its upload control, a cell `onCellClick` takes stays one button, and an
+  export carries the URL.
 - `gridIndex: false` (Table only): hides the `#` column. Worth it on a grid sorted by something
   other than `idx`, where the stored position reads as noise.
 - `gridLayout: "fit"` (Table only): each column is as wide as its widest value instead of taking

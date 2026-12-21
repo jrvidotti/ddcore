@@ -21,6 +21,14 @@ older series, and `whats_new` reads across every one of them.
   as the resource. The new `whoami` tool, and the server's instructions, say who the connection is signed in as and the
   space its calls work in, with the tenants the person may name. A call refused for running in the platform space names
   `X-Tenant` and `?tenant=`. See `mcp`. (#188)
+- **An `Attach Image` column draws a thumbnail.** In a report's table, on its page and in a form's Report field, and in a
+  form's `Table` grid (a read-only cell, or any cell of a `gridEditMode: "dialog"` grid), an `Attach Image` value is a
+  small thumbnail, the same `?w=` variant `ddcore.files.thumbUrl` asks for, loaded as it scrolls into view. A click
+  opens the image in a new tab, not the row; an empty value draws nothing. A private file is fetched with the user's
+  session, so the File's read access applies, and one that does not load draws an image icon in its place. An editable
+  cell keeps its upload control, a cell `onCellClick` takes stays a button, and an export still carries the URL. In a
+  report: `{ fieldname: "photo", label: _("Photo"), fieldtype: "Attach Image", width: 64 }`. See `report-api` and
+  `fieldtypes`. (#199)
 
 ### Fixed
 

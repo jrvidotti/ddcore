@@ -397,6 +397,65 @@ describe("Grid", () => {
   });
 });
 
+describe("Grid Attach Image columns", () => {
+  const photoMeta = { ...childMeta, fields: [childMeta.fields[0], { fieldname: "photo", fieldtype: "Attach Image", label: "Photo", inListView: true }] };
+  const withPhotos = (t: ReturnType<typeof setup>) => {
+    t.doc.students[0].photo = "/files/zoe.jpg";
+    t.doc.students[1].photo = "/private/files/ana.png";
+    flushSync();
+  };
+  // the cell before the row buttons'
+  const photoCell = (t: ReturnType<typeof setup>, row: number) => t.target.querySelectorAll("tbody tr")[row].querySelector("td:last-of-type")!.previousElementSibling!;
+
+  it("a read-only cell draws the thumbnail, which opens the image and not the row; an empty one draws nothing", () => {
+    const onRowClick = vi.fn();
+    const t = setup({}, {}, {}, false, {}, {}, onRowClick, photoMeta);
+    withPhotos(t);
+    const link = photoCell(t, 0).querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/files/zoe.jpg");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.querySelector("img")!.getAttribute("src")).toBe("/files/zoe.jpg?w=64");
+    expect(link.querySelector("img")!.getAttribute("loading")).toBe("lazy");
+    expect(photoCell(t, 1).querySelector("img")!.getAttribute("src")).toBe("/private/files/ana.png");
+    expect(photoCell(t, 2).querySelector("img, a")).toBeNull();
+    link.addEventListener("click", (e) => e.preventDefault()); // no real navigation in jsdom
+    t.click(link);
+    expect(onRowClick).not.toHaveBeenCalled();
+    t.done();
+  });
+
+  it("an editable cell keeps its upload control", () => {
+    const t = setup({}, {}, {}, true, {}, {}, undefined, photoMeta);
+    withPhotos(t);
+    expect(photoCell(t, 0).querySelector("a.preview img")).not.toBeNull();
+    expect(photoCell(t, 2).querySelector("label.btn")?.textContent).toContain("Choose image");
+    t.done();
+  });
+
+  it("a dialog-mode cell draws the thumbnail too", () => {
+    const t = setup({ gridEditMode: "dialog" }, {}, {}, true, {}, {}, undefined, photoMeta);
+    withPhotos(t);
+    expect(photoCell(t, 0).querySelector("a img")!.getAttribute("src")).toBe("/files/zoe.jpg?w=64");
+    expect(photoCell(t, 0).textContent?.trim()).toBe("");
+    t.done();
+  });
+
+  it("a cell onCellClick takes is its button, the thumbnail inside with no link", () => {
+    const clicked: any[] = [];
+    for (const mode of ["dialog", "inline"]) {
+      clicked.length = 0;
+      const t = setup({ gridEditMode: mode }, {}, { photo: (row) => clicked.push(row.employee_name) }, false, {}, {}, undefined, photoMeta);
+      withPhotos(t);
+      const button = photoCell(t, 0).querySelector("button.cell-click")!;
+      expect(button.querySelector("a")).toBeNull();
+      expect(button.querySelector("img")!.getAttribute("src")).toBe("/files/zoe.jpg?w=64");
+      t.click(button);
+      expect(clicked).toEqual(["Zoe"]);
+      t.done();
+    }
+  });
+});
+
 describe("Grid field buttons", () => {
   it("shows a button added to the Table field in the grid's toolbar, which it opens by itself", () => {
     const onClick = vi.fn();

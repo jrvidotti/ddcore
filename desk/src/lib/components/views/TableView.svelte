@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { thumbUrl } from "$lib/thumbs";
+  import ImageCell from "$lib/components/ImageCell.svelte";
   import { seg } from "$lib/routes";
   import { goto } from "$app/navigation";
   import { __ } from "$lib/boot.svelte";
@@ -79,7 +79,7 @@
             {:else if c.fieldtype === "Color" && r[c.fieldname!]}
               <span class="swatch" style:background={r[c.fieldname!]}></span>{cellText(r, c)}
             {:else if c.fieldtype === "Attach Image" && r[c.fieldname!]}
-              <img class="thumb" src={thumbUrl(r[c.fieldname!], 64)} alt="" loading="lazy" />
+              <ImageCell value={r[c.fieldname!]} size={28} link={false} />
             {:else if c.fieldname === statusField?.fieldname}
               <span class="badges"><SelectIndicator value={r[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />{#if !showIndicatorColumn}{@render badges(r)}{/if}</span>
             {:else if isIndicatorSelect(c) && r[c.fieldname!] && !settings.formatters?.[c.fieldname!]}<SelectIndicator value={r[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />
@@ -119,14 +119,6 @@
     border: 1px solid var(--border);
     border-radius: 2px;
     vertical-align: -1px;
-  }
-  .thumb {
-    width: 28px;
-    height: 28px;
-    object-fit: cover;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    display: block;
   }
   .badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .sort { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }

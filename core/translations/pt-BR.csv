@@ -1315,3 +1315,4 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0}: the record has no id; an import keeps the identity it is given,{0}: o registro não tem id; uma importação preserva a identidade que recebe,# internal/engine/import.go:75
 "{0}: value ""{1}"" is not one of the options","{0}: valor ""{1}"" não está entre as opções",# internal/engine/doc.go:2109
 "{0}: {1} ""{2}"" does not exist","{0}: {1} ""{2}"" não existe",# internal/engine/bulk.go:494
+Open image,Abrir imagem,# desk/src/lib/components/ImageCell.svelte:29
