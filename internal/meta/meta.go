@@ -1088,17 +1088,34 @@ func (r *Registry) validateFieldRenames(d *DocType, e func(string, ...any)) {
 		}
 	}
 	// a → b while a is also a live field is fine: the rename runs first and
-	// the new a is added after. a ↔ b is a swap, which no single migration
-	// can do — one of the two names is always occupied.
-	for prev, claimant := range renamedFrom {
-		other := d.Field(prev)
-		if other == nil {
+	// the new a is added after, and so is a chain, a → b with b → c, which
+	// runs c's rename first (#197). a ↔ b is a swap, which no single migration
+	// can do — one of the two names is always occupied — and so is any longer
+	// cycle. Every old name has one claimant, so from a field the claimants
+	// form a single path, and a cycle is a path that comes back.
+	reported := map[string]bool{}
+	for _, f := range d.Fields {
+		start := f.Fieldname
+		if renamedFrom[start] == "" || reported[start] {
 			continue
 		}
-		for _, back := range other.RenamedFrom {
-			if back == claimant {
-				e("fields %q and %q swap names; a swap needs a third name and a release in between", prev, claimant)
+		cycle := []string{start}
+		for cur := renamedFrom[start]; cur != "" && len(cycle) <= len(d.Fields); cur = renamedFrom[cur] {
+			if cur == start {
+				for _, n := range cycle {
+					reported[n] = true
+				}
+				if len(cycle) == 2 {
+					e("fields %q and %q swap names; a swap needs a third name and a release in between", cycle[0], cycle[1])
+				} else {
+					e("fields %s rename into each other in a cycle; break it with a third name and a release in between", strings.Join(quoteAll(cycle), ", "))
+				}
+				break
 			}
+			if d.Field(cur) == nil {
+				break
+			}
+			cycle = append(cycle, cur)
 		}
 	}
 	for _, prev := range d.RenamedFrom {
@@ -1113,6 +1130,14 @@ func (r *Registry) validateFieldRenames(d *DocType, e func(string, ...any)) {
 			e("renamedFrom %q and %q are the same table, there is nothing to rename", prev, d.Name)
 		}
 	}
+}
+
+func quoteAll(names []string) []string {
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = strconv.Quote(n)
+	}
+	return out
 }
 
 func validateReferences(d *DocType, e func(string, ...any)) {

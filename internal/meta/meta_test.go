@@ -183,6 +183,10 @@ func TestValidateRejectsBadRenamedFrom(t *testing.T) {
 		{"swap", "swap names", &DocType{Name: "A", Fields: []*Field{
 			{Fieldname: "x", Fieldtype: "Data", RenamedFrom: Names{"y"}},
 			{Fieldname: "y", Fieldtype: "Data", RenamedFrom: Names{"x"}}}}},
+		{"cycle", "in a cycle", &DocType{Name: "A", Fields: []*Field{
+			{Fieldname: "x", Fieldtype: "Data", RenamedFrom: Names{"z"}},
+			{Fieldname: "y", Fieldtype: "Data", RenamedFrom: Names{"x"}},
+			{Fieldname: "z", Fieldtype: "Data", RenamedFrom: Names{"y"}}}}},
 		{"doctype itself", "names the DocType itself", &DocType{Name: "A", RenamedFrom: Names{"A"},
 			Fields: []*Field{{Fieldname: "x", Fieldtype: "Data"}}}},
 		{"same table", "the same table", &DocType{Name: "My Thing", RenamedFrom: Names{"MyThing"},
@@ -197,6 +201,18 @@ func TestValidateRejectsBadRenamedFrom(t *testing.T) {
 				t.Fatalf("wanted an error mentioning %q, got %v", tc.want, err)
 			}
 		})
+	}
+}
+
+// TestValidateAcceptsARenameChain — a → b and b → c in one release is a chain,
+// which migrate orders (#197), not a cycle.
+func TestValidateAcceptsARenameChain(t *testing.T) {
+	r := NewRegistry()
+	r.Add(&DocType{Name: "A", Fields: []*Field{
+		{Fieldname: "department", Fieldtype: "Data", RenamedFrom: Names{"line"}},
+		{Fieldname: "section", Fieldtype: "Data", RenamedFrom: Names{"department"}}}})
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
 	}
 }
 

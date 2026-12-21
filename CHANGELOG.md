@@ -14,6 +14,15 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **A chain of field renames in one release keeps its data, in any declared order.** With `department` renamed from
+  `line` and `section` from `department`, migrate took the existing `department` column for one already renamed when
+  `department` was declared first: `section` got its data, the new `department` was an empty column and the data stayed
+  in an orphaned `line`, with migrate answering `ok`. The renames of a table now run in the order the data needs, and a
+  cycle of renames longer than a swap is refused when the meta loads, as a swap already was. `ddcore doctor` also counts
+  a field rename as retirable when its old name now belongs to another field. See `migrations`. (#197)
+
 ## 0.34.7 — 2026-12-20
 
 ### Changed

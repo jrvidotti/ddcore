@@ -56,6 +56,19 @@ A chain, for a database that skipped a release: `renamedFrom: ["a", "b"]`, oldes
 Renaming `a` to `b` and giving the freed name to a **new** field in the same release works:
 the rename runs before the add.
 
+So does a chain across fields in one release, where the new name of one field is the old name
+of another — `line` becomes `department` and `department` becomes `section`:
+
+```ts
+{ fieldname: "department", fieldtype: "Data", label: "Department", renamedFrom: "line" },
+{ fieldname: "section", fieldtype: "Data", label: "Section", renamedFrom: "department" },
+```
+
+The renames run in the order the data needs — `department → section`, then
+`line → department` — whatever order the fields are declared in. A swap (`a → b` with `b → a`)
+or any longer cycle has no such order: one of the names is always taken, so the meta refuses to
+load. Go through a third name, with a release in between.
+
 `renamedFrom` does not follow the places that name a field by string — `titleField`,
 `sortField`, `searchFields`, `uniqueKeys`, `fetchFrom`, a form script. Change those yourself;
 the meta refuses to load while any of them points at a field that is gone.
