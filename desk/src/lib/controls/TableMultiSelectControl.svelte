@@ -15,7 +15,7 @@
   import { multiSelectLinkField, multiSelectValues, withValue, withoutValue } from "./multiselect-state";
 
   let { field, value, onchange, doc = {}, readOnly = false, query = undefined, error = "", id = "", childMeta = undefined }:
-    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => LinkQuery; error?: string; id?: string;
+    { field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; query?: () => LinkQuery | Promise<LinkQuery>; error?: string; id?: string;
       /** The child DocType; read from the parent's meta when left out. */
       childMeta?: DocTypeMeta } = $props();
 

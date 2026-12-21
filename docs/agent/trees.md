@@ -162,6 +162,26 @@ so a branch granted in the middle still has a top.
 On a form, the parent field's picker offers groups only, and never the document itself or
 one of its descendants. A `frm.setQuery` on the field replaces that.
 
+## Ticking several nodes in a dialog
+
+A `ddcore.ui.Dialog` field of type `Tree MultiSelect`, with the tree DocType in `options`, shows the
+tree with a checkbox per node and hands the script the list of ticked ids. `dlg.setQuery` chooses the
+nodes shown (`filters`, kept with the branches that lead to them) and the ones that take a tick
+(`selectable`), and runs again when another field of the dialog changes:
+
+```ts
+const dlg = ddcore.ui.Dialog({
+  title: __("Include groups"),
+  fields: [{ fieldname: "groups", fieldtype: "Tree MultiSelect", options: "Product Category", label: "Groups" }],
+  primaryAction(values) { values.groups; /* ["CAT-001", "CAT-042"] */ },
+});
+dlg.setQuery("groups", () => ({ filters: [["active", "=", 1]], selectable: [["level", "=", "Group"]] }));
+dlg.show();
+```
+
+It reads the tree through the list path, so permissions, scopes and shares hold. Only a dialog has it
+for now: a DocType cannot declare a `Tree MultiSelect` field. See `form-api`.
+
 ## Limitations
 
 - No drag-and-drop: a document is moved by editing its parent on the form.

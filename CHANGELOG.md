@@ -14,6 +14,16 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A dialog can tick several nodes of a tree (#198).** A `ddcore.ui.Dialog` field of type `Tree MultiSelect`, with
+  a tree DocType in `options`, shows the tree with a checkbox per node, branches to open and a search, and its value is
+  the list of ticked ids. Ticking a branch ticks what it holds. `dlg.setQuery` chooses the nodes shown (`filters`) and,
+  with the new `selectable`, the ones that take a tick; it runs again when another field of the dialog changes. Dialog
+  only for now. See `form-api` and `trees`.
+- **A dialog's `setQuery` may return a promise**, to ask the server what to offer before a Link, a Table MultiSelect or
+  a Tree MultiSelect searches (#198).
+
 ## 0.34.7 — 2026-12-20
 
 ### Changed

@@ -10,7 +10,9 @@ export interface LinkOptions { rows: any[]; first: string[]; firstLabel?: string
  * Searches a target as the field's query asks. The ones to put first are searched by their ids, next to the ordinary
  * search: its page may not reach them. The filters and the typed text hold for both, and so do the reader's permissions.
  */
-export async function queryOptions(target: string, text: string, query: LinkQuery | undefined, limit: number, titleField?: string): Promise<LinkOptions> {
+export async function queryOptions(target: string, text: string, asked: LinkQuery | Promise<LinkQuery> | undefined, limit: number, titleField?: string): Promise<LinkOptions> {
+  // a dialog's setQuery may answer with a promise, after a call to the server; an answer at hand searches at once
+  const query = typeof (asked as any)?.then === "function" ? await asked : (asked as LinkQuery | undefined);
   const filters = query?.filters;
   const wanted = [...new Set((query?.first ?? []).filter(Boolean))];
   const titled: [string?] = titleField ? [titleField] : [];
