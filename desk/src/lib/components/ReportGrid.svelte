@@ -7,6 +7,7 @@
   import { __ } from "$lib/boot.svelte";
   import { formatValue, isIndicatorSelect } from "$lib/format";
   import SelectIndicator from "$lib/components/SelectIndicator.svelte";
+  import ImageCell from "$lib/components/ImageCell.svelte";
   import { getLinkTitle } from "$lib/titles.svelte";
   import { isNumericFieldtype, type GridFilter } from "$lib/meta";
   import { downloadTable, exportCell, exportTable, type GridSortState } from "$lib/grid-rows";
@@ -90,8 +91,10 @@
   }
 </script>
 
-{#snippet cell(c: any, r: any)}
-  {#if c.fieldtype === "Link" && isSubtotal(r)}{r[c.fieldname] ?? ""}
+<!-- link: whether an image opens itself (not inside a cell's button) -->
+{#snippet cell(c: any, r: any, link = true)}
+  {#if c.fieldtype === "Attach Image" && !isSubtotal(r)}<ImageCell value={r[c.fieldname]} {link} />
+  {:else if c.fieldtype === "Link" && isSubtotal(r)}{r[c.fieldname] ?? ""}
   {:else if c.fieldtype === "Link" && r[c.fieldname]}{getLinkTitle(c.options, r[c.fieldname], c.linkTitleField) || r[c.fieldname]}
   {:else if (c.fieldname === "status" || isIndicatorSelect(c)) && r[c.fieldname]}<SelectIndicator value={r[c.fieldname]} field={c} iconOnly={c.optionIconOnly} />
   {:else}<span style:color={c.fieldtype === "Currency" && r[c.fieldname] < 0 ? "var(--red)" : undefined}>{formatValue(r[c.fieldname], c)}</span>{/if}
@@ -137,7 +140,7 @@
             <td class:num={num(c)} onclick={forwardCellClick}>
               {#if sub}{@render cell(c, r)}
               {:else if clickable.has(c.fieldname) && r[c.fieldname] != null && r[c.fieldname] !== ""}
-                <button type="button" class="cell-click" onclick={() => oncellclick?.(c.fieldname, r)}>{@render cell(c, r)}</button>
+                <button type="button" class="cell-click" onclick={() => oncellclick?.(c.fieldname, r)}>{@render cell(c, r, false)}</button>
               {:else if c.fieldtype === "Link" && r[c.fieldname]}
                 <a href={`${wsPrefix}/${seg(c.options)}/${encodeURIComponent(r[c.fieldname])}`} title={r[c.fieldname]}>{@render cell(c, r)}</a>
               {:else}{@render cell(c, r)}{/if}

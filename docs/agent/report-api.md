@@ -145,6 +145,11 @@ execute(f) {
 A column draws its values as indicators when it carries a Select's `optionColors` or
 `optionIcons` (and `optionIconOnly`), as a field does (see `fieldtypes`); a column named
 `status` is an indicator either way.
+An `Attach Image` column draws its value — a file URL, `/files/…` or `/private/files/…` — as a
+thumbnail (the variant `ddcore.files.thumbUrl` names, loaded as it scrolls into view) that opens
+the image in a new tab without counting as a click on the row; an empty value draws nothing, and
+an export carries the URL. A private file is fetched with the user's session, so the File's read
+access applies: `{ fieldname: "photo", label: _("Photo"), fieldtype: "Attach Image", width: 64 }`.
 A `Report` field shows a report inside a form, its filters taken from the document
 (`reportFilters: { course: "id" }`); see `fieldtypes`, "Form grids".
 

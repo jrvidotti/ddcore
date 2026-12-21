@@ -8,6 +8,7 @@
   import { evalExpr } from "$lib/expr";
   import { formatValue, isIndicatorSelect } from "$lib/format";
   import SelectIndicator from "$lib/components/SelectIndicator.svelte";
+  import ImageCell from "$lib/components/ImageCell.svelte";
   import { __ } from "$lib/boot.svelte";
   import { confirm, dialog } from "$lib/ui.svelte";
   import type { FormController } from "$lib/form.svelte";
@@ -154,11 +155,13 @@
   {:else}{c.label}{#if sorted} {sorted === "asc" ? "↑" : "↓"}{/if}{@render marks(c, inButton)}{/if}
 {/snippet}
 
-{#snippet shown(c: Field, row: any, empty: string)}
-  {#if isIndicatorSelect(c) && row[c.fieldname!]}<SelectIndicator value={row[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />{:else}{formatValue(row[c.fieldname!], c) || empty}{/if}
+<!-- link: whether an Attach Image's thumbnail opens the image (not inside a cell's button) -->
+{#snippet shown(c: Field, row: any, empty: string, link = true)}
+  {#if c.fieldtype === "Attach Image" && row[c.fieldname!]}<ImageCell value={row[c.fieldname!]} {link} />
+  {:else if isIndicatorSelect(c) && row[c.fieldname!]}<SelectIndicator value={row[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />{:else}{formatValue(row[c.fieldname!], c) || empty}{/if}
 {/snippet}
 
-<!-- a cell: in dialog mode a value (a file, a clickable value); inline, the control or the read-only value -->
+<!-- a cell: in dialog mode a value (a file, an image, a clickable value); inline, the control or the read-only value -->
 {#snippet cell(c: Field, row: any)}
   {#if dialogOnly}
     {#if c.fieldtype === "Attach" && row[c.fieldname!]}
@@ -167,7 +170,9 @@
         <Icon name="paperclip" size={14} /><span class="file-stem">{file.stem}</span><span class="file-extension">{file.extension}</span>
       </a>
     {:else if clickable.has(c.fieldname!)}
-      <button type="button" class="cell-click cell-value" title={formatValue(row[c.fieldname!], c)} onclick={() => frm.clickCell(field.fieldname!, c.fieldname!, row)}>{@render shown(c, row, "—")}</button>
+      <button type="button" class="cell-click cell-value" title={formatValue(row[c.fieldname!], c)} onclick={() => frm.clickCell(field.fieldname!, c.fieldname!, row)}>{@render shown(c, row, "—", false)}</button>
+    {:else if c.fieldtype === "Attach Image" && row[c.fieldname!]}
+      <ImageCell value={row[c.fieldname!]} />
     {:else}
       <span class="cell-value" title={formatValue(row[c.fieldname!], c)}>{@render shown(c, row, "—")}</span>
     {/if}
@@ -176,7 +181,7 @@
   {:else if rowEditable(c, row) && (!c.dependsOn || evalExpr(c.dependsOn, row, frm.doc))}
     <div data-own-click style="display:contents"><Control field={c} value={row[c.fieldname!]} onchange={(v) => { row[c.fieldname!] = v; frm.trigger(field.fieldname!, childMeta.name, row.id, row, [c.fieldname!]); }} doc={row} compact inGrid /></div>
   {:else if clickable.has(c.fieldname!)}
-    <button type="button" class="cell-click" onclick={() => frm.clickCell(field.fieldname!, c.fieldname!, row)}>{@render shown(c, row, "")}</button>
+    <button type="button" class="cell-click" onclick={() => frm.clickCell(field.fieldname!, c.fieldname!, row)}>{@render shown(c, row, "", false)}</button>
   {:else}
     <span>{@render shown(c, row, "")}</span>
   {/if}

@@ -303,3 +303,69 @@ describe("ReportGrid subtotal rows", () => {
     g.done();
   });
 });
+
+describe("ReportGrid Attach Image columns", () => {
+  const columns = [
+    { fieldname: "item", fieldtype: "Data", label: "Item" },
+    { fieldname: "photo", fieldtype: "Attach Image", label: "Photo", width: 64 },
+  ];
+  const rows = [{ item: "Shirt", photo: "/files/2b1c.jpg" }, { item: "Cap", photo: "" }, { item: "Bag", photo: "/private/files/9f.png" }];
+  const photoCell = (g: ReturnType<typeof setup>, row: number) => g.target.querySelectorAll("tbody tr")[row].querySelectorAll("td")[1];
+
+  it("draws a lazy thumbnail that opens the image in a new tab, and nothing for an empty value", () => {
+    const g = setup({ columns, rows });
+    const link = photoCell(g, 0).querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/files/2b1c.jpg");
+    expect(link.getAttribute("target")).toBe("_blank");
+    const img = link.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe("/files/2b1c.jpg?w=64");
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(photoCell(g, 1).innerHTML.replace(/<!---->/g, "").trim()).toBe("");
+    // a private file is fetched at its own URL, under the File's read access
+    expect(photoCell(g, 2).querySelector("img")!.getAttribute("src")).toBe("/private/files/9f.png");
+    g.done();
+  });
+
+  it("draws an icon for an image that does not load, still opening it; a value that is no URL stays text", () => {
+    const g = setup({ columns, rows: [{ item: "Shirt", photo: "/files/gone.png" }, { item: "Cap", photo: "photo.png" }] });
+    photoCell(g, 0).querySelector("img")!.dispatchEvent(new Event("error"));
+    flushSync();
+    expect(photoCell(g, 0).querySelector("img")).toBeNull();
+    expect(photoCell(g, 0).querySelector("a svg")).not.toBeNull();
+    expect(photoCell(g, 1).querySelector("a, img")).toBeNull();
+    expect(photoCell(g, 1).textContent?.trim()).toBe("photo.png");
+    g.done();
+  });
+
+  it("opening the image is not a click on the row", () => {
+    const onrowclick = vi.fn();
+    const g = setup({ columns, rows, onrowclick });
+    const link = photoCell(g, 0).querySelector("a")!;
+    link.addEventListener("click", (e) => e.preventDefault()); // no real navigation in jsdom
+    g.click(link);
+    expect(onrowclick).not.toHaveBeenCalled();
+    g.click(photoCell(g, 0).previousElementSibling);
+    expect(onrowclick).toHaveBeenCalledOnce();
+    g.done();
+  });
+
+  it("in a clickable column the thumbnail is the cell's button, with no link of its own", () => {
+    const oncellclick = vi.fn();
+    const g = setup({ columns, rows, clickable: new Set(["photo"]), oncellclick });
+    const button = photoCell(g, 0).querySelector("button.cell-click")!;
+    expect(button.querySelector("a")).toBeNull();
+    expect(button.querySelector("img")!.getAttribute("src")).toBe("/files/2b1c.jpg?w=64");
+    g.click(button);
+    expect(oncellclick).toHaveBeenCalledWith("photo", rows[0]);
+    g.done();
+  });
+
+  it("exports the image's URL", () => {
+    downloads.length = 0;
+    const g = setup({ columns, rows, exportable: true });
+    g.click(g.target.querySelector('.grid-toolbar button[aria-label="Export CSV"]'));
+    const [, , , cells] = downloads[0];
+    expect(cells.map((r: any[]) => r[1])).toEqual(["/files/2b1c.jpg", "", "/private/files/9f.png"]);
+    g.done();
+  });
+});

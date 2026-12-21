@@ -41,7 +41,7 @@ Actor,Autor,# core.doctypes.audit_event.audit_event.doctype
 Actual result,Resultado obtido,# core/mail/feedback.mail.ts:45
 Add a column,Adicionar uma coluna,# desk/src/lib/components/views/ColumnMenu.svelte:92
 Add child,Adicionar filho,# desk/src/lib/components/views/TreeView.svelte:160
-Add row,Adicionar linha,# desk/src/lib/controls/Grid.svelte:252
+Add row,Adicionar linha,# desk/src/lib/controls/Grid.svelte:257
 Add {0},Adicionar {0},# desk/src/lib/controls/TableMultiSelectControl.svelte:93
 Address,Endereço,# desk/src/lib/components/Profile.svelte:243
 Admin has no account at the identity provider to change,Admin não tem conta no provedor de identidade para alterar,# internal/engine/pocketid.go:523
@@ -64,7 +64,7 @@ An account was created for you on {0}. Choose a password to get in.,Uma conta fo
 An invited person chooses their own password: clear the New password field,Quem é convidado escolhe a própria senha: limpe o campo Nova senha,# core/doctypes/user/user.form.ts:107
 Another column already fills this field,Outra coluna já preenche este campo,# internal/engine/data_import.go:442
 Applicable For,Aplicável Para,# core.doctypes.user_permission.user_permission.doctype
-Apply,Aplicar,# desk/src/lib/controls/Grid.svelte:86
+Apply,Aplicar,# desk/src/lib/controls/Grid.svelte:87
 Apps reloaded,Apps recarregadas,# desk/src/routes/+layout.svelte:176
 Arguments,Argumentos,# core.doctypes.email_delivery.email_delivery.doctype
 "Ask an administrator to give you a role, then sign in again.",Peça a um administrador que lhe atribua um papel e entre novamente.,# desk/src/routes/app/+page.svelte:35
@@ -153,7 +153,7 @@ Choose where to sign in,Escolha onde entrar,# internal/engine/credentials.go:299
 "Chromium PDF conversion failed: {0}, output: {1}","Falha na conversão de PDF via Chromium: {0}, saída: {1}",# internal/print/pdf.go:220
 Clear,Limpar,# desk/src/lib/components/DocHistory.svelte:83
 Clear filters,Limpar filtros,# desk/src/lib/components/ListView.svelte:636
-Clear selection,Limpar seleção,# desk/src/lib/components/ReportGrid.svelte:106
+Clear selection,Limpar seleção,# desk/src/lib/components/ReportGrid.svelte:112
 Clear {0} ({1}),Limpar {0} ({1}),# desk/src/lib/controls/LinkControl.svelte:153
 Click a shape to delete it,Clique em uma forma para apagá-la,# desk/src/lib/controls/GeolocationControl.svelte:220
 Click the map to add a point,Clique no mapa para adicionar um ponto,# desk/src/lib/controls/GeolocationControl.svelte:217
@@ -207,12 +207,12 @@ Day/month/year,Dia/mês/ano,# desk/src/lib/components/DataImportModal.svelte:155
 Decimal separator,Separador decimal,# desk/src/lib/components/DataImportModal.svelte:160
 Default,Padrão,# desk/src/lib/components/PrintView.svelte:176
 Delete,Excluir,# desk/src/lib/components/Dialogs.svelte:102
-Delete attachment,Excluir anexo,# desk/src/lib/controls/Grid.svelte:99
-Delete selected,Excluir selecionadas,# desk/src/lib/controls/Grid.svelte:69
-Delete this attachment?,Excluir este anexo?,# desk/src/lib/controls/Grid.svelte:102
+Delete attachment,Excluir anexo,# desk/src/lib/controls/Grid.svelte:100
+Delete selected,Excluir selecionadas,# desk/src/lib/controls/Grid.svelte:70
+Delete this attachment?,Excluir este anexo?,# desk/src/lib/controls/Grid.svelte:103
 Delete this comment?,Excluir este comentário?,# desk/src/lib/components/DocSidebar.svelte:118
 Delete {0} record(s)?,Apagar {0} registro(s)?,# desk/src/lib/components/ListView.svelte:439
-Delete {0} rows?,Excluir {0} linhas?,# desk/src/lib/controls/Grid.svelte:69
+Delete {0} rows?,Excluir {0} linhas?,# desk/src/lib/controls/Grid.svelte:70
 Delete {0}?,Apagar {0}?,# desk/src/lib/components/FormView.svelte:340
 Deleted,Apagado,# desk/src/lib/form.svelte.ts:701
 Deleted this document,Apagou este documento,# desk/src/lib/components/DocHistory.svelte:120
@@ -252,7 +252,7 @@ Duplicate value,Valor duplicado,# internal/engine/bulk.go:389
 Duplicate value in {0},Valor duplicado em {0},# internal/engine/doc.go:2286
 E-mail,E-mail,# desk/src/routes/login/+page.svelte:24
 Edit,Editar,# desk/src/lib/components/DocSidebar.svelte:337
-Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:175
+Edit row,Editar linha,# desk/src/lib/controls/Grid.svelte:180
 Edit {0},Editar {0},# desk/src/lib/components/FormView.svelte:316
 Email,E-mail,# desk/src/lib/components/Profile.svelte:165
 Email Delivery,Entrega de E-mail,# core.doctypes.email_delivery.email_delivery.doctype
@@ -534,12 +534,12 @@ No permission to revoke this task,Sem permissão para revogar esta tarefa,# inte
 No permission to submit {0},Sem permissão para enviar {0},# internal/engine/doc.go:713
 No permission to write {0},Sem permissão para alterar {0},# internal/engine/bulk.go:158
 No recipient,Sem destinatário,# internal/engine/mailqueue.go:125
-No records,Nenhum registro,# desk/src/lib/components/ReportGrid.svelte:145
+No records,Nenhum registro,# desk/src/lib/components/ReportGrid.svelte:151
 No records in this period,Nenhum registro neste período,# desk/src/lib/components/views/GanttView.svelte:81
 No report permission on {0},Sem permissão de relatório em {0},# internal/api/api.go:1697
 No results,Nenhum resultado,# desk/src/lib/components/SearchPalette.svelte:109
-No rows,Nenhuma linha,# desk/src/lib/controls/Grid.svelte:246
-No rows match the filters,Nenhuma linha corresponde aos filtros,# desk/src/lib/components/ReportGrid.svelte:145
+No rows,Nenhuma linha,# desk/src/lib/controls/Grid.svelte:251
+No rows match the filters,Nenhuma linha corresponde aos filtros,# desk/src/lib/components/ReportGrid.svelte:151
 No tasks found,Nenhuma tarefa encontrada,# desk/src/routes/app/todo/+page.svelte:331
 No unread notifications,Nenhuma notificação não lida,# desk/src/routes/app/notifications/+page.svelte:34
 No workflow configured for {0},Nenhum workflow configurado para {0},# internal/engine/workflow.go:121
@@ -587,7 +587,8 @@ Only submitted documents can be cancelled,Só documentos enviados podem ser canc
 Open,Aberto,# core.doctypes.todo.todo.doctype
 Open document,Abrir documento,# core/mail/notification.mail.ts:22
 Open feedback,Abrir feedback,# core/mail/feedback.mail.ts:63
-Open file,Abrir arquivo,# desk/src/lib/controls/Grid.svelte:166
+Open file,Abrir arquivo,# desk/src/lib/controls/Grid.svelte:169
+Open image,Abrir imagem,# desk/src/lib/components/ImageCell.svelte:29
 Open menu,Abrir menu,# desk/src/routes/+layout.svelte:211
 Open the date picker,Abrir seletor de data,# desk/src/lib/controls/DateControl.svelte:87
 Open the full form,Abrir o formulário completo,# desk/src/lib/quick-create.ts:55
@@ -725,8 +726,8 @@ Secret {0} is not configured on this site,O segredo {0} não está configurado n
 See the full history,Ver histórico completo,# desk/src/lib/components/DocHistory.svelte:186
 See what will be sent,Ver o que será enviado,# desk/src/lib/components/FeedbackModal.svelte:390
 Seen,Visto,# core.doctypes.error_log.error_log.doctype
-Select all,Selecionar todos,# desk/src/lib/components/ReportGrid.svelte:116
-Select row {0},Selecionar linha {0},# desk/src/lib/components/ReportGrid.svelte:131
+Select all,Selecionar todos,# desk/src/lib/components/ReportGrid.svelte:122
+Select row {0},Selecionar linha {0},# desk/src/lib/components/ReportGrid.svelte:137
 Select {0},Selecionar {0},# desk/src/lib/components/views/CardView.svelte:53
 Self-approval is not allowed for action '{0}' on {1} {2},Auto-aprovação não é permitida para a ação '{0}' em {1} {2},# internal/engine/workflow.go:170
 Send,Enviar,# desk/src/lib/components/FeedbackModal.svelte:261
@@ -793,7 +794,7 @@ Single sign-on failed. Try again.,O login único (SSO) falhou. Tente novamente.,
 Size,Tamanho,# desk/src/lib/controls/AttachControl.svelte:72
 Slug,Slug,# core.doctypes.site_tenant.site_tenant.doctype
 "Someone asked to reset the password for this account on {0}. If it was not you, ignore this message: nothing has changed.","Alguém pediu para redefinir a senha desta conta em {0}. Se não foi você, ignore esta mensagem: nada mudou.",# core/mail/reset.mail.ts:16
-Sort by {0},Ordenar por {0},# desk/src/lib/components/ReportGrid.svelte:120
+Sort by {0},Ordenar por {0},# desk/src/lib/components/ReportGrid.svelte:126
 Source,Origem,# core.doctypes.error_log.error_log.doctype
 Spreadsheet format {0} is not supported: use xlsx or csv,O formato de planilha {0} não é suportado: use xlsx ou csv,# internal/engine/spreadsheet.go:123
 Standard,Padrão,# desk/src/lib/components/PrintView.svelte:39
@@ -924,7 +925,7 @@ Too many attempts. Try again later.,Muitas tentativas. Tente novamente mais tard
 Too many changes in a short time. Try again later.,Muitas alterações em pouco tempo. Tente novamente mais tarde.,# internal/api/portal.go:148
 Too many feedbacks,Feedbacks demais,# internal/engine/feedback.go:215
 Too many files,Arquivos demais,# internal/api/feedback.go:78
-Total,Total,# desk/src/lib/components/ReportGrid.svelte:85
+Total,Total,# desk/src/lib/components/ReportGrid.svelte:89
 Tree,Árvore,# desk/src/lib/components/ListView.svelte:551
 Try again,Tentar novamente,# desk/src/lib/components/PrintView.svelte:218
 Two sheets are named {0},Duas planilhas se chamam {0},# internal/engine/spreadsheet.go:176
@@ -971,7 +972,7 @@ Vault secret key ({0}) is not configured on this site,Chave secreta do cofre ({0
 Vault secret name cannot be empty,Nome do segredo do cofre não pode ser vazio,# internal/engine/vault.go:151
 "Vault secret {0} opens under neither {1} nor {2}; delete or set it again, or provide the key it was written with","O segredo do cofre {0} não abre nem com {1} nem com {2}; apague-o ou grave-o de novo, ou forneça a chave com que foi gravado",# internal/engine/vault_rekey.go:191
 Version,Versão,# core.doctypes.feedback.feedback.doctype
-View row,Visualizar linha,# desk/src/lib/controls/Grid.svelte:175
+View row,Visualizar linha,# desk/src/lib/controls/Grid.svelte:180
 Viewing as {0},Vendo como {0},# desk/src/lib/components/ImpersonationBanner.svelte:27
 Webhook,Webhook,# core.doctypes.webhook.webhook.doctype
 Webhook Delivery,Entrega de Webhook,# core.doctypes.webhook_delivery.webhook_delivery.doctype
@@ -1254,7 +1255,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} rows have errors and will be skipped. Import the other {1}?,{0} linhas têm erro e serão ignoradas. Importar as outras {1}?,# desk/src/lib/components/DataImportModal.svelte:113
 {0} rows imported,{0} linhas importadas,# desk/src/lib/components/DataImportModal.svelte:119
 "{0} rows read: {1} can be imported, {2} have errors.","{0} linhas lidas: {1} podem ser importadas, {2} têm erro.",# desk/src/lib/components/DataImportModal.svelte:207
-{0} selected,{0} selecionadas,# desk/src/lib/components/ReportGrid.svelte:104
+{0} selected,{0} selecionadas,# desk/src/lib/components/ReportGrid.svelte:110
 {0} session(s) ended,{0} sessão(ões) encerrada(s),# desk/src/lib/components/Profile.svelte:128
 {0} shared {1} {2} with you,{0} compartilhou {1} {2} com você,# internal/engine/share.go:365
 "{0} takes 12 or 13 digits for an EAN-13 barcode: ""{1}""","{0} aceita 12 ou 13 dígitos para um código de barras EAN-13: ""{1}""",# internal/barcode/barcode.go:164
