@@ -29,6 +29,7 @@ Messages and labels come back in the user's language (`User.language`, or the si
 
 | Tool | Same as |
 | --- | --- |
+| `whoami` | the user, how they signed in, and on a site with tenancy `site.tenant` of `GET /api/boot`: the space and the tenants they may name |
 | `list_doctypes` | the DocTypes in `GET /api/boot`: the ones the user may read |
 | `get_doctype` | `GET /api/meta/<doctype>` |
 | `list_docs` | `GET /api/resource/<doctype>` (`filters`, `or_filters`, `fields`, `order_by`, `group_by`, `limit`, `start`, `with_count`) |
@@ -162,8 +163,25 @@ claude mcp add --transport http gestao https://gestao.example.com/api/mcp \
 
 On a site with tenancy the calls work in one of the person's own spaces, as REST does:
 - an API key works in the space of its row;
-- a provider's token lands where the desk lands the person;
-- `X-Tenant: <slug>` picks another space they work in, and a tenant they do not work in is refused.
+- a provider's token lands where the desk lands the person — for an operator too, which is the
+  tenant they last worked in on the desk, or the platform space;
+- `X-Tenant: <slug>` picks another space they work in, and a tenant they do not work in is refused;
+- `?tenant=<slug>` on the address does the same for a client that cannot send a header, and pins
+  a connector to one space: `https://gestao.example.com/api/mcp?tenant=modaverao`. An empty value
+  names the platform space. Sending it with an `X-Tenant` that names another space is refused.
+
+Pin a connector when the space matters. Where the desk lands a person moves whenever they switch
+tenant on the desk, and a connector that only lands follows it.
+
+With `?tenant=` the protected-resource document and the `401` name that address as the resource,
+as RFC 9728 asks. A provider that turns the requested `resource` into the token's audience
+(RFC 8707) puts the address with `?tenant=` there, and ddcore accepts it when
+`DDCORE_MCP_AUDIENCE` is not set. Keycloak's audience comes from its mapper and does not change.
+
+The `whoami` tool says who the connection is signed in as, the space its calls work in
+(`tenant.id`, `""` for the platform space) and the tenants the person may name. The server's
+instructions also say it. A call that needs a tenant and ran in the platform space is refused
+with a note that names `X-Tenant` and `?tenant=`.
 
 A tenant's System Manager may use the users' MCP. The operator's `/mcp` stays refused to them
 (see `tenancy`).

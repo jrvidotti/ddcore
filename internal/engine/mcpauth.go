@@ -3,6 +3,8 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -32,6 +34,16 @@ func WithMCP(ctx context.Context, method string) context.Context {
 // a request that did not come through it.
 func MCPSignIn(ctx context.Context) string { v, _ := ctx.Value(mcpKey{}).(string); return v }
 
+// MCPResource is the users' MCP's resource identifier on a site served at
+// base: its address, with the ?tenant= a connector is pinned to, if any.
+func MCPResource(base string, tenant *string) string {
+	u := config.ResourceURL(base)
+	if tenant != nil {
+		u += "?tenant=" + url.QueryEscape(*tenant)
+	}
+	return u
+}
+
 // SignInMCP names a sign-in through the users' MCP: "mcp:api_key", or
 // "mcp:sso:<provider>" for a provider's access token.
 func SignInMCP(method string) string { return "mcp:" + method }
@@ -43,12 +55,12 @@ func SignInMCP(method string) string { return "mcp:" + method }
 // else the address the provider vouches for, linked here on first use. A
 // token never creates an account and never maps groups to roles: those happen
 // when the person signs in to the desk. method is the sign-in to record.
-func (e *Engine) MCPBearerUser(ctx context.Context, raw, ip string) (user, method string, err error) {
+func (e *Engine) MCPBearerUser(ctx context.Context, raw, ip string, tenant *string) (user, method string, err error) {
 	m := e.Cfg.MCP
 	if !m.OAuth() {
 		return "", "", cerr.Auth("This server accepts API keys only (Authorization: token key:secret)")
 	}
-	user, err = e.mcpBearerUser(ctx, m, raw, ip)
+	user, err = e.mcpBearerUser(ctx, m, raw, ip, tenant)
 	if err != nil {
 		var ce *cerr.Error
 		if !errors.As(err, &ce) {
@@ -60,15 +72,25 @@ func (e *Engine) MCPBearerUser(ctx context.Context, raw, ip string) (user, metho
 	return user, SignInMCP(SignInSSO(m.Provider)), nil
 }
 
-func (e *Engine) mcpBearerUser(ctx context.Context, m config.MCP, raw, ip string) (string, error) {
+func (e *Engine) mcpBearerUser(ctx context.Context, m config.MCP, raw, ip string, tenant *string) (string, error) {
 	cl, err := e.oidcClientFor(ctx, m.Provider)
 	if err != nil {
 		return "", err
 	}
 	octx := oidcCtx(ctx)
-	tok, err := cl.provider.Verifier(&oidc.Config{ClientID: m.AudienceFor(e.Cfg.SiteURL)}).Verify(octx, raw)
+	tok, err := cl.provider.Verifier(&oidc.Config{SkipClientIDCheck: true}).Verify(octx, raw)
 	if err != nil {
 		return "", err
+	}
+	// The audience is the site's MCP. A provider that makes the requested
+	// resource the audience (RFC 8707) names the address the connector was
+	// given, ?tenant= included, so that one is the site's MCP too (#188).
+	audiences := []string{m.AudienceFor(e.Cfg.SiteURL)}
+	if tenant != nil && m.Audience == "" {
+		audiences = append(audiences, MCPResource(e.Cfg.SiteURL, tenant))
+	}
+	if !slices.ContainsFunc(tok.Audience, func(a string) bool { return slices.Contains(audiences, a) }) {
+		return "", fmt.Errorf("the token's audience %v is not this site's MCP (%s)", tok.Audience, audiences[0])
 	}
 	var claims struct {
 		Typ           string `json:"typ"`
@@ -106,6 +128,9 @@ func (e *Engine) mcpBearerUser(ctx context.Context, m config.MCP, raw, ip string
 	}
 	space, err := e.LandingSpace(ctx, account)
 	if err != nil {
+		return "", err
+	}
+	if space, err = e.signInSpace(ctx, account, space); err != nil {
 		return "", err
 	}
 	var user string

@@ -508,10 +508,13 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		usersMCP := isUsersMCP(r)
 		if h := r.Header.Get("Authorization"); usersMCP && strings.HasPrefix(strings.ToLower(h), "bearer ") {
 			var err error
-			if u, mcpMethod, err = s.E.MCPBearerUser(r.Context(), strings.TrimSpace(h[7:]), clientIP(r)); err != nil {
+			if u, mcpMethod, err = s.E.MCPBearerUser(r.Context(), strings.TrimSpace(h[7:]), clientIP(r), mcpTenantParam(r)); err != nil {
 				s.mcpUnauthorized(w, r, err)
 				return
 			}
+			// a token names no space and opens no session: it lands where
+			// the desk lands the person, an operator too (#188)
+			req.Sessionless = true
 		} else if strings.HasPrefix(strings.ToLower(h), "token ") {
 			apiKey = true
 			var keySpace string
@@ -571,6 +574,17 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		// An empty header names the platform space; no header names nothing.
 		if _, ok := r.Header["X-Tenant"]; ok && real == "" {
 			req.Header, req.HeaderSet = strings.TrimSpace(r.Header.Get("X-Tenant")), true
+		}
+		// The users' MCP also takes the space in its URL, /api/mcp?tenant=<slug>,
+		// for a client that cannot send a header: what a connector is pinned
+		// to, under the same checks as X-Tenant (#188).
+		if q, ok := r.URL.Query()["tenant"]; ok && usersMCP && real == "" {
+			slug := strings.TrimSpace(q[0])
+			if req.HeaderSet && req.Header != slug {
+				s.writeErr(w, r, cerr.Validation("X-Tenant and ?tenant= name different spaces"))
+				return
+			}
+			req.Header, req.HeaderSet = slug, true
 		}
 		ctx, err := s.E.RequestSpace(r.Context(), u, req)
 		if err != nil {

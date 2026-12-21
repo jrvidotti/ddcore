@@ -419,6 +419,22 @@ func (e *Engine) LandingSpace(ctx context.Context, user string) (string, error) 
 	return space, nil
 }
 
+// signInSpace is where a sign-in reads and writes the person's own row — the
+// identity it links, the roles groups map to — for one who lands in landing.
+// That is the space they land in, where a membership is, except for an
+// operator who lands in a tenant: their row is the platform space's, and the
+// tenant has none to find (#188). The session still works where they land.
+func (e *Engine) signInSpace(ctx context.Context, user, landing string) (string, error) {
+	if landing == "" {
+		return "", nil
+	}
+	operator, err := e.CanEnterTenants(ctx, user)
+	if err != nil || operator {
+		return "", err
+	}
+	return landing, nil
+}
+
 func (e *Engine) landing(ctx context.Context, user string, last *string) (string, error) {
 	if user == "Admin" {
 		if last != nil && (*last == "" || e.checkTenant(ctx, nil, *last) == nil) {
