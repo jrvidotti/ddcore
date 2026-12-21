@@ -826,41 +826,93 @@ func planRenames(c *catalog, reg *meta.Registry, names []string) (tables, column
 		if cols == nil {
 			continue // a table being created has nothing to rename
 		}
-		for _, f := range d.DataFields() {
-			if _, newOK := cols[f.Fieldname]; newOK {
-				// Already renamed. And necessarily a skip rather than a
-				// refusal: a release that renames a → b and gives the freed
-				// name to a new field leaves exactly this shape behind, so
-				// there is nothing here to tell the two apart.
-				continue
+		for _, mv := range columnRenames(d.DataFields(), cols) {
+			f, prev := mv.field, mv.from
+			columns = append(columns, Statement{
+				SQL:  fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s;", Ident(t), Ident(prev), Ident(f.Fieldname)),
+				Kind: KindRenameColumn, Doctype: d.Name, Table: t, Column: f.Fieldname, OldName: prev,
+			})
+			if renamedCols[t] == nil {
+				renamedCols[t] = map[string]string{}
 			}
-			for _, prev := range f.RenamedFrom {
-				typ, oldOK := cols[prev]
-				if !oldOK || prev == f.Fieldname {
-					continue
+			renamedCols[t][f.Fieldname] = prev
+			if old := c.fieldIndexName(t, prev); old != "" {
+				name := meta.IndexName(t, f.Fieldname)
+				if st := c.renameIndex(old, name); st != nil {
+					columns = append(columns, st...)
+					renamedIdx[name] = prev
 				}
-				columns = append(columns, Statement{
-					SQL:  fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s;", Ident(t), Ident(prev), Ident(f.Fieldname)),
-					Kind: KindRenameColumn, Doctype: d.Name, Table: t, Column: f.Fieldname, OldName: prev,
-				})
-				cols[f.Fieldname] = typ
-				delete(cols, prev)
-				if renamedCols[t] == nil {
-					renamedCols[t] = map[string]string{}
-				}
-				renamedCols[t][f.Fieldname] = prev
-				if old := c.fieldIndexName(t, prev); old != "" {
-					name := meta.IndexName(t, f.Fieldname)
-					if st := c.renameIndex(old, name); st != nil {
-						columns = append(columns, st...)
-						renamedIdx[name] = prev
-					}
-				}
-				break
 			}
 		}
 	}
 	return tables, columns, renamedIdx, renamedCols, refusals
+}
+
+type columnRename struct {
+	field *meta.Field
+	from  string
+}
+
+// columnRenames decides which declared renames of one table run, in the order
+// they have to run, and applies them to cols.
+//
+// A field whose column already exists has normally been renamed already. And
+// necessarily that is a skip rather than a refusal: a release that renames
+// a → b and gives the freed name to a new field leaves exactly this shape
+// behind, so there is nothing to tell the two apart afterwards.
+//
+// The exception is a chain inside one release — department → section and
+// line → department (#197). Before it runs, department's column exists, but
+// it is the old column, the one section is about to take. So a field whose
+// column is the source of another field's pending rename waits for that rename
+// and is looked at again afterwards; the declared order of the fields does not
+// matter. Only a cycle could keep a field waiting for ever, and the meta
+// refuses those (validateFieldRenames): a field still waiting when nothing can
+// move is left as it is.
+func columnRenames(fields []*meta.Field, cols map[string]string) []columnRename {
+	// source is the column a field would be renamed from once its own name is
+	// free: the first of its old names still in the table.
+	source := func(f *meta.Field) string {
+		for _, prev := range f.RenamedFrom {
+			if _, ok := cols[prev]; ok && prev != f.Fieldname {
+				return prev
+			}
+		}
+		return ""
+	}
+	pending := append([]*meta.Field(nil), fields...)
+	var out []columnRename
+	for moved := true; moved; {
+		moved = false
+		// claimed is every column another undecided field may still take.
+		claimed := map[string]bool{}
+		for _, f := range pending {
+			if src := source(f); src != "" {
+				claimed[src] = true
+			}
+		}
+		next := pending[:0:0]
+		for _, f := range pending {
+			if _, exists := cols[f.Fieldname]; exists {
+				if claimed[f.Fieldname] {
+					next = append(next, f) // its name is about to be freed
+				} else {
+					moved = true // already renamed, or never was
+				}
+				continue
+			}
+			moved = true
+			src := source(f)
+			if src == "" {
+				continue // an add, which the diff plans
+			}
+			out = append(out, columnRename{f, src})
+			cols[f.Fieldname] = cols[src]
+			delete(cols, src)
+		}
+		pending = next
+	}
+	return out
 }
 
 // safeWidening is the set of column-type changes migrate applies on its own,

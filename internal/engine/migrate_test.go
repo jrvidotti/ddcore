@@ -214,6 +214,79 @@ func TestRenameFieldAndReuseTheOldName(t *testing.T) {
 	}
 }
 
+// TestRenameFieldChainInOneRelease is #197: one release renames codigo →
+// referencia and cpf → codigo, so the new name of one field is the old name of
+// another. Before, it depended on the declared order: with cpf's field first,
+// the codigo column still standing made it look already renamed, codigo then
+// moved on to referencia, and the new codigo was an empty ADD COLUMN beside an
+// orphaned cpf. Both orders have to move both values, and the unique index
+// with them.
+func TestRenameFieldChainInOneRelease(t *testing.T) {
+	for _, order := range []string{"declared upstream first", "declared downstream first"} {
+		t.Run(order, func(t *testing.T) {
+			e := setup(t)
+			insertPessoa(t, e, Doc{"nome": "Edu", "cpf": "98765432100", "codigo": "C-7"})
+
+			pessoa, _ := e.Current().Meta.Get("Pessoa")
+			cpf, codigo := pessoa.Field("cpf"), pessoa.Field("codigo")
+			codigo.Fieldname, codigo.RenamedFrom = "referencia", meta.Names{"codigo"}
+			cpf.Fieldname, cpf.RenamedFrom = "codigo", meta.Names{"cpf"}
+			if order == "declared downstream first" {
+				var rest []*meta.Field
+				for _, f := range pessoa.Fields {
+					if f != codigo {
+						rest = append(rest, f)
+					}
+				}
+				pessoa.Fields = append([]*meta.Field{codigo}, rest...)
+			}
+			pessoa.ResetFieldIndex()
+
+			res := migrar(t, e, true, "rename chain")
+
+			rows := sqlRows(t, e, `SELECT codigo, referencia FROM tab_pessoa WHERE nome = 'Edu'`)
+			if len(rows) != 1 {
+				t.Fatal("row gone")
+			}
+			if got := db.Str(rows[0]["referencia"]); got != "C-7" {
+				t.Fatalf("referencia should hold the old codigo, got %q", got)
+			}
+			if got := db.Str(rows[0]["codigo"]); got != "98765432100" {
+				t.Fatalf("codigo should hold the old cpf, got %q", got)
+			}
+			if columnType(t, e, "tab_pessoa", "cpf") != "" {
+				t.Fatal("cpf is still there")
+			}
+			var got []string
+			for _, st := range res.DDL {
+				if st.Kind == db.KindRenameColumn {
+					got = append(got, st.OldName+"→"+st.Column)
+				}
+				if st.Kind == db.KindAddColumn || st.Destructive {
+					t.Fatalf("a chain of renames needs no add and no drop, got %q", st.SQL)
+				}
+			}
+			if strings.Join(got, ",") != "codigo→referencia,cpf→codigo" {
+				t.Fatalf("the renames should run downstream first, got %v", got)
+			}
+			if def := indexDef(t, e, "tab_pessoa__codigo"); !strings.Contains(def, "UNIQUE") || !strings.Contains(def, "(codigo)") {
+				t.Fatalf("cpf's unique index should have followed it to codigo: %q", def)
+			}
+			// codigo is a column again, but it is cpf's now: the declaration
+			// codigo → referencia is done with in this database.
+			renames, err := e.AppliedRenames(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range renames {
+				if r.Kind == "field" && !r.Retirable {
+					t.Fatalf("%s → %s should be retirable here", r.OldName, r.NewName)
+				}
+			}
+		})
+	}
+}
+
 // TestRefusesUndeclaredConversion — text to numeric cannot be done without
 // knowing the data: one unparseable row aborts the whole ALTER, and Postgres
 // gives no route forward. The refusal replaces that with something actionable.

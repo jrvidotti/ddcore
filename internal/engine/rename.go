@@ -239,6 +239,12 @@ func (c *Ctx) oldNameGone(rn Rename) (bool, error) {
 		if err != nil {
 			return false, nil // the DocType is gone; the declaration is too
 		}
+		if f := d.Field(rn.OldName); f != nil && meta.ColumnType(f.Fieldtype) != "" {
+			// The rename ran here and the freed name went to another field —
+			// a new one, or the next link of a chain (#197): the column under
+			// the old name is that field's now, not a leftover.
+			return true, nil
+		}
 		sql = `SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2`
 		args = []any{d.TableName(), rn.OldName}
 	}
