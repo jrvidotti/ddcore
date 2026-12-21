@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.34.8 — 2026-12-21
+
 ### Added
 
 - **A users' MCP connector can be pinned to a tenant in its address, and says where it works.** `/api/mcp?tenant=<slug>`
