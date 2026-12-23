@@ -330,9 +330,31 @@ keep that name for its own DocType.
 | `slug` | The tenant's id: lowercase letters, digits, `-` and `_`, starting with a letter or digit, at most 63 characters. It cannot change |
 | `title` | Its name, shown in the Desk |
 | `enabled` | A disabled tenant refuses sign-ins and requests, and its queued jobs wait |
+| `brand_*` | The Desk's look inside the tenant: see below |
 
 Only the platform space reaches `Site Tenant` documents; inside a tenant every access is refused.
 A tenant's users learn their own tenant's id and title from the Desk and nothing else.
+
+### A tenant's look
+
+The Appearance section of a `Site Tenant` gives the Desk the tenant's colours, sidebar, logo,
+browser icon, fonts and text size. Each field is optional and is laid over the site's own
+`desk.theme` and `desk.logo` (see `conventions`): an empty one keeps the site's. Only the platform
+space edits it.
+
+- It applies to a session working in the tenant, the operator's included, and is gone once the
+  session leaves it. The sign-in page, the platform space and the installed app's manifest keep
+  the site's look: no tenant is known there. Mail and print use the tenant's `Letter Head`.
+- A replaced `primary`, `selected` or sidebar colour takes its derived ones with it: the site's
+  `primaryHover` and `onPrimary` are not used over a tenant's `primary`.
+- Colours follow the rules of `desk.theme`. Text that would read below a contrast of 4.5:1 is
+  saved with a warning.
+- The logo and icon are SVG, PNG, WebP, JPEG, GIF or ICO; the logo replaces the site's name in the
+  sidebar, so crop it to the drawing. Fonts are WOFF2, WOFF or TTF. A variable font in the regular
+  field covers every weight; with static files, fill the bolder fields too, or bold text looks
+  regular.
+- `/assets/tenant/<slug>/…` serves these files to sessions of that tenant only, and only a file
+  uploaded to that very field: a URL copied from elsewhere is refused.
 
 Creating a tenant, by any path, runs each app's `onTenantCreate` inside it:
 

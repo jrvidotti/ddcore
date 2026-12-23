@@ -50,7 +50,7 @@
   .box { width: 100%; max-width: 360px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
   .logo { display: flex; }
   h1 { font-size: 18px; }
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  .err { color: var(--red); font-size: 13px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: calc(var(--font-size) - 2px); color: var(--muted); }
+  .err { color: var(--red); font-size: calc(var(--font-size) - 1px); }
   p { margin: 0; }
 </style>

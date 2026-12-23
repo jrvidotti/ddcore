@@ -56,8 +56,8 @@
 
 <style>
   .list { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--font-size); }
+  th { text-align: left; font-weight: 500; font-size: calc(var(--font-size) - 2px); color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--border); }
   td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
   tr:last-child td { border-bottom: 0; }
   .empty { padding: 24px; text-align: center; color: var(--muted); }

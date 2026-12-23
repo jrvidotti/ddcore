@@ -37,7 +37,7 @@
   .space-badge { min-width: 0; }
   .space {
     display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 6px; border: 0; border-radius: 4px;
-    font: inherit; font-size: 11px; font-weight: 500; line-height: 16px; white-space: nowrap;
+    font: inherit; font-size: calc(var(--font-size) - 3px); font-weight: 500; line-height: 16px; white-space: nowrap;
   }
   .space span { overflow: hidden; text-overflow: ellipsis; }
   button.space { cursor: pointer; }

@@ -90,10 +90,10 @@
 <style>
   /* the look of the profile page's own cards */
   .sect { padding: 16px 20px; margin-bottom: 16px; }
-  .sect h2 { font-size: 14px; margin: 0 0 12px; }
+  .sect h2 { font-size: var(--font-size); margin: 0 0 12px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; margin-bottom: 12px; }
   .grid > div { display: flex; flex-direction: column; gap: 2px; }
-  .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .lbl { font-size: calc(var(--font-size) - 3px); color: var(--muted); }
   .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
   .fld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px; }
   .err { color: var(--red); margin-bottom: 8px; }

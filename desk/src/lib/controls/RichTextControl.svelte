@@ -170,14 +170,14 @@
     min-height: 140px;
     padding: 8px 10px;
     outline: none;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     line-height: 1.55;
   }
   .surface :global(.tiptap > :first-child) { margin-top: 0; }
   .surface :global(.tiptap > :last-child) { margin-bottom: 0; }
   .surface :global(.tiptap p) { margin: 0 0 8px; }
   .surface :global(.tiptap h2) { font-size: 16px; margin: 12px 0 6px; }
-  .surface :global(.tiptap h3) { font-size: 14px; margin: 10px 0 6px; }
+  .surface :global(.tiptap h3) { font-size: var(--font-size); margin: 10px 0 6px; }
   .surface :global(.tiptap ul),
   .surface :global(.tiptap ol) { margin: 0 0 8px; padding-left: 20px; }
   .surface :global(.tiptap blockquote) {
@@ -191,7 +191,7 @@
     border-radius: 4px;
     background: var(--surface-alt);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     overflow-x: auto;
   }
   .surface :global(.tiptap img) { max-width: 100%; border-radius: 4px; }
@@ -205,7 +205,7 @@
     min-height: 0;
     height: auto;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     line-height: 1.55;
     background: var(--surface-alt);
   }

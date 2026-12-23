@@ -178,12 +178,12 @@
   .box { width: 100%; max-width: 360px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
   .logo { display: flex; }
   h1 { font-size: 18px; }
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  .err { color: var(--red); font-size: 13px; }
-  .notice { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: calc(var(--font-size) - 2px); color: var(--muted); }
+  .err { color: var(--red); font-size: calc(var(--font-size) - 1px); }
+  .notice { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: calc(var(--font-size) - 1px); display: flex; flex-direction: column; gap: 8px; }
   .notice p { margin: 0; white-space: pre-line; }
   .notice dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; }
-  .notice dt { font-size: 12px; color: var(--muted); }
+  .notice dt { font-size: calc(var(--font-size) - 2px); color: var(--muted); }
   .notice dd { margin: 0; overflow-wrap: anywhere; }
   .notice .btn { align-self: flex-start; }
   .sep { text-align: center; color: var(--muted); }
@@ -193,6 +193,6 @@
   /* !important: above the 16px app.css gives every control on touch devices */
   .code { font-size: 18px !important; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
   .tabs { display: flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
-  .tabs button { flex: 1; padding: 6px 8px; border: 0; border-radius: calc(var(--radius) - 2px); background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .tabs button { flex: 1; padding: 6px 8px; border: 0; border-radius: calc(var(--radius) - 2px); background: none; color: var(--muted); cursor: pointer; font-size: calc(var(--font-size) - 1px); }
   .tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 </style>

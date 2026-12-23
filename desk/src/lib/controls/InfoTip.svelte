@@ -44,7 +44,7 @@
   .tip {
     position: fixed; z-index: 60; width: max-content; max-width: min(300px, calc(100vw - 16px));
     padding: 8px 10px; border-radius: 6px; background: var(--text); color: var(--surface);
-    box-shadow: var(--shadow-pop); font-size: 12px; font-weight: normal; line-height: 1.45;
+    box-shadow: var(--shadow-pop); font-size: calc(var(--font-size) - 2px); font-weight: normal; line-height: 1.45;
     white-space: pre-line; text-transform: none; letter-spacing: normal; pointer-events: none;
   }
 </style>

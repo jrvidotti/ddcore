@@ -32,8 +32,8 @@
 <style>
   .impersonation-banner {
     display: flex; align-items: center; gap: 8px; padding: 8px 16px; flex-wrap: wrap;
-    background: var(--purple-soft); color: var(--purple-ink); border-bottom: 1px solid color-mix(in srgb, var(--purple-ink) 25%, var(--surface)); font-size: 13px;
+    background: var(--purple-soft); color: var(--purple-ink); border-bottom: 1px solid color-mix(in srgb, var(--purple-ink) 25%, var(--surface)); font-size: calc(var(--font-size) - 1px);
   }
   .impersonation-banner span { flex: 1; min-width: 0; }
-  .impersonation-banner .btn { padding: 2px 10px; font-size: 12px; }
+  .impersonation-banner .btn { padding: 2px 10px; font-size: calc(var(--font-size) - 2px); }
 </style>

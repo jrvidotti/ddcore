@@ -110,7 +110,7 @@
   .ms-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 6px; height: auto; cursor: text; }
   .ms-wrap.readonly { cursor: default; background: var(--surface-alt); }
   .ms-wrap:focus-within { border-color: var(--primary); box-shadow: 0 0 0 2px var(--focus-ring); }
-  .ms-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 4px 1px 8px; border-radius: 999px; background: var(--hover-strong); color: var(--text); font-size: 12px; line-height: 20px; }
+  .ms-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 4px 1px 8px; border-radius: 999px; background: var(--hover-strong); color: var(--text); font-size: calc(var(--font-size) - 2px); line-height: 20px; }
   .ms-wrap.readonly .ms-pill { padding-right: 8px; }
   .ms-pill > span, .ms-pill > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ms-pill > a { color: inherit; }
@@ -119,7 +119,7 @@
   .ms-remove:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
   .ms-input { flex: 1; min-width: 80px; border: 0; outline: none; background: transparent; padding: 2px; font: inherit; }
   .ms-options { position: fixed; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-pop); z-index: 80; max-height: 260px; overflow: auto; }
-  .ms-options > div { padding: 6px 10px; cursor: pointer; font-size: 13px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ms-options > div.heading { padding: 6px 10px 2px; background: none; font-size: 11px; font-weight: 600; color: var(--muted); cursor: default; }
+  .ms-options > div { padding: 6px 10px; cursor: pointer; font-size: calc(var(--font-size) - 1px); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms-options > div.heading { padding: 6px 10px 2px; background: none; font-size: calc(var(--font-size) - 3px); font-weight: 600; color: var(--muted); cursor: default; }
   .ms-options > div.active, .ms-options > div:not(.heading):hover { background: var(--active); }
 </style>

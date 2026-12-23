@@ -57,13 +57,15 @@
 
 <style>
   .portal { min-height: 100vh; background: var(--bg); }
+  /* the desk uses the whole window; a portal page keeps a reading width */
+  .portal :global(.page) { max-width: 1400px; }
   header {
     display: flex; align-items: center; gap: 16px; padding: 0 20px; min-height: 56px;
     background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap;
   }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; color: inherit; text-decoration: none; }
   nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
-  nav a { padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 14px; }
+  nav a { padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: var(--font-size); }
   nav a:hover { background: var(--hover); text-decoration: none; }
   nav a.active { color: var(--text); background: var(--hover-strong); font-weight: 500; }
   .account { position: relative; }
@@ -74,7 +76,7 @@
   }
   .menu a, .menu button {
     display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 5px;
-    font-size: 13px; color: var(--text); cursor: pointer; text-decoration: none;
+    font-size: calc(var(--font-size) - 1px); color: var(--text); cursor: pointer; text-decoration: none;
   }
   .menu a:hover, .menu button:hover { background: var(--hover); }
   main { padding: 20px 16px 40px; }

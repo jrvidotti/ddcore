@@ -131,12 +131,12 @@
   .navigation { display: flex; gap: 6px; }
   .calendar-scroll { overflow-x: auto; }
   .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 560px; }
-  .weekday { padding: 8px; text-align: center; font-size: 12px; font-weight: 500; color: var(--muted); border-top: 1px solid var(--border); }
+  .weekday { padding: 8px; text-align: center; font-size: calc(var(--font-size) - 2px); font-weight: 500; color: var(--muted); border-top: 1px solid var(--border); }
   .day { position: relative; min-height: 112px; padding: 8px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); min-width: 0; }
   .day:nth-child(7n) { border-right: 0; }
   .outside { background: var(--bg); }
   .outside .day-number { color: var(--muted); }
-  .day-number { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; font-size: 12px; color: var(--text); border-radius: 50%; }
+  .day-number { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; font-size: calc(var(--font-size) - 2px); color: var(--text); border-radius: 50%; }
   .today .day-number { background: var(--primary); color: var(--on-primary); font-weight: 600; }
   .pick { border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }
   .pick::after { content: ""; position: absolute; inset: 0; }
@@ -151,7 +151,7 @@
   .day-new.open { opacity: 1; z-index: 3; }
   .day-new.up .menu { top: auto; bottom: 100%; margin: 0 0 4px; }
   .day-new.start .menu { right: auto; left: 0; }
-  .day-new .menu a { display: block; padding: 7px 10px; border-radius: 4px; font-size: 13px; color: var(--text); text-decoration: none; white-space: nowrap; }
+  .day-new .menu a { display: block; padding: 7px 10px; border-radius: 4px; font-size: calc(var(--font-size) - 1px); color: var(--text); text-decoration: none; white-space: nowrap; }
   .day-new .menu a:hover, .day-new .menu a:focus-visible { background: var(--hover); }
   .events { display: grid; gap: 4px; margin-top: 6px; }
   .event, .event-gap { height: 24px; }

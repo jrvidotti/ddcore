@@ -19,7 +19,7 @@
   </div>
   <div class="toolbar">
     <label for="notification-filter">{__("Show")}</label>
-    <select id="notification-filter" bind:value={center.filter} onchange={() => { center.offset = 0; }}>
+    <select class="input" id="notification-filter" bind:value={center.filter} onchange={() => { center.offset = 0; }}>
       <option value="unread">{__("Unread notifications")}</option>
       <option value="read">{__("Read notifications")}</option>
       <option value="all">{__("All notifications")}</option>
@@ -58,7 +58,6 @@
 </div>
 
 <style>
-  .notifications { max-width: 1100px; }
   .page-head, .toolbar, .pagination, .heading, .metadata, .actions { display: flex; align-items: center; gap: 12px; }
   .page-head { justify-content: space-between; margin-bottom: 24px; }
   h1 { margin: 0; }
@@ -70,14 +69,14 @@
   li:last-child { border-bottom: 0; }
   li.unread { background: var(--active); box-shadow: inset 3px 0 var(--primary); }
   .content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  h2 { margin: 0; font-size: 14px; font-weight: 600; }
-  .status { font-size: 11px; color: var(--muted); flex-shrink: 0; }
-  .unread .status { color: var(--primary); }
+  h2 { margin: 0; font-size: var(--font-size); font-weight: 600; }
+  .status { font-size: calc(var(--font-size) - 3px); color: var(--muted); flex-shrink: 0; }
+  .unread .status { color: var(--title); }
   li:not(.unread) .content { color: var(--muted); opacity: .75; }
   li:not(.unread) h2 { font-weight: 500; }
   .actions { flex-shrink: 0; gap: 8px; }
   .message { margin: 8px 0 12px; white-space: pre-wrap; }
-  .metadata { flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .metadata { flex-wrap: wrap; font-size: calc(var(--font-size) - 2px); color: var(--muted); }
   .state { padding: 44px 20px; text-align: center; }
   .pagination { margin-top: 16px; justify-content: flex-end; }
   .pagination span { margin-right: auto; }

@@ -185,5 +185,5 @@
   }
   .signature-image { display: block; max-width: 100%; max-height: 120px; }
   .signature-actions { display: flex; gap: 6px; margin-top: 6px; }
-  .signature-empty { font-size: 13px; padding: 6px 0; }
+  .signature-empty { font-size: calc(var(--font-size) - 1px); padding: 6px 0; }
 </style>

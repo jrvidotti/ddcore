@@ -96,7 +96,7 @@
     background: transparent;
     border-radius: 6px;
     padding: 5px 8px;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     text-align: left;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
@@ -109,8 +109,8 @@
   }
 
   .slot.selected {
-    background: var(--primary);
-    color: var(--on-primary);
+    background: var(--selected);
+    color: var(--on-selected);
     font-weight: 600;
   }
 </style>

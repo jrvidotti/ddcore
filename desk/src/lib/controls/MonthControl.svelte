@@ -95,7 +95,7 @@
     background: transparent;
     border-radius: 6px;
     padding: 6px 0;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     text-align: center;
     cursor: pointer;
     color: var(--text);
@@ -112,8 +112,8 @@
   }
 
   .month-cell.selected {
-    background: var(--primary);
-    color: var(--on-primary);
+    background: var(--selected);
+    color: var(--on-selected);
     font-weight: 600;
   }
 </style>

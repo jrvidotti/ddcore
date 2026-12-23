@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isActiveLink, systemDoctypes } from "./sidebar";
+import { hasDashboard, isActiveLink, systemDoctypes } from "./sidebar";
 import type { Boot } from "$lib/boot.svelte";
 
 function bootWith(roles: string[]): Boot {
@@ -69,5 +69,15 @@ describe("isActiveLink", () => {
     expect(isActiveLink("/app/HumanResources", "/app/HumanResources", spaced)).toBe(true);
     expect(isActiveLink("/app/HumanResources/Course", "/app/HumanResources", spaced)).toBe(false);
     expect(isActiveLink("/app/Human%20Resources", "/app/HumanResources", spaced)).toBe(true);
+  });
+});
+
+describe("hasDashboard", () => {
+  it("is false for a workspace that only lists its sidebar", () => {
+    expect(hasDashboard({ name: "A", sidebar: [{ doctype: "Task" }] })).toBe(false);
+    expect(hasDashboard({ name: "A", numberCards: [], charts: [], shortcuts: [], links: [] })).toBe(false);
+  });
+  it("is true as soon as the page holds one block", () => {
+    for (const k of ["numberCards", "charts", "shortcuts", "links"]) expect(hasDashboard({ name: "A", [k]: [{}] })).toBe(true);
   });
 });

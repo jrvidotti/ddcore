@@ -29,6 +29,6 @@
   h1 { margin: 8px 0 16px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 24px; }
   .tile { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; color: inherit; text-decoration: none; }
-  .tile:hover { border-color: var(--primary); text-decoration: none; }
+  .tile:hover { border-color: var(--control); text-decoration: none; }
   .empty { padding: 24px; text-align: center; color: var(--muted); }
 </style>

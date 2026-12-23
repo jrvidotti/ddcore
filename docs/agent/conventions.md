@@ -85,7 +85,12 @@ theme: {
     primary: "#7c2d2d", primaryHover: "#5f2121", onPrimary: "#fbf3ea",
     bg: "#f4efe4", surface: "#fcf9f3", surfaceAlt: "#f6efe1", border: "#e7dfce",
     text: "#2c2420", muted: "#6f6355", accent: "#a8814a", accentSoft: "#ece0c6",
+    link: "#7c2d2d", title: "#2c2420", control: "#b9ab93",
+    selected: "#ece0c6", onSelected: "#2c2420",   // a pressed view, filter or option
   },
+  sidebar: { bg: "#2c2420", text: "#f4efe4", active: "#7c2d2d", onActive: "#fbf3ea" },
+  radius: 8,        // px, 0 to 16: controls; a card's corner follows it
+  shadow: "none",   // of cards: "none", "soft" or "raised"
   fonts: {
     body: "'Hanken Grotesk', system-ui, sans-serif",
     heading: "'Cormorant Garamond', Georgia, serif",   // page titles, the site's name
@@ -95,12 +100,16 @@ theme: {
 }
 ```
 
-- `primary` colours buttons, links, the active sidebar item, the focus ring, the avatar and the
-  notification count; `surface` is cards, the sidebar, menus and dialogs; `bg` the page behind them.
+- `primary` colours the main button, the active sidebar item, the active tab's line, the focus
+  ring and the notification count, and links while `link` is left out. A brand red reads as an
+  error on every link: give `link` and `selected` a neutral colour and keep it for the actions.
+  `surface` is cards, the sidebar, menus and dialogs; `bg` the page behind them.
 - What an app should not have to list is derived: hover, selection and focus tints from
   `primary`, `surface` and `text` (`color-mix()`); `primaryHover` from `primary`; `onPrimary`
   white or near-black, whichever reads on a hex `primary`; `surfaceAlt` between `surface` and
-  `bg`; `accent` is `primary`. A theme of three colours already holds together.
+  `bg`; `accent` is `primary`; `title` is `text`; `selected` a tint of `primary`; `control` (the
+  border of buttons and inputs) from `text` and `border`; the sidebar from `surface`, `text` and
+  `primary`. A theme of three colours already holds together.
 - Colours are CSS colours (`#rgb`, `#rrggbb`, a name, `rgb()`, `hsl()`, `oklch()`,
   `color-mix()`…); fonts are font-family lists; `stylesheet` is an `https://` URL. Anything else —
   or a misspelt key — fails the load, naming the app.
@@ -110,6 +119,8 @@ theme: {
   16px, over any size a stylesheet sets: below that, iOS zooms the page in when the control takes
   the focus. An app's own `input`, `select`, `textarea` or `contenteditable` gets it too, and a
   larger size needs `!important`. Width an app fixes around a control should leave room for it.
+- On a site with tenancy, a tenant can lay its own colours, logo and fonts over this theme: see
+  `tenancy`, "A tenant's look".
 - The server writes the theme into the page's shell, so the first paint already wears it; under
   `ddcore dev` an edit to it applies on the next reload without a new page.
 

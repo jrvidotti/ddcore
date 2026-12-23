@@ -73,8 +73,8 @@
   .logo { display: flex; }
   h1 { font-size: 18px; overflow-wrap: anywhere; }
   .org { display: flex; flex-direction: column; gap: 2px; }
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  .err { color: var(--red); font-size: 13px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: calc(var(--font-size) - 2px); color: var(--muted); }
+  .err { color: var(--red); font-size: calc(var(--font-size) - 1px); }
   .muted { color: var(--muted); }
   .back { text-align: center; }
 </style>

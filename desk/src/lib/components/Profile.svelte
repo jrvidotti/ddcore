@@ -311,11 +311,11 @@
 
 <style>
   .sect { padding: 16px 20px; margin-bottom: 16px; }
-  .sect h2 { font-size: 14px; margin: 0 0 12px; }
+  .sect h2 { font-size: var(--font-size); margin: 0 0 12px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
   .grid > div { display: flex; flex-direction: column; gap: 2px; }
-  .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .lbl { font-size: calc(var(--font-size) - 3px); color: var(--muted); }
   .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
   /* a row holding a Control: its label, input and description make it taller
      than a bare input, so the fields line up by their tops, not their bottoms */
@@ -323,15 +323,15 @@
   /* a label over an input is the caption of a control, not a data label: it
      matches what Control renders, so a hand-written field and a Control can
      sit side by side in the same row */
-  .fld > .lbl { font-size: 12px; text-transform: none; letter-spacing: normal; }
+  .fld > .lbl { font-size: calc(var(--font-size) - 2px); text-transform: none; letter-spacing: normal; }
   .fld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px; }
   .checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
-  .chip { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--hover); font-size: 11px; margin-right: 4px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: calc(var(--font-size) - 1px); cursor: pointer; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--hover); font-size: calc(var(--font-size) - 3px); margin-right: 4px; }
   .chip.green { background: var(--green-soft); color: var(--green-ink); }
   .err { color: var(--red); margin-bottom: 8px; }
   .minted { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--yellow) 8%, var(--surface)); }
-  .minted code { word-break: break-all; font-size: 12px; }
+  .minted code { word-break: break-all; font-size: calc(var(--font-size) - 2px); }
   table.grid { display: table; width: 100%; }
   tr.expired td { opacity: .55; }
 </style>

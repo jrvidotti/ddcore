@@ -66,7 +66,7 @@ describe("theme tokens", () => {
     for (const path of files(src)) {
       for (const [, name, fallback] of readFileSync(path, "utf8").matchAll(/var\((--[\w-]+)\s*(,)?/g)) {
         // a component's own custom property comes with its fallback, or is set inline beside it
-        if (!fallback && !defined.has(name) && !readFileSync(path, "utf8").includes(`${name}:`)) missing.add(`${relative(src, path)}: ${name}`);
+        if (!fallback && !defined.has(name) && !new RegExp(`${name}[:=]`).test(readFileSync(path, "utf8"))) missing.add(`${relative(src, path)}: ${name}`);
       }
     }
     expect([...missing]).toEqual([]);

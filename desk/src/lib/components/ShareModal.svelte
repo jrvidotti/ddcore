@@ -85,7 +85,7 @@
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
   }
   .override {
     margin-top: 14px;

@@ -132,7 +132,7 @@
   }
 
   .week-day {
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     font-weight: 500;
     color: var(--muted);
     text-align: center;
@@ -151,7 +151,7 @@
     background: transparent;
     border-radius: 6px;
     height: 28px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     text-align: center;
     cursor: pointer;
     color: var(--text);
@@ -181,8 +181,8 @@
   }
 
   .day-cell.selected {
-    background: var(--primary);
-    color: var(--on-primary);
+    background: var(--selected);
+    color: var(--on-selected);
     font-weight: 600;
   }
 </style>

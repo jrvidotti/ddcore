@@ -327,12 +327,12 @@
   .view-title,
   .view-year {
     font-weight: 600;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     color: var(--text);
   }
 
   .view-year {
-    font-size: 14px;
+    font-size: var(--font-size);
   }
 
   .popover-foot {
@@ -346,7 +346,7 @@
   .btn-link {
     background: none;
     border: none;
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     color: var(--primary);
     cursor: pointer;
     padding: 2px 4px;

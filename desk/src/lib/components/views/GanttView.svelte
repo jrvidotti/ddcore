@@ -89,14 +89,14 @@
   .gantt-head { display: flex; align-items: center; gap: 12px; padding: 14px; flex-wrap: wrap; }
   h2 { font-size: 16px; font-weight: 600; margin: 0; flex: 1; }
   .scale, .navigation { display: flex; gap: 6px; }
-  .scale .active { color: var(--primary); border-color: var(--primary); background: var(--bg); }
+  .scale .active { color: var(--on-selected); background: var(--selected); }
   .gantt-scroll { overflow-x: auto; }
   .gantt-grid { display: grid; grid-template-columns: 200px 1fr; min-width: 820px; }
-  .label-col { padding: 6px 12px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .label-col { padding: 6px 12px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--font-size) - 1px); }
   .row-label { color: var(--text); }
   .timeline { position: relative; display: flex; border-top: 1px solid var(--border); min-height: 34px; }
   .timeline.head { min-height: 0; }
-  .tick { font-size: 11px; color: var(--muted); padding: 6px 4px; text-align: center; border-left: 1px solid var(--border); overflow: hidden; white-space: nowrap; }
+  .tick { font-size: calc(var(--font-size) - 3px); color: var(--muted); padding: 6px 4px; text-align: center; border-left: 1px solid var(--border); overflow: hidden; white-space: nowrap; }
   .tick.weekend, .cell.weekend { background: var(--bg); }
   .cell { border-left: 1px solid var(--border); }
   .today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--primary); opacity: .4; }
@@ -106,6 +106,6 @@
   .bar.clipped-end { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .bar:hover { text-decoration: none; filter: brightness(.96); }
   .progress { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; opacity: .18; }
-  .bar-label { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .bar-label { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--font-size) - 2px); }
   .empty { grid-column: 1 / -1; padding: 24px; text-align: center; border-top: 1px solid var(--border); }
 </style>

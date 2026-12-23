@@ -45,5 +45,5 @@
 
 <style>
   .icon { display: flex; flex: none; color: var(--muted); }
-  .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name { font-size: calc(var(--font-size) - 1px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

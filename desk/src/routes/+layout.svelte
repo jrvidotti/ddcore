@@ -1,7 +1,7 @@
 <script lang="ts">
   import SiteMark from "$lib/components/SiteMark.svelte";
   import "../app.css";
-  import { __, loadBoot, isLoggedIn, siteName, boot, pageTitle, spaceLabel, type Boot } from "$lib/boot.svelte";
+  import { __, loadBoot, isLoggedIn, siteLogoImage, siteName, boot, pageTitle, spaceLabel, type Boot } from "$lib/boot.svelte";
   import { spaceKind } from "$lib/tenant";
   import { installDeskSDK, loadAppIncludes } from "$lib/desk-sdk";
   import { connectEvents, disconnectEvents, subscribe } from "$lib/events";
@@ -217,7 +217,7 @@
 
         <a href="/app" class="mobile-brand">
           <SiteMark size={24} />
-          <span class="mobile-brand-title site-name">{siteName()}</span>
+          {#if !siteLogoImage().startsWith("/assets/tenant/")}<span class="mobile-brand-title site-name">{siteName()}</span>{/if}
           {#if spaceLabel()}
             <span class="mobile-space-badge {spaceKind(boot.data?.site?.tenant)}">{spaceLabel()}</span>
           {/if}
@@ -288,7 +288,7 @@
   main { flex: 1; min-width: 0; }
   .maintenance-banner {
     display: flex; align-items: center; gap: 8px; padding: 8px 16px;
-    background: var(--yellow-soft); color: var(--yellow-ink); border-bottom: 1px solid color-mix(in srgb, var(--yellow) 45%, var(--surface)); font-size: 13px;
+    background: var(--yellow-soft); color: var(--yellow-ink); border-bottom: 1px solid color-mix(in srgb, var(--yellow) 45%, var(--surface)); font-size: calc(var(--font-size) - 1px);
   }
   .mobile-topbar { display: none; }
   .sidebar-backdrop { display: none; }
@@ -326,7 +326,7 @@
       gap: 8px;
       color: inherit;
       text-decoration: none;
-      font-size: 14px;
+      font-size: var(--font-size);
       font-weight: 600;
       min-width: 0;
     }
@@ -337,7 +337,7 @@
       white-space: nowrap;
     }
     .mobile-space-badge {
-      font-size: 11px;
+      font-size: calc(var(--font-size) - 3px);
       font-weight: 500;
       padding: 1px 6px;
       border-radius: 4px;
@@ -350,7 +350,7 @@
     .mobile-space-badge.platform { background: var(--space-platform-bg); color: var(--space-platform-fg); }
     .mobile-space-badge.tenant { background: var(--space-tenant-bg); color: var(--space-tenant-fg); }
     .mobile-ws-badge {
-      font-size: 11px;
+      font-size: calc(var(--font-size) - 3px);
       font-weight: 500;
       background: var(--hover);
       color: var(--muted);
@@ -400,7 +400,7 @@
       color: var(--on-primary);
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: calc(var(--font-size) - 2px);
       font-weight: 600;
       border: 0;
       padding: 0;
@@ -432,7 +432,7 @@
       background: none;
       border-radius: 5px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: calc(var(--font-size) - 1px);
       color: var(--text);
     }
     .mobile-user-dropdown .menu > :global(button:hover) {
@@ -448,14 +448,14 @@
     }
     .mobile-user-name {
       font-weight: 600;
-      font-size: 13px;
+      font-size: calc(var(--font-size) - 1px);
       color: var(--text);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .mobile-user-email {
-      font-size: 11px;
+      font-size: calc(var(--font-size) - 3px);
       color: var(--muted);
       overflow: hidden;
       text-overflow: ellipsis;

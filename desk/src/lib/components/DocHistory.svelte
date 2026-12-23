@@ -193,7 +193,7 @@
   .doc-history {
     display: flex;
     flex-direction: column;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
   }
 
   /* Toolbar (Full Mode) */
@@ -242,7 +242,7 @@
     gap: 8px;
     padding: 24px 12px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     text-align: center;
   }
 
@@ -272,8 +272,8 @@
     height: 22px;
     border-radius: 50%;
     background: var(--accent-soft);
-    color: var(--primary);
-    font-size: 11px;
+    color: var(--link);
+    font-size: calc(var(--font-size) - 3px);
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -301,7 +301,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     margin-bottom: 6px;
   }
   .user-name {
@@ -340,10 +340,10 @@
     color: var(--red);
   }
   .field-label {
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     font-weight: 600;
     color: var(--muted);
-    text-transform: uppercase;
+
     letter-spacing: 0.03em;
   }
   .field-label.bold {
@@ -356,7 +356,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 4px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     line-height: 1.4;
   }
   .val {
@@ -395,7 +395,7 @@
   }
   .arrow {
     color: var(--muted);
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
   }
 
   /* Child Table Diff Card */
@@ -435,7 +435,7 @@
   .badge {
     display: inline-flex;
     align-items: center;
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     font-weight: 600;
     padding: 1px 6px;
     border-radius: 4px;
@@ -457,7 +457,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
   }
   .card-field-item,
   .card-field-diff {
@@ -467,7 +467,7 @@
     gap: 4px;
   }
   .cf-label {
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     color: var(--muted);
     font-weight: 500;
   }
@@ -478,7 +478,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--primary);
+    color: var(--link);
     text-decoration: underline;
     text-underline-offset: 2px;
     word-break: break-all;
@@ -493,7 +493,7 @@
   .expand-btn {
     width: 100%;
     justify-content: center;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
   }
 
   /* Full Mode adjustments */

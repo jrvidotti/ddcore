@@ -62,7 +62,7 @@
   }
   textarea.code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     line-height: 1.5;
     tab-size: 2;
     white-space: pre;
