@@ -905,6 +905,8 @@ func (e *Engine) HostCall(rt *js.Runtime, op string, raw json.RawMessage) (any, 
 			c.E.Log.Warn("could not return from a tenant", "err", err)
 		}
 		return nil, nil
+	case "tenant.checkBrand":
+		return c.checkTenantBrand(a.Doc)
 	case "tenant.created":
 		if c.Tenant != "" {
 			return nil, cerr.Permission("Tenants are managed from the platform space")

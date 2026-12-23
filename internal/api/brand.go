@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"html"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -22,8 +23,7 @@ import (
 // for the desk to apply again after a reload under `ddcore dev`.
 
 // brandBoot is `site.brand` in /api/boot; each field only when there is one.
-func brandBoot(st *engine.State, letter string) map[string]any {
-	b := st.Brand()
+func brandBoot(b *engine.Brand, letter string) map[string]any {
 	out := map[string]any{"favicon": faviconURL(b, letter)}
 	if css := b.CSS(); css != "" {
 		out["css"] = css
@@ -34,7 +34,9 @@ func brandBoot(st *engine.State, letter string) map[string]any {
 	if c := b.ThemeColor(); c != "" {
 		out["themeColor"] = c
 	}
-	if b.Logo != nil {
+	if b.LogoURL != "" {
+		out["logoImage"] = b.LogoURL
+	} else if b.Logo != nil {
 		out["logoImage"] = "/assets/site/logo?v=" + b.Logo.Version
 	}
 	return out
@@ -55,6 +57,8 @@ func siteLetter(st *engine.State, name string) string {
 
 func faviconURL(b *engine.Brand, letter string) string {
 	switch {
+	case b.FaviconURL != "":
+		return b.FaviconURL
 	case b.Favicon != nil:
 		return "/assets/site/favicon?v=" + b.Favicon.Version
 	case b.Logo != nil:
@@ -131,6 +135,40 @@ func (s *Server) siteAsset(w http.ResponseWriter, r *http.Request) {
 	s.brandHeaders(w, r, f.Version)
 	w.Header().Set("Content-Type", engine.BrandImageType(f.Path))
 	http.ServeContent(w, r, f.Path, info.ModTime(), file)
+}
+
+// tenantAsset serves /assets/tenant/<slug>/<name>: the logo, icon and fonts a
+// tenant's record carries, to a session working in that tenant. The slug is in
+// the URL so two tenants never share a cached file; any other session gets the
+// 404 of a file that is not there.
+func (s *Server) tenantAsset(w http.ResponseWriter, r *http.Request) {
+	var f *engine.TenantBrandFile
+	err := s.E.Run(r.Context(), user(r), func(c *engine.Ctx) (err error) {
+		if c.User != "Guest" && c.Tenant != "" && c.Tenant == chi.URLParam(r, "slug") {
+			f, err = c.TenantBrandFile(chi.URLParam(r, "name"))
+		}
+		return err
+	})
+	if err != nil {
+		s.writeErr(w, r, err)
+		return
+	}
+	if f == nil {
+		http.NotFound(w, r)
+		return
+	}
+	rc, _, err := s.E.Storage().Open(r.Context(), f.Key)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer rc.Close()
+	s.brandHeaders(w, r, f.Version)
+	h := w.Header()
+	// for this person's browser, not for a proxy between them and the site
+	h.Set("Cache-Control", strings.Replace(h.Get("Cache-Control"), "public", "private", 1))
+	h.Set("Content-Type", f.ContentType)
+	io.Copy(w, rc)
 }
 
 const manifestPath = "/assets/site/manifest.webmanifest"

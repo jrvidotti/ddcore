@@ -190,6 +190,7 @@ func New(e *engine.Engine, desk fs.FS) *Server {
 	r.Get("/assets/apps/{app}/*", s.appAsset)
 	r.Get("/assets/site/{name:logo|favicon}", s.siteAsset)
 	r.Head("/assets/site/{name:logo|favicon}", s.siteAsset)
+	r.Get("/assets/tenant/{slug}/{name}", s.tenantAsset)
 	r.Get(manifestPath, s.siteManifest)
 	r.Head(manifestPath, s.siteManifest)
 	// what a browser asks for on its own, without reading the shell
@@ -934,14 +935,19 @@ func (s *Server) siteBoot(c *engine.Ctx, r *http.Request) (map[string]any, error
 	// catalogue key like any other label; a title with no translation comes
 	// back as itself, which is already English
 	name := c.T(st.SiteTitle())
+	brand, err := c.Brand()
+	if err != nil {
+		return nil, err
+	}
 	site := map[string]any{
 		"name": name, "currency": cfg.Currency,
 		// which app's `desk.home` and `desk.logo` stand for the site is
 		// the same choice as whose title names it, so it is made beside it
 		"home": st.SiteDesk("home"), "logo": st.SiteDesk("logo"),
 		// and so is its look (#128): the shell already wears it; the desk
-		// applies it again when a reload boots without a new page
-		"brand": brandBoot(st, siteLetter(st, name)),
+		// applies it again when a reload boots without a new page, and puts
+		// the tenant's over it, which the shell cannot know
+		"brand": brandBoot(brand, siteLetter(st, name)),
 		// the server resolves the precision and the rule and the desk
 		// reads them: two independent derivations that "should" agree
 		// is the bug nobody finds until a JPY invoice is off by a yen

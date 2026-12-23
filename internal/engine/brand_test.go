@@ -163,3 +163,56 @@ func TestBrandErrors(t *testing.T) {
 		}
 	}
 }
+
+// TestBrandTokens: the keys that say where the brand goes (links, selection,
+// titles, the sidebar) and the desk's finish each become a token of their own.
+func TestBrandTokens(t *testing.T) {
+	th, err := parseTheme(map[string]any{
+		"colors":  map[string]any{"primary": "#7c2d2d", "link": "#224466", "title": "#101820", "selected": "#101820", "control": "#99a0a8"},
+		"sidebar": map[string]any{"bg": "#101820", "text": "#f0f0f0", "active": "#7c2d2d", "onActive": "#ffffff"},
+		"radius":  6, "shadow": "raised",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := (&Brand{Theme: th}).CSS()
+	for _, want := range []string{
+		"--link:#224466", "--title:#101820", "--selected:#101820", "--on-selected:#fff", "--control:#99a0a8",
+		"--sidebar-bg:#101820", "--sidebar-text:#f0f0f0", "--sidebar-active:#7c2d2d", "--sidebar-on-active:#ffffff",
+		"--radius:6px", "--shadow:0 4px 14px",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("CSS = %q, missing %q", css, want)
+		}
+	}
+	// square corners are a choice, not a value left out
+	th, err = parseTheme(map[string]any{"radius": 0, "shadow": "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if css := (&Brand{Theme: th}).CSS(); css != ":root:root{--radius:0px;--shadow:none}" {
+		t.Errorf("CSS = %q, expected square corners and no shadow", css)
+	}
+	// a theme written before these keys says nothing about them
+	th, _ = parseTheme(map[string]any{"colors": map[string]any{"primary": "#7c2d2d"}})
+	css = (&Brand{Theme: th}).CSS()
+	for _, tok := range []string{"--link", "--title", "--selected", "--on-selected", "--control", "--sidebar", "--radius", "--shadow"} {
+		if strings.Contains(css, tok) {
+			t.Errorf("CSS = %q, declares %s for a theme that left it out", css, tok)
+		}
+	}
+	for _, c := range []struct {
+		theme map[string]any
+		want  string
+	}{
+		{map[string]any{"radius": 17}, "radius"},
+		{map[string]any{"radius": -1}, "radius"},
+		{map[string]any{"shadow": "big"}, "shadow"},
+		{map[string]any{"sidebar": map[string]any{"bg": "x;}"}}, "sidebar.bg"},
+		{map[string]any{"colors": map[string]any{"link": "url(x)"}}, "link"},
+	} {
+		if _, err := parseTheme(c.theme); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("theme %v: error %v, expected one naming %q", c.theme, err, c.want)
+		}
+	}
+}
