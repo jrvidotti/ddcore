@@ -22,6 +22,7 @@
     getRememberedWorkspace,
     workspaceItemHref,
     newTabAttrs,
+    deskLinkHref,
     type WorkspaceItem,
   } from "./sidebar-workspace";
 
@@ -71,6 +72,8 @@
   }
 
   const itemHref = (it: any) => workspaceItemHref(activeWorkspace?.name || "", it);
+  // the apps' own links, in the footer whatever workspace is open
+  const deskLinks = $derived((boot.data?.deskLinks || []).map((l) => ({ ...l, href: deskLinkHref(l, workspaces, boot.data?.doctypes, activeWorkspace?.name) })));
   const otherDoctypes = $derived(systemDoctypes(boot.data));
   let showCore = $state(false);
 
@@ -172,6 +175,9 @@
         <Icon name="check-square" /><span>{__("To-Do")}</span>
         {#if pendingTasks.count > 0}<span class="notification-count" aria-label={__("{0} pending tasks", [pendingTasks.count])}>{pendingTasks.count}</span>{/if}
       </a>
+      {#each deskLinks as l}
+        <a href={l.href} class:active={active(l.href)} title={tip(l.label)} {...newTabAttrs(l)}><Icon name={l.icon || "link"} /><span>{l.label}</span>{#if l.newTab}<span class="new-tab"><Icon name="external-link" size={12} /></span>{/if}</a>
+      {/each}
     </div>
     <div class="dropdown" style="width:100%" use:dismiss={menuOpen ? () => (menuOpen = false) : null}>
       <button class="user-btn" onclick={() => (menuOpen = !menuOpen)} aria-haspopup="menu" aria-expanded={menuOpen} title={tip(displayName)}>

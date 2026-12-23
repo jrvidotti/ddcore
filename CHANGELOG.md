@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **An app can put links in the sidebar's footer.** `desk.links` in `defineApp` lists entries shown under Notifications
+  and To-Do in every workspace, for what anyone in the desk may need, such as an app or a manual served by `www`. They
+  take the keys of a workspace's `sidebar` item, `newTab` and `space` included. Without `links` nothing changes. See
+  `conventions`, "What the app puts on the desk". (#204)
+
 ## 0.35.2 — 2026-12-23
 
 ### Added

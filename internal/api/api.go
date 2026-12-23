@@ -887,6 +887,7 @@ func (s *Server) boot(w http.ResponseWriter, r *http.Request) {
 			// the collections stay, empty, so code shared with the desk reads
 			// them without a guard
 			out["apps"], out["workspaces"], out["doctypes"], out["reports"] = []any{}, []any{}, map[string]any{}, map[string]any{}
+			out["deskLinks"] = []any{}
 			out["website"] = true
 			return out, nil
 		}
@@ -899,6 +900,8 @@ func (s *Server) boot(w http.ResponseWriter, r *http.Request) {
 			apps = append(apps, map[string]any{"name": a.Name, "title": c.T(a.Title), "desk": a.Desk, "hasDeskInclude": len(deskIncludes(a)) > 0})
 		}
 		out["apps"], out["workspaces"], out["doctypes"], out["virtuals"], out["reports"] = apps, workspaces, doctypes, virtuals, reports
+		// what the apps put in the sidebar's footer, whatever workspace is open (#204)
+		out["deskLinks"] = c.St.DeskLinks(c.Space(), c.Lang, doctypes, reports)
 		if len(workspaces) == 0 && denied {
 			out["workspacesDenied"] = true
 		}

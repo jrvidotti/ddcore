@@ -46,6 +46,7 @@ desk: {
   include: ["client/lists.ts"],   // scripts loaded on every desk page
   home: "Projects",               // the workspace /app opens on
   logo: "📁",                     // the square mark beside the site's name
+  links: [{ label: "Support", route: "/support", icon: "smartphone", newTab: true }],  // in the sidebar's footer — see below
   // or files of the app: logo: { image: "assets/mark.svg", favicon: "assets/favicon.svg" },
   theme: { colors: { primary: "#7c2d2d" } },  // the desk's look — see below
 }
@@ -57,6 +58,15 @@ order with the libraries last: an app that another installed app `requires` load
 comes after every app nobody requires. So the site's own app decides, and a library's `home` or
 `logo` only shows where the site's app declares none. The site's name follows the same order, unless
 `ddcore.json` declares a `title` — see `i18n`.
+
+`links` are entries of the sidebar's footer, under Notifications and To-Do. They show in every
+workspace, to every desk user, so use them for what anyone may need (an app or a manual served by
+`www`), not for a module's own pages. Each has a `label` (a catalogue key), one of `route`,
+`doctype` or `report`, and optionally `icon`, `newTab` and `space`, which mean what they do on a
+workspace's `sidebar` item (see `report-api`). Unlike `home` and `logo`, every app's links show, in
+load order. A link to a DocType or a report the reader cannot open is left out. An entry with no
+label, with no destination or more than one, with an icon the desk does not draw or with an unknown
+`space` fails the load.
 
 `logo` is one letter or one emoji — drawn as text in a square of the theme's primary colour — or
 `{ image, favicon? }`, image files of the app (`.svg`, `.png`, `.webp`, `.jpg`, `.gif`, `.ico`)

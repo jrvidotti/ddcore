@@ -164,6 +164,24 @@ export function workspaceItemHref(
   return "";
 }
 
+/** A link an app puts in the sidebar's footer (`desk.links`). */
+export interface DeskLink {
+  label: string;
+  route?: string;
+  doctype?: string;
+  report?: string;
+  icon?: string;
+  newTab?: boolean;
+}
+
+/** Where a `desk.links` entry goes: a DocType or a report in the workspace that lists it, whichever one is open. */
+export function deskLinkHref(link: DeskLink, workspaces: WorkspaceItem[], doctypes?: Record<string, { app?: string }>, open = ""): string {
+  const owner = link.doctype
+    ? workspaceFor(link.doctype, workspaces, doctypes, open)
+    : resolveWorkspaceForReport(link.report || "", workspaces) || open || workspaces[0]?.name || "core";
+  return workspaceItemHref(owner, link);
+}
+
 /** What a link's `newTab` adds to its anchor; nothing without it. */
 export function newTabAttrs(item: { label: string; newTab?: boolean }) {
   if (!item.newTab) return {};

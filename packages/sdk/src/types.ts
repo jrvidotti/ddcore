@@ -1221,6 +1221,14 @@ export interface AppDef {
     /** the workspace `/app` opens on */
     home?: string;
     /**
+     * Links in the sidebar's footer, under Notifications and To-Do, whatever
+     * workspace is open (#204): for what everyone in the desk may need, such as
+     * an app or a manual served by `www`. Each names one of `route`, `doctype`
+     * or `report`; the other keys are those of a workspace's sidebar item. Every
+     * app's links show, in load order, but for the ones the reader cannot open.
+     */
+    links?: { label: string; route?: string; doctype?: string; report?: string; icon?: string; space?: WorkspaceSpace; newTab?: boolean }[];
+    /**
      * The mark shown beside the site's name in the sidebar and on the sign-in
      * and portal pages: one letter or one emoji, drawn in a square of the
      * theme's primary colour, or `{ image, favicon? }` — image files of the
