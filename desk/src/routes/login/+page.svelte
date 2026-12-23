@@ -4,7 +4,6 @@
   import { __, boot, siteName } from "$lib/boot.svelte";
   import { page } from "$app/state";
   import { landing } from "$lib/portal";
-  import { goto } from "$app/navigation";
   import { credentialPath, loginMethods, normalizeTenant, pickMethod, remember, METHOD_KEY, tenantKey } from "$lib/login-methods";
   let usr = $state(""), pwd = $state(""), error = $state(""), busy = $state(false);
   let usrInput: HTMLInputElement | undefined = $state();
@@ -84,7 +83,8 @@
     if (askTenant && credential?.id) {
       if (!normalizeTenant(org)) return;
       const q = asked ? "?redirect=" + encodeURIComponent(asked) : "";
-      goto(credentialPath(credential.id, org) + q);
+      // a new page, not a route change: the server gives it the organization's look
+      location.href = credentialPath(credential.id, org) + q;
       return;
     }
     busy = true; error = "";

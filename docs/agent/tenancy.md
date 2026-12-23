@@ -343,8 +343,15 @@ browser icon, fonts and text size. Each field is optional and is laid over the s
 space edits it.
 
 - It applies to a session working in the tenant, the operator's included, and is gone once the
-  session leaves it. The sign-in page, the platform space and the installed app's manifest keep
-  the site's look: no tenant is known there. Mail and print use the tenant's `Letter Head`.
+  session leaves it. The platform space and the installed app's manifest keep the site's look.
+  Mail and print use the tenant's `Letter Head`.
+- The sign-in page wears it only with **Use on the Sign-in Page** (`brand_sign_in`) on, which is
+  off by default: before a sign-in, showing a tenant's logo tells anyone that it exists. The page
+  takes the tenant from its address, `/login?tenant=<slug>` (or `/login/<provider>/<slug>`), else
+  the one this browser last worked in, kept in the `last_tenant` cookie until the person works in
+  the platform space. A tenant that is unknown, disabled or has it off gets the site's look, with
+  nothing to tell them apart; `/login?tenant=` goes back to the site's. It is a look only: where
+  a sign-in lands does not change.
 - A replaced `primary`, `selected` or sidebar colour takes its derived ones with it: the site's
   `primaryHover` and `onPrimary` are not used over a tenant's `primary`.
 - Colours follow the rules of `desk.theme`. Text that would read below a contrast of 4.5:1 is
@@ -353,7 +360,8 @@ space edits it.
   sidebar, so crop it to the drawing. Fonts are WOFF2, WOFF or TTF. A variable font in the regular
   field covers every weight; with static files, fill the bolder fields too, or bold text looks
   regular.
-- `/assets/tenant/<slug>/…` serves these files to sessions of that tenant only, and only a file
+- `/assets/tenant/<slug>/…` serves these files to sessions of that tenant only, or to anyone with
+  `brand_sign_in` on, and only a file
   uploaded to that very field: a URL copied from elsewhere is refused.
 
 Creating a tenant, by any path, runs each app's `onTenantCreate` inside it:

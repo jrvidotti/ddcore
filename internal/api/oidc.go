@@ -76,6 +76,7 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	if user, _ := s.E.UserFromSession(r.Context(), sid); user != "" {
 		r = r.WithContext(s.E.LoginSpace(r.Context(), sid))
+		s.rememberTenant(w, r, s.E.SessionTenant(r.Context(), sid).Tenant)
 		s.dropLang(r, user)
 		redirect = s.homeFor(r, user, redirect)
 	}

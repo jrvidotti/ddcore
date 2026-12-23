@@ -138,15 +138,15 @@ func (s *Server) siteAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 // tenantAsset serves /assets/tenant/<slug>/<name>: the logo, icon and fonts a
-// tenant's record carries, to a session working in that tenant. The slug is in
-// the URL so two tenants never share a cached file; any other session gets the
-// 404 of a file that is not there.
+// tenant's record carries, to a session working in that tenant, and to anyone
+// when the sign-in page wears its look. The slug is in the URL so two tenants
+// never share a cached file; whoever may not see it gets the 404 of a file
+// that is not there.
 func (s *Server) tenantAsset(w http.ResponseWriter, r *http.Request) {
 	var f *engine.TenantBrandFile
 	err := s.E.Run(r.Context(), user(r), func(c *engine.Ctx) (err error) {
-		if c.User != "Guest" && c.Tenant != "" && c.Tenant == chi.URLParam(r, "slug") {
-			f, err = c.TenantBrandFile(chi.URLParam(r, "name"))
-		}
+		slug := chi.URLParam(r, "slug")
+		f, err = s.E.TenantBrandFile(c.Ctx, slug, chi.URLParam(r, "name"), c.User != "Guest" && c.Tenant == slug)
 		return err
 	})
 	if err != nil {
@@ -169,6 +169,69 @@ func (s *Server) tenantAsset(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", strings.Replace(h.Get("Cache-Control"), "public", "private", 1))
 	h.Set("Content-Type", f.ContentType)
 	io.Copy(w, rc)
+}
+
+// tenantCookie names the tenant this browser last worked in, for the sign-in
+// page to wear its look after the session ends. It is a hint and grants
+// nothing: SignInBrand decides whether it shows.
+const tenantCookie = "last_tenant"
+
+// rememberTenant keeps that name; "" (the platform space) forgets it.
+func (s *Server) rememberTenant(w http.ResponseWriter, r *http.Request, tenant string) {
+	if !s.E.Cfg.Tenancy || cookieTenant(r) == tenant {
+		return
+	}
+	ck := &http.Cookie{
+		Name: tenantCookie, Value: tenant, Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: s.secureCookie(r), MaxAge: 365 * 24 * 3600,
+	}
+	if tenant == "" {
+		ck.MaxAge = -1
+	}
+	http.SetCookie(w, ck)
+}
+
+func cookieTenant(r *http.Request) string {
+	if ck, err := r.Cookie(tenantCookie); err == nil {
+		return ck.Value
+	}
+	return ""
+}
+
+// linkedTenant is the tenant a sign-in address names: /login?tenant=<slug> and
+// the pages under it, or a credential provider's /login/<provider>/<slug>.
+// Elsewhere ?tenant= is the page's own, a list's filter for one.
+func linkedTenant(r *http.Request) (string, bool) {
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if parts[0] != "login" {
+		return "", false
+	}
+	slug, ok := "", r.URL.Query().Has("tenant")
+	if ok {
+		slug = r.URL.Query().Get("tenant")
+	} else if len(parts) == 3 {
+		slug, ok = parts[2], true
+	}
+	return strings.ToLower(strings.TrimSpace(slug)), ok
+}
+
+// shellBrand is the look the shell goes out with: the linked tenant's, else
+// the one this browser last worked in, else the site's. A link is remembered,
+// so that the boot after it and the other sign-in pages agree with the shell;
+// one that shows nothing forgets the last, whatever the reason it shows none.
+func (s *Server) shellBrand(w http.ResponseWriter, r *http.Request, st *engine.State) *engine.Brand {
+	tenant, linked := linkedTenant(r)
+	if !linked {
+		tenant = cookieTenant(r)
+	}
+	b, shown := s.E.SignInBrand(r.Context(), st, tenant)
+	if linked {
+		if !shown {
+			tenant = ""
+		}
+		s.rememberTenant(w, r, tenant)
+	}
+	return b
 }
 
 const manifestPath = "/assets/site/manifest.webmanifest"
@@ -227,12 +290,11 @@ func (s *Server) brandHeaders(w http.ResponseWriter, r *http.Request, version st
 	}
 }
 
-// withBrand writes the site's name and look into the shell: the <title> the
+// withBrand writes the site's name and the look b into the shell: the <title> the
 // tab shows before the desk boots, and before </head> the favicon, the
 // web app manifest, the browser's theme colour, the fonts' stylesheet and the
 // theme's tokens — last, so they follow the desk's own stylesheet.
-func withBrand(page []byte, st *engine.State, name string) []byte {
-	b := st.Brand()
+func withBrand(page []byte, st *engine.State, b *engine.Brand, name string) []byte {
 	page = bytes.Replace(page, []byte("<title>ddcore</title>"), []byte("<title>"+html.EscapeString(name)+"</title>"), 1)
 	var head strings.Builder
 	head.WriteString(`<link rel="icon" href="` + html.EscapeString(faviconURL(b, siteLetter(st, name))) + `">`)

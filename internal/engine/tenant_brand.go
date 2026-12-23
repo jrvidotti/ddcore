@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -16,7 +17,7 @@ import (
 
 // A tenant's look: the `brand_*` fields of its Site Tenant, laid over the
 // site's own theme key by key once a session works in the tenant. The sign-in
-// page keeps the site's, since no tenant is known there.
+// page wears it too, for a tenant that turned `brand_sign_in` on (SignInBrand).
 
 // FontFace is one file of a tenant's font and the weights it stands for.
 type FontFace struct{ Family, URL, Format, Weight string }
@@ -70,35 +71,60 @@ func (c *Ctx) Brand() (*Brand, error) {
 	if !c.Tenancy() || c.Tenant == "" || c.User == "Guest" {
 		return site, nil
 	}
-	rows, err := db.Select(c.Ctx, c.space(), `SELECT `+tenantBrandColumns()+` FROM `+meta.TenantTable+` WHERE id = $1`, c.Tenant)
+	if b := c.E.tenantBrand(c.Ctx, site, c.space(), c.Tenant, ""); b != nil {
+		return b, nil
+	}
+	return site, nil
+}
+
+// signInShown picks the tenants whose look the sign-in page may wear. One that
+// is disabled, one that did not turn it on and one that does not exist answer
+// alike: before a sign-in, nothing tells which tenants a site has.
+const signInShown = ` AND enabled IS TRUE AND brand_sign_in IS TRUE`
+
+// SignInBrand is the look of the sign-in page for a visitor who came for
+// tenant, and whether it is that tenant's; the site's own otherwise.
+func (e *Engine) SignInBrand(ctx context.Context, st *State, tenant string) (*Brand, bool) {
+	if on, err := e.tenancy(ctx); on && err == nil && db.ValidTenantID(tenant) {
+		if b := e.tenantBrand(ctx, st.Brand(), spaceStatements{e: e}, tenant, signInShown); b != nil {
+			return b, true
+		}
+	}
+	return st.Brand(), false
+}
+
+// tenantBrand lays tenant's look over site's; nil when no such tenant meets
+// cond, or when it could not be read.
+func (e *Engine) tenantBrand(ctx context.Context, site *Brand, q db.Querier, tenant, cond string) *Brand {
+	rows, err := db.Select(ctx, q, `SELECT `+tenantBrandColumns()+` FROM `+meta.TenantTable+` WHERE id = $1`+cond, tenant)
 	if err != nil {
-		c.E.Log.Warn("could not read the tenant's appearance; using the site's", "tenant", c.Tenant, "err", err)
-		return site, nil
+		e.Log.Warn("could not read the tenant's appearance; using the site's", "tenant", tenant, "err", err)
+		return nil
 	}
 	if len(rows) == 0 {
-		return site, nil
+		return nil
 	}
 	// a file since deleted, or never attached, is a field left empty
-	files, err := c.tenantBrandURLs(c.Tenant)
+	files, err := e.tenantBrandURLs(ctx, tenant)
 	if err != nil {
-		c.E.Log.Warn("could not read the tenant's files; using the site's look", "tenant", c.Tenant, "err", err)
-		return site, nil
+		e.Log.Warn("could not read the tenant's files; using the site's look", "tenant", tenant, "err", err)
+		return nil
 	}
-	return site.withTenant(c.Tenant, func(n string) string {
+	return site.withTenant(tenant, func(n string) string {
 		v := db.Str(rows[0]["brand_"+n])
 		if slices.Contains(tenantBrandFiles, n) && !files["brand_"+n+" "+v] {
 			return ""
 		}
 		return v
-	}), nil
+	})
 }
 
 // tenantBrandURLs is what was uploaded to the tenant's own record, as
 // "field url". The operator's files are the platform space's.
-func (c *Ctx) tenantBrandURLs(tenant string) (map[string]bool, error) {
+func (e *Engine) tenantBrandURLs(ctx context.Context, tenant string) (map[string]bool, error) {
 	out := map[string]bool{}
-	err := c.E.InSpace(c.Ctx, "", func(q db.Querier) error {
-		rows, err := db.Select(c.Ctx, q, `SELECT attached_to_field, file_url FROM tab_file
+	err := e.InSpace(ctx, "", func(q db.Querier) error {
+		rows, err := db.Select(ctx, q, `SELECT attached_to_field, file_url FROM tab_file
 			WHERE attached_to_doctype = $1 AND attached_to_id = $2`, meta.TenantDocType, tenant)
 		for _, r := range rows {
 			out[db.Str(r["attached_to_field"])+" "+db.Str(r["file_url"])] = true
@@ -205,22 +231,30 @@ func tenantBrandType(field, fileName string) string {
 	return brandFontTypes[strings.ToLower(path.Ext(fileName))].mime
 }
 
-// TenantBrandFile finds the file a field of this tenant's look holds; nil
-// when there is none. A URL in the field vouches for nothing, since storage
+// TenantBrandFile finds the file a field of tenant's look holds; nil when
+// there is none. A visitor outside the tenant (inside false) finds it only
+// when the sign-in page wears that look. A URL in the field vouches for nothing, since storage
 // keys carry no tenant: the file must be the one uploaded to this very field
 // of this very tenant, which only the operator can do.
-func (c *Ctx) TenantBrandFile(name string) (*TenantBrandFile, error) {
-	if !slices.Contains(tenantBrandFiles, name) || c.Tenant == "" {
+func (e *Engine) TenantBrandFile(ctx context.Context, tenant, name string, inside bool) (*TenantBrandFile, error) {
+	on, err := e.tenancy(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !on || !slices.Contains(tenantBrandFiles, name) || !db.ValidTenantID(tenant) {
 		return nil, nil
 	}
-	field := "brand_" + name
+	field, cond := "brand_"+name, ""
+	if !inside {
+		cond = signInShown
+	}
 	var rows []map[string]any
 	// the operator's files are the platform space's
-	err := c.E.InSpace(c.Ctx, "", func(q db.Querier) (err error) {
-		rows, err = db.Select(c.Ctx, q, `SELECT f.file_url, f.file_name FROM `+meta.TenantTable+` t
+	err = e.InSpace(ctx, "", func(q db.Querier) (err error) {
+		rows, err = db.Select(ctx, q, `SELECT f.file_url, f.file_name FROM `+meta.TenantTable+` t
 			JOIN tab_file f ON f.file_url = t.`+field+`
-			WHERE t.id = $1 AND f.attached_to_doctype = $2 AND f.attached_to_id = $1 AND f.attached_to_field = $3 LIMIT 1`,
-			c.Tenant, meta.TenantDocType, field)
+			WHERE t.id = $1 AND f.attached_to_doctype = $2 AND f.attached_to_id = $1 AND f.attached_to_field = $3`+cond+` LIMIT 1`,
+			tenant, meta.TenantDocType, field)
 		return err
 	})
 	if err != nil || len(rows) == 0 {
