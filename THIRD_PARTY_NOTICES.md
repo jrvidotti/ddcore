@@ -26,6 +26,6 @@ DDCore uses [Go](https://github.com/golang/go), [goja](https://github.com/dop251
 [DOMPurify](https://github.com/cure53/DOMPurify), [Leaflet](https://github.com/Leaflet/Leaflet)
 (BSD-2-Clause), and their dependencies.
 
-See [go.mod](go.mod) and [desk/package-lock.json](desk/package-lock.json) for the
+See [go.mod](go.mod) and [desk/pnpm-lock.yaml](desk/pnpm-lock.yaml) for the
 complete declared dependency lists and resolved versions. Consult each component's
 upstream repository for its license and attribution requirements.

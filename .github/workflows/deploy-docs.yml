@@ -33,15 +33,18 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-          cache-dependency-path: 'docs/package-lock.json'
+          node-version: 22
 
       - name: Install dependencies
-        run: npm --prefix docs ci
+        working-directory: docs
+        # the version comes from "packageManager" in package.json
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
 
       - name: Build site with VitePress
-        run: npm --prefix docs run docs:build
+        working-directory: docs
+        run: pnpm run docs:build
 
       - name: Verify build artifacts
         run: |

@@ -305,13 +305,14 @@ value *is* its key: `_(row.status)` and nothing else. See `docs/agent/i18n.md`.
 
 ```bash
 make docker-up                               # dev Postgres (ddcore-pg, 5455) + the tests' (ddcore-pg-test, 5456)
-make build                                   # desk (npm) + the binary at bin/ddcore
+make build                                   # desk (pnpm) + the binary at bin/ddcore
 make migrate                                 # the core's DDL + the fixture app; prints the Admin password
 ./bin/ddcore demo                            # demonstration data (idempotent)
 make dev                                     # http://localhost:8090
 ```
 
-Requirements: Docker, Go and Node.js. The Go tests run on their own cluster, `ddcore-pg-test`
+Requirements: Docker, Go and Node.js with pnpm (`corepack enable pnpm` installs the version
+`packageManager` pins). The Go tests run on their own cluster, `ddcore-pg-test`
 (port 5456): in memory and without durability, because every test creates and drops a database,
 and on the dev cluster each drop waited for a checkpoint that fsyncs hundreds of new files. When
 it is not running they fall back to `ddcore-pg` (5455), slower, and say so. They use databases
@@ -356,7 +357,7 @@ In both cases, when 8090 is taken use `make stop` rather than starting a second 
 | `./bin/ddcore doctor` | database, meta, pending DDL, scheduler |
 | `./bin/ddcore docs` / MCP `ddcore://docs/*` | the API reference |
 | `make docker-psql` | psql on `ddcore_dev` |
-| `cd desk && npm run icons:add -- <lucide-name>…` | adds lucide icons to `desk/icons/icons.json`; then `GOWORK=off go test ./desk/icons -update` refreshes the list in `report-api` |
+| `cd desk && pnpm run icons:add <lucide-name>…` | adds lucide icons to `desk/icons/icons.json`; then `GOWORK=off go test ./desk/icons -update` refreshes the list in `report-api` |
 
 `make test` is the definition of done — it includes `internal/acceptance`, which checks
 installation, boot, translation and `/app` against a real Postgres over real HTTP.

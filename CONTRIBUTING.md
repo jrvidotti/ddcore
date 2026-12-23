@@ -35,10 +35,10 @@ When updating dependencies or the Go toolchain, review the versions and complete
 upstream license/notice links in `THIRD_PARTY_NOTICES.md`. Review nested notices
 and preserve copyright statements as required by the applicable licenses. Inspect the modules
 used by `go list -deps ./cmd/ddcore` for all supported GOOS/GOARCH targets. For the
-desk, run `npm run build -- --sourcemap` and inspect client source maps for bundled
+desk, run `pnpm run build --sourcemap` and inspect client source maps for bundled
 packages, including transitive dependencies and generated runtime helpers; rebuild
 normally afterward. Build-only tools are not automatically part of the distributed
-binary. Do not assume the npm `devDependencies` flag means a package is not bundled.
+binary. Do not assume the `devDependencies` flag means a package is not bundled.
 
 Verify that the release archives retain the legal documents. The CLI installer installs only the executable; redistributors must retain
 the documents from the corresponding release archive. The notices describe the recorded distribution and are not a legal

@@ -1,0 +1,3 @@
+# pnpm runs no dependency's install script unless it is named here
+allowBuilds:
+  esbuild: true

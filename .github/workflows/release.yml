@@ -45,8 +45,10 @@ jobs:
       - name: Build Desk UI
         run: |
           cd desk
-          npm ci --silent
-          npm run build
+          # the version comes from "packageManager" in package.json
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --silent
+          pnpm run build
 
       - name: Setup Go
         uses: actions/setup-go@v7
