@@ -180,7 +180,7 @@
   .row:hover { background: var(--hover); }
   .toggle { width: 1.5rem; flex: none; }
   .toggle.gap { display: inline-block; }
-  .search { width: 220px; max-width: 100%; min-height: 28px; padding: 3px 8px; font-size: 12px; }
+  .search:not([type="checkbox"]):not([type="radio"]) { width: 220px; max-width: 100%; height: var(--control-h-sm); min-height: 28px; padding: 3px 8px; font-size: calc(var(--font-size) - 2px); }
   .title { font-weight: 500; }
   .title.match { background: color-mix(in srgb, var(--yellow) 28%, transparent); border-radius: 3px; padding: 0 0.2rem; }
   .count { margin-left: 0.1rem; }

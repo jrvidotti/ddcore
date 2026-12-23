@@ -125,7 +125,7 @@
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
   .cards { display: grid; gap: 8px; padding: 0 8px 8px; overflow-y: auto; min-height: 48px; }
   .kanban-card { display: grid; gap: 4px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; cursor: grab; }
-  .kanban-card:hover { border-color: var(--primary); text-decoration: none; }
+  .kanban-card:hover { border-color: var(--control); text-decoration: none; }
   .kanban-card.locked { cursor: pointer; }
   .kanban-card.tinted { border-left-width: 4px; }
   .kanban-card.dragging { opacity: .5; }

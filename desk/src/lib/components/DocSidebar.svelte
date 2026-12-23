@@ -434,12 +434,12 @@
 {/if}
 
 <style>
-  .comment-body { font-size: 13px; line-height: 1.5; }
+  .comment-body { font-size: calc(var(--font-size) - 1px); line-height: 1.5; }
   .comment-body :global(p) { margin: 0 0 6px; }
   .comment-body :global(:last-child) { margin-bottom: 0; }
   .comment-body :global(ul), .comment-body :global(ol) { margin: 0 0 6px; padding-left: 18px; }
   .comment-body :global(img) { max-width: 100%; border-radius: 4px; }
-  .doc-sidebar { width: 260px; flex-shrink: 0; }
+  .doc-sidebar { width: 264px; flex-shrink: 0; }
   .panel-head { display: flex; justify-content: flex-end; margin-bottom: 4px; }
   .panel-toggle { color: var(--muted); }
   /* Collapsed: a rail of icons with each section's count. */
@@ -449,13 +449,14 @@
   .rail { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
   .rail-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 7px 0; border: 0; background: none; border-radius: 6px; color: var(--muted); cursor: pointer; }
   .rail-btn:hover { background: var(--hover); color: var(--text); }
-  .block { margin-top: 18px; }
-  .attachments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .block { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .doc-sidebar-content > .block:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .attachments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: calc(var(--font-size) - 2px); }
   .attachment-link { display: flex; align-items: center; gap: 6px; min-width: 0; color: inherit; }
   .attachment-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .attachments audio { display: block; width: 100%; height: 32px; margin-top: 4px; }
-  h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
-  .comment { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  h4 { font-size: var(--font-size); font-weight: 600; color: var(--title); margin: 0 0 8px; }
+  .comment { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: calc(var(--font-size) - 1px); }
   .comment-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
   .comment-meta { min-width: 0; overflow-wrap: anywhere; }
   .comment-edit-actions { display: flex; gap: 6px; margin: 6px 0 2px; }
@@ -475,7 +476,7 @@
     align-items: center;
     gap: 4px;
     padding: 2px 8px;
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     cursor: pointer;
   }
   .assignments-list {
@@ -492,7 +493,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 6px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
   }
   .assignment-item.closed {
     opacity: 0.6;
@@ -530,7 +531,7 @@
   }
   .assignment-desc {
     word-break: break-word;
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     color: var(--muted);
   }
   .assignment-meta {
@@ -543,7 +544,7 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
   }
   .due-date.overdue {
     color: var(--red);
@@ -571,10 +572,10 @@
     border: none;
     padding: 2px 0;
     cursor: pointer;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
+
+
     color: var(--muted);
     transition: color 0.15s ease;
   }
@@ -586,7 +587,7 @@
     color: var(--text);
     padding: 1px 6px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: calc(var(--font-size) - 3px);
     font-weight: 500;
   }
   .expand-head-btn {
@@ -594,7 +595,7 @@
     padding: 3px 5px;
   }
   .expand-head-btn:hover {
-    color: var(--primary);
+    color: var(--title);
   }
   .history-body {
     margin-top: 6px;

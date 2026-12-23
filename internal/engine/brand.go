@@ -34,14 +34,38 @@ type DeskTheme struct {
 		Muted        string `json:"muted"`
 		Accent       string `json:"accent"`
 		AccentSoft   string `json:"accentSoft"`
+		Link         string `json:"link"`
+		Title        string `json:"title"`
+		Selected     string `json:"selected"`
+		OnSelected   string `json:"onSelected"`
+		Control      string `json:"control"`
 	} `json:"colors"`
-	Fonts struct {
+	Sidebar struct {
+		Bg       string `json:"bg"`
+		Text     string `json:"text"`
+		Active   string `json:"active"`
+		OnActive string `json:"onActive"`
+	} `json:"sidebar"`
+	// Radius is a control's corner in pixels; nil keeps the desk's, 0 is square.
+	Radius *float64 `json:"radius"`
+	// Shadow is under the cards: a key of brandShadows.
+	Shadow string `json:"shadow"`
+	Fonts  struct {
 		Body       string `json:"body"`
 		Heading    string `json:"heading"`
 		Stylesheet string `json:"stylesheet"`
 	} `json:"fonts"`
 	ThemeColor string `json:"themeColor"`
 }
+
+// brandShadows are the values of `desk.theme.shadow`.
+var brandShadows = map[string]string{
+	"none":   "none",
+	"soft":   "0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08)",
+	"raised": "0 4px 14px rgba(0,0,0,.1)",
+}
+
+const brandRadiusMax = 16
 
 // BrandFile is one file of an app the site shows as its logo or favicon.
 type BrandFile struct {
@@ -65,6 +89,10 @@ type Brand struct {
 	ThemeApp string
 	Logo     *BrandFile
 	Favicon  *BrandFile
+	// What a tenant brings of its own (Ctx.Brand): its files, by the URL that
+	// serves them, and its text size. Empty in the site's brand.
+	LogoURL, FaviconURL, FontSize string
+	FontFaces                     []FontFace
 }
 
 // Brand returns the site's brand; never nil.
@@ -156,6 +184,9 @@ func parseTheme(v any) (*DeskTheme, error) {
 		{"primary", c.Primary}, {"primaryHover", c.PrimaryHover}, {"onPrimary", c.OnPrimary},
 		{"bg", c.Bg}, {"surface", c.Surface}, {"surfaceAlt", c.SurfaceAlt}, {"border", c.Border},
 		{"text", c.Text}, {"muted", c.Muted}, {"accent", c.Accent}, {"accentSoft", c.AccentSoft},
+		{"link", c.Link}, {"title", c.Title}, {"selected", c.Selected}, {"onSelected", c.OnSelected}, {"control", c.Control},
+		{"sidebar.bg", t.Sidebar.Bg}, {"sidebar.text", t.Sidebar.Text},
+		{"sidebar.active", t.Sidebar.Active}, {"sidebar.onActive", t.Sidebar.OnActive},
 		{"themeColor", t.ThemeColor},
 	} {
 		if kv.v == "" {
@@ -169,6 +200,12 @@ func parseTheme(v any) (*DeskTheme, error) {
 		if kv.v != "" && (len(kv.v) > 300 || !cssFontChars.MatchString(kv.v)) {
 			return nil, fmt.Errorf("desk.theme: fonts.%s %q is not a font-family list, like \"'Hanken Grotesk', system-ui, sans-serif\"", kv.key, kv.v)
 		}
+	}
+	if t.Radius != nil && (*t.Radius < 0 || *t.Radius > brandRadiusMax) {
+		return nil, fmt.Errorf("desk.theme: radius %v must be between 0 and %d pixels", *t.Radius, brandRadiusMax)
+	}
+	if t.Shadow != "" && brandShadows[t.Shadow] == "" {
+		return nil, fmt.Errorf("desk.theme: shadow %q must be \"none\", \"soft\" or \"raised\"", t.Shadow)
 	}
 	if s := t.Fonts.Stylesheet; s != "" {
 		u, err := url.Parse(s)
@@ -279,6 +316,10 @@ func (b *Brand) CSS() string {
 	if t == nil {
 		return ""
 	}
+	var faces strings.Builder
+	for _, f := range b.FontFaces {
+		faces.WriteString(f.css())
+	}
 	var decl []string
 	add := func(name, v string) {
 		if v != "" {
@@ -303,12 +344,26 @@ func (b *Brand) CSS() string {
 	add("--muted", c.Muted)
 	add("--accent", c.Accent)
 	add("--accent-soft", c.AccentSoft)
+	add("--link", c.Link)
+	add("--title", c.Title)
+	add("--selected", c.Selected)
+	add("--on-selected", t.onSelected())
+	add("--control", c.Control)
+	add("--sidebar-bg", t.Sidebar.Bg)
+	add("--sidebar-text", t.sidebarText())
+	add("--sidebar-active", t.Sidebar.Active)
+	add("--sidebar-on-active", t.sidebarOnActive())
+	if t.Radius != nil {
+		add("--radius", strconv.FormatFloat(*t.Radius, 'f', -1, 64)+"px")
+	}
+	add("--shadow", brandShadows[t.Shadow])
 	add("--font-body", t.Fonts.Body)
 	add("--font-heading", t.Fonts.Heading)
+	add("--font-size", b.FontSize)
 	if len(decl) == 0 {
-		return ""
+		return faces.String()
 	}
-	return ":root:root{" + strings.Join(decl, ";") + "}"
+	return faces.String() + ":root:root{" + strings.Join(decl, ";") + "}"
 }
 
 // OnPrimary is what is written on the primary colour: the theme's, else
@@ -343,13 +398,64 @@ func (b *Brand) Stylesheet() string {
 	return b.Theme.Fonts.Stylesheet
 }
 
-// onColor picks white or near-black, whichever reads on a hex background; a
-// colour function cannot be measured here, and keeps the desk's white.
-func onColor(bg string) string {
-	if !cssHex.MatchString(bg) {
-		return "#fff"
+// The desk's own colours (app.css), for measuring what a theme leaves out.
+const deskPrimary, deskText, deskMuted, deskSurface = "#2563eb", "#1f2933", "#5d6874", "#ffffff"
+
+// minContrast is WCAG's floor for text.
+const minContrast = 4.5
+
+func firstOf(v ...string) string {
+	for _, s := range v {
+		if s != "" {
+			return s
+		}
 	}
-	h := bg[1:]
+	return ""
+}
+
+func hardToRead(fg, bg string) bool {
+	r, ok := contrastRatio(fg, bg)
+	return ok && r < minContrast
+}
+
+// onSelected, sidebarText and sidebarOnActive are the texts that go with a
+// background the theme sets, when it leaves them out; "" keeps app.css's own,
+// also over a colour function, which cannot be measured here.
+func (t *DeskTheme) onSelected() string {
+	if t.Colors.OnSelected == "" && cssHex.MatchString(t.Colors.Selected) {
+		return onColor(t.Colors.Selected)
+	}
+	return t.Colors.OnSelected
+}
+
+func (t *DeskTheme) sidebarText() string {
+	if t.Sidebar.Text == "" && hardToRead(firstOf(t.Colors.Text, deskText), t.Sidebar.Bg) {
+		return onColor(t.Sidebar.Bg)
+	}
+	return t.Sidebar.Text
+}
+
+func (t *DeskTheme) sidebarOnActive() string {
+	switch s := t.Sidebar; {
+	case s.OnActive != "":
+		return s.OnActive
+	case s.Active != "":
+		if cssHex.MatchString(s.Active) {
+			return onColor(s.Active)
+		}
+	case hardToRead(firstOf(t.Colors.Primary, deskPrimary), s.Bg):
+		return firstOf(t.sidebarText(), t.Colors.Text, deskText)
+	}
+	return ""
+}
+
+// luminance is the WCAG relative luminance of a hex colour; false for any
+// other colour, which cannot be measured here.
+func luminance(color string) (float64, bool) {
+	if !cssHex.MatchString(color) {
+		return 0, false
+	}
+	h := color[1:]
 	if len(h) == 3 || len(h) == 4 {
 		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
 	}
@@ -361,7 +467,26 @@ func onColor(bg string) string {
 		}
 		return math.Pow((v+0.055)/1.055, 2.4)
 	}
-	l := 0.2126*ch(0) + 0.7152*ch(2) + 0.0722*ch(4)
+	return 0.2126*ch(0) + 0.7152*ch(2) + 0.0722*ch(4), true
+}
+
+// contrastRatio is the WCAG contrast of two hex colours, 1 to 21.
+func contrastRatio(a, b string) (float64, bool) {
+	la, ok := luminance(a)
+	lb, ok2 := luminance(b)
+	if !ok || !ok2 {
+		return 0, false
+	}
+	return (max(la, lb) + 0.05) / (min(la, lb) + 0.05), true
+}
+
+// onColor picks white or near-black, whichever reads on a hex background; a
+// colour function cannot be measured here, and keeps the desk's white.
+func onColor(bg string) string {
+	l, ok := luminance(bg)
+	if !ok {
+		return "#fff"
+	}
 	// contrast against white vs against #1f2933 (L≈0.022)
 	if (1.05)/(l+0.05) >= (l+0.05)/(0.022+0.05) {
 		return "#fff"

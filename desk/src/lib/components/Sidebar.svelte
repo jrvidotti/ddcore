@@ -2,7 +2,7 @@
   import SiteMark from "$lib/components/SiteMark.svelte";
   import { seg } from "$lib/routes";
   import { dismiss } from "$lib/controls/floating";
-  import { boot, __, isLoggedIn, siteName, spaceLabel } from "$lib/boot.svelte";
+  import { boot, __, isLoggedIn, siteLogoImage, siteName, spaceLabel } from "$lib/boot.svelte";
   import { openSearch } from "$lib/shortcuts.svelte";
   import { getModifierKey } from "$lib/shortcuts";
   import Icon from "./Icon.svelte";
@@ -15,7 +15,7 @@
   import { notifications } from "$lib/notifications.svelte";
   import { pendingTasks } from "$lib/assignments.svelte";
   import { panels, setSidebarCollapsed } from "$lib/panels.svelte";
-  import { isActiveLink, systemDoctypes } from "./sidebar";
+  import { hasDashboard, isActiveLink, systemDoctypes } from "./sidebar";
   import {
     resolveActiveWorkspace,
     rememberWorkspace,
@@ -77,6 +77,12 @@
   const displayName = $derived(boot.data?.userDoc?.full_name || boot.data?.user || "");
   // on a site with tenancy: the tenant the person works in
   const space = $derived(spaceLabel());
+  // a tenant's own logo (its Site Tenant record), as opposed to the site's
+  const tenantLogo = $derived(siteLogoImage().startsWith("/assets/tenant/"));
+  // the workspace's own page, unless the app lists it, or it has nothing to show
+  const home = $derived(activeWorkspace ? `/app/${seg(activeWorkspace.name)}` : "");
+  const showHome = $derived(!!activeWorkspace && hasDashboard(activeWorkspace)
+    && !(activeWorkspace.sidebar || []).some((it) => isActiveLink(itemHref(it).replace("/app/workspace/", "/app/"), home, [activeWorkspace.name])));
   const kind = $derived(spaceKind(boot.data?.site?.tenant));
 </script>
 
@@ -84,8 +90,8 @@
 
 <aside class="sidebar" class:open class:collapsed>
   <div class="brand">
-    <div class="brand-name">
-      <a href="/app" title={tip(withSpace(siteName(), space))} style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><SiteMark class={kind} /><strong class="site-name">{siteName()}</strong></a>
+    <div class="brand-name" class:own-logo={tenantLogo}>
+      <a href="/app" title={tip(withSpace(siteName(), space))} style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><SiteMark class={tenantLogo ? "tenant-logo" : kind} alt={tenantLogo ? siteName() : ""} />{#if !tenantLogo}<strong class="site-name">{siteName()}</strong>{/if}</a>
       <SpaceBadge />
     </div>
     <button class="sidebar-collapse-btn" onclick={() => setSidebarCollapsed(!collapsed)} aria-label={collapsed ? __("Expand sidebar") : __("Collapse sidebar")} title={collapsed ? __("Expand sidebar") : __("Collapse sidebar")} aria-expanded={!collapsed} type="button">
@@ -130,6 +136,9 @@
     <button class="search-btn" type="button" title={tip(__("Search"))} onclick={() => { if (typeof window !== "undefined" && window.innerWidth <= 800) open = false; openSearch(); }}>
       <Icon name="search" /><span>{__("Search")}</span><kbd class="kbd">{getModifierKey()} K</kbd>
     </button>
+    {#if showHome}
+      <a href={home} class:active={active(home)} title={tip(__("Dashboard"))}><Icon name="layout-dashboard" /><span>{__("Dashboard")}</span></a>
+    {/if}
     {#if activeWorkspace}
       {#each activeWorkspace.sidebar || [] as it}
         {#if itemHref(it)}
@@ -179,50 +188,52 @@
 </aside>
 
 <style>
-  .sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; flex-shrink: 0; }
-  .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 15px; }
-  .sidebar-collapse-btn { display: inline-flex; width: 28px; height: 28px; padding: 0; flex-shrink: 0; align-items: center; justify-content: center; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 4px; }
-  .sidebar-collapse-btn:hover { background: var(--hover); color: var(--text); }
+  .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); color: var(--sidebar-text); border-right: 1px solid var(--sidebar-line); display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 68px; padding: 12px 12px 12px 18px; font-size: calc(var(--font-size) + 1px); }
+  .sidebar-collapse-btn { display: inline-flex; width: 28px; height: 28px; padding: 0; flex-shrink: 0; align-items: center; justify-content: center; border: 0; background: none; color: var(--sidebar-muted); cursor: pointer; border-radius: 4px; }
+  .sidebar-collapse-btn:hover { background: var(--sidebar-hover); color: var(--sidebar-text); }
   .sidebar-close-btn { display: none; }
   .brand-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .brand-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand-name > :global(.space-badge) { margin-left: 34px; }
-  .workspace-switcher { padding: 8px 10px; border-bottom: 1px solid var(--border); }
-  .workspace-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 1px solid var(--border); background: var(--surface-alt); border-radius: 6px; cursor: pointer; text-align: left; font-size: 13px; font-weight: 500; color: var(--text); }
-  .workspace-btn:hover { background: var(--hover); }
-  .workspace-btn .ws-icon { display: flex; align-items: center; color: var(--primary); }
+  .brand-name.own-logo > :global(.space-badge) { margin-left: 0; }
+  .workspace-switcher { padding: 0 12px 10px; }
+  .workspace-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--sidebar-line); background: none; border-radius: var(--radius); cursor: pointer; text-align: left; font-size: var(--font-size); font-weight: 600; color: inherit; }
+  .workspace-btn:hover { background: var(--sidebar-hover); }
+  .workspace-btn .ws-icon { display: flex; align-items: center; }
   .workspace-btn .ws-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .workspace-switcher .menu { width: calc(100% - 20px); left: 10px; right: 10px; }
+  .workspace-switcher .menu { width: calc(100% - 24px); left: 12px; right: 12px; margin-top: -6px; color: var(--text); }
   .workspace-switcher .menu button { display: flex; align-items: center; gap: 8px; }
-  .workspace-switcher .menu button.selected { background: var(--active); color: var(--primary); font-weight: 500; }
+  .workspace-switcher .menu button.selected { background: var(--active); color: var(--title); font-weight: 600; }
   .workspace-switcher .menu .ws-option-label { flex: 1; text-align: left; }
-  .workspace-static-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--text); }
-  nav { flex: 1; overflow: auto; padding: 8px; }
-  nav a, .personal a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px; color: var(--text); font-size: 13px; }
-  .search-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--muted); font-size: 13px; cursor: pointer; text-align: left; }
+  .workspace-static-header { display: flex; align-items: center; gap: 8px; padding: 6px 22px 10px; font-size: var(--font-size); font-weight: 600; color: var(--sidebar-text); }
+  nav { flex: 1; overflow: auto; padding: 0 12px 12px; }
+  nav a, .personal a { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 6px 10px; border-radius: var(--radius); color: inherit; font-size: var(--font-size); }
+  .search-btn { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--sidebar-muted); font-size: calc(var(--font-size) - 1px); cursor: pointer; text-align: left; }
   .search-btn span { flex: 1; }
-  .search-btn:hover { background: var(--hover); }
-  .search-btn .kbd { font-size: 11px; }
-  nav a:hover, .personal a:hover { background: var(--hover); text-decoration: none; }
-  nav a.active, .personal a.active { background: var(--active); color: var(--primary); font-weight: 500; }
-  .notification-count { margin-left: auto; border-radius: 12px; padding: 1px 7px; background: var(--primary); color: var(--on-primary); font-size: 11px; }
+  .search-btn:hover { background: var(--sidebar-hover); }
+  .search-btn .kbd { font-size: calc(var(--font-size) - 3px); background: none; border-color: var(--sidebar-line); }
+  nav a:hover, .personal a:hover { background: var(--sidebar-hover); text-decoration: none; }
+  nav a.active, .personal a.active { background: var(--sidebar-active); color: var(--sidebar-on-active); font-weight: 600; }
+  .notification-count { margin-left: auto; border-radius: 12px; padding: 1px 7px; background: var(--primary); color: var(--on-primary); font-size: calc(var(--font-size) - 3px); }
   nav a.child { padding-left: 16px; }
-  .group { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 12px 10px 4px; display: flex; align-items: center; gap: 4px; }
-  .foot { padding: 8px 10px; border-top: 1px solid var(--border); }
-  .personal { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
-  /* the footer is 2px wider-padded than nav: the icons line up with the modules' and the avatar */
-  .personal a { padding-left: 8px; padding-right: 8px; }
-  .user-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
-  .user-btn:hover { background: var(--hover); }
+  .group { font-size: calc(var(--font-size) - 1px); font-weight: 600; color: var(--sidebar-muted); padding: 16px 10px 4px; display: flex; align-items: center; gap: 4px; }
+  .foot { padding: 8px 12px; border-top: 1px solid var(--sidebar-line); }
+  .personal { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--sidebar-line); }
+  .user-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 7px; border: 0; background: none; border-radius: var(--radius); cursor: pointer; text-align: left; color: inherit; font: inherit; }
+  .user-btn:hover { background: var(--sidebar-hover); }
   .user-btn .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .user-btn .space { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-  .avatar { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .user-btn .space { display: block; font-size: calc(var(--font-size) - 3px); color: var(--sidebar-muted); overflow: hidden; text-overflow: ellipsis; }
+  .avatar { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--sidebar-text) 14%, var(--sidebar-bg)); color: inherit; align-items: center; justify-content: center; font-size: calc(var(--font-size) - 3px); font-weight: 600; }
+  /* a tenant's logo says the name, so it stands alone and larger */
+  .brand :global(.site-mark.image.tenant-logo) { height: 44px !important; max-width: 180px !important; object-position: left center; }
   /* The footer sits at the bottom of the viewport, so the menu opens upward. */
   :global(.dropdown .menu.up) { top: auto; bottom: 100%; margin: 0 0 4px; left: 0; right: 0; }
   :global(.dropdown .menu.up button) { display: flex; align-items: center; gap: 8px; }
   /* Collapsed: a rail of icons. Desktop only; below 800px the sidebar is a drawer. */
   @media (min-width: 801px) {
     .sidebar.collapsed { width: 56px; }
+    .sidebar.collapsed .brand :global(.site-mark.image.tenant-logo) { height: auto !important; max-width: 44px !important; }
     .sidebar.collapsed .brand { flex-direction: column; padding: 14px 0 8px; }
     .sidebar.collapsed .brand-name > :global(.space-badge) { display: none; }
     /* the badge is hidden in the rail, so the logo carries the space's color */
@@ -255,8 +266,8 @@
   }
   @media (max-width: 800px) {
     .sidebar-collapse-btn { display: none; }
-    .sidebar-close-btn { display: inline-flex; width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 4px; }
-    .sidebar-close-btn:hover { background: var(--hover); color: var(--text); }
+    .sidebar-close-btn { display: inline-flex; width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border: 0; background: none; color: var(--sidebar-muted); cursor: pointer; border-radius: 4px; }
+    .sidebar-close-btn:hover { background: var(--sidebar-hover); color: var(--sidebar-text); }
     .sidebar { position: fixed; z-index: 50; transform: translateX(-100%); transition: transform .2s ease; box-shadow: none; }
     .sidebar.open { transform: none; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15); }
   }

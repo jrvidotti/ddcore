@@ -14,6 +14,25 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A tenant can have its own look.** The Appearance section of `Site Tenant` holds the Desk's colours, sidebar, logo,
+  browser icon, fonts and text size inside that tenant, laid over the site's `desk.theme` field by field. The sign-in page
+  and the platform space keep the site's. Its files are served to that tenant's sessions only. See `tenancy`, "A tenant's
+  look".
+- **`desk.theme` reaches further.** New optional keys: `colors.link`, `title`, `selected`, `onSelected` and `control`,
+  `sidebar` (`bg`, `text`, `active`, `onActive`), `radius` and `shadow`. See `conventions`.
+- **A workspace's own page is in the sidebar**, as "Dashboard", when it has anything to show and the app's `sidebar` does
+  not already list it.
+
+### Changed
+
+- **The Desk was redrawn.** Pages use the whole window (they stopped at 1400px), with larger titles, 36px controls,
+  roomier rows and captions in sentence case; number cards share one strip, and shortcuts are a list beside the charts.
+  `--primary` now marks the main action, the active item and the focus; links read `--link`, and what is pressed
+  `--selected`. The class names an app's screens use (`.btn`, `.card`, `.input`, `.indicator`, `table.grid`) are the same,
+  but not their sizes: look at a form script or `desk.include` that fixes a height or a width around them.
+
 ## 0.34.8 — 2026-12-21
 
 ### Added

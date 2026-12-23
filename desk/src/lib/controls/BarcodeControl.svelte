@@ -173,7 +173,7 @@
     background: #fff;
   }
   .barcode-preview.qr { height: 96px; }
-  .barcode-invalid { margin-top: 6px; font-size: 12px; }
+  .barcode-invalid { margin-top: 6px; font-size: calc(var(--font-size) - 2px); }
   .scan-overlay {
     position: fixed;
     inset: 0;
@@ -196,5 +196,5 @@
     max-width: min(480px, 100%);
   }
   .scan-box video { width: 100%; max-height: 60vh; border-radius: 4px; background: #000; }
-  .scan-msg { font-size: 13px; text-align: center; }
+  .scan-msg { font-size: calc(var(--font-size) - 1px); text-align: center; }
 </style>

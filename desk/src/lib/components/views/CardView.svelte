@@ -82,16 +82,16 @@
 <style>
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .record { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 16px; }
-  .record:hover, .record:focus-within { border-color: var(--primary); }
-  .record.selected { border-color: var(--primary); }
+  .record:hover, .record:focus-within { border-color: var(--control); }
+  .record.selected { border-color: var(--title); }
   header { display: flex; align-items: flex-start; gap: 10px; }
   header input { position: relative; z-index: 1; flex-shrink: 0; width: 18px; height: 18px; margin: 1px 0 0; cursor: pointer; }
   .heading { flex: 1; min-width: 0; }
-  .title { display: block; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .title { display: block; font-weight: 600; color: var(--title); overflow-wrap: anywhere; }
   .media { flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius); }
   img.media { object-fit: cover; border: 1px solid var(--border); background: var(--border); }
   .card-avatar { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; letter-spacing: .02em; user-select: none; }
-  .title::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+  .title::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-card); }
   .title:focus { outline: none; }
   .title:focus-visible::after { outline: 2px solid var(--primary); outline-offset: 2px; }
   header .indicator { flex-shrink: 0; max-width: 45%; overflow-wrap: anywhere; }
@@ -101,7 +101,7 @@
   .with-media .subtitle { margin: 4px 0 0; }
   dl { display: grid; gap: 8px; margin: 16px 0; }
   dl > div { display: flex; justify-content: space-between; gap: 12px; }
-  dt { color: var(--muted); font-size: 12px; }
+  dt { color: var(--muted); font-size: calc(var(--font-size) - 2px); }
   dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
   footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
   .badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }

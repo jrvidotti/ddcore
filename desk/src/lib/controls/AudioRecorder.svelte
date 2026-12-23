@@ -111,8 +111,8 @@
 
 <style>
   .recorder { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .elapsed { font-variant-numeric: tabular-nums; font-size: 13px; }
+  .elapsed { font-variant-numeric: tabular-nums; font-size: calc(var(--font-size) - 1px); }
   .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pulse 1s ease-in-out infinite; }
-  .err { font-size: 11px; color: var(--red); margin-top: 3px; }
+  .err { font-size: calc(var(--font-size) - 3px); color: var(--red); margin-top: 3px; }
   @keyframes pulse { 50% { opacity: .3; } }
 </style>

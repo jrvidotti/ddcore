@@ -22,7 +22,7 @@
 
 <style>
   .form-banner { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 8px 14px; margin-bottom: 14px; border-radius: 8px; font-size: 13px; background: var(--blue-soft); color: var(--blue-ink); }
+    padding: 8px 14px; margin-bottom: 14px; border-radius: 8px; font-size: calc(var(--font-size) - 1px); background: var(--blue-soft); color: var(--blue-ink); }
   .form-banner-text { flex: 1; min-width: 200px; }
   .form-banner.orange { background: var(--orange-soft); color: var(--orange-ink); }
   .form-banner.red { background: var(--red-soft); color: var(--red-ink); }

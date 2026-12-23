@@ -548,12 +548,12 @@
     </div>
     {#if allowedViews.length > 1}
       <div class="view-switcher">
-        {#if allowedViews.includes("tree")}<button class="btn icon" class:active={currentView === "tree"} aria-pressed={currentView === "tree"} onclick={() => setView("tree")} title={__("Tree")} aria-label={__("Tree")}><Icon name="list-tree" size={14} /></button>{/if}
-        {#if allowedViews.includes("list")}<button class="btn icon" class:active={currentView === "list"} aria-pressed={currentView === "list"} onclick={() => setView("list")} title={__("List")} aria-label={__("List")}><Icon name="list" size={14} /></button>{/if}
-        {#if allowedViews.includes("calendar")}<button class="btn icon" class:active={currentView === "calendar"} aria-pressed={currentView === "calendar"} onclick={() => setView("calendar")} title={__("Calendar")} aria-label={__("Calendar")}><Icon name="calendar" size={14} /></button>{/if}
-        {#if allowedViews.includes("kanban")}<button class="btn icon" class:active={currentView === "kanban"} aria-pressed={currentView === "kanban"} onclick={() => setView("kanban")} title={__("Kanban")} aria-label={__("Kanban")}><Icon name="square-kanban" size={14} /></button>{/if}
-        {#if allowedViews.includes("gantt")}<button class="btn icon" class:active={currentView === "gantt"} aria-pressed={currentView === "gantt"} onclick={() => setView("gantt")} title={__("Gantt")} aria-label={__("Gantt")}><Icon name="chart-gantt" size={14} /></button>{/if}
-        {#if allowedViews.includes("cards")}<button class="btn icon" class:active={currentView === "cards"} aria-pressed={currentView === "cards"} onclick={() => setView("cards")} title={__("Cards")} aria-label={__("Cards")}><Icon name="layout-grid" size={14} /></button>{/if}
+        {#if allowedViews.includes("tree")}<button class="btn icon" class:pressed={currentView === "tree"} aria-pressed={currentView === "tree"} onclick={() => setView("tree")} title={__("Tree")} aria-label={__("Tree")}><Icon name="list-tree" size={14} /></button>{/if}
+        {#if allowedViews.includes("list")}<button class="btn icon" class:pressed={currentView === "list"} aria-pressed={currentView === "list"} onclick={() => setView("list")} title={__("List")} aria-label={__("List")}><Icon name="list" size={14} /></button>{/if}
+        {#if allowedViews.includes("calendar")}<button class="btn icon" class:pressed={currentView === "calendar"} aria-pressed={currentView === "calendar"} onclick={() => setView("calendar")} title={__("Calendar")} aria-label={__("Calendar")}><Icon name="calendar" size={14} /></button>{/if}
+        {#if allowedViews.includes("kanban")}<button class="btn icon" class:pressed={currentView === "kanban"} aria-pressed={currentView === "kanban"} onclick={() => setView("kanban")} title={__("Kanban")} aria-label={__("Kanban")}><Icon name="square-kanban" size={14} /></button>{/if}
+        {#if allowedViews.includes("gantt")}<button class="btn icon" class:pressed={currentView === "gantt"} aria-pressed={currentView === "gantt"} onclick={() => setView("gantt")} title={__("Gantt")} aria-label={__("Gantt")}><Icon name="chart-gantt" size={14} /></button>{/if}
+        {#if allowedViews.includes("cards")}<button class="btn icon" class:pressed={currentView === "cards"} aria-pressed={currentView === "cards"} onclick={() => setView("cards")} title={__("Cards")} aria-label={__("Cards")}><Icon name="layout-grid" size={14} /></button>{/if}
       </div>
     {/if}
     {#each actionButtons as { action, rows: actionRows } (action)}
@@ -565,7 +565,7 @@
     {#if selected.size && meta?.permissions.delete}<button class="btn danger" onclick={deleteSelected}><Icon name="trash" size={14} />{__("Delete")} ({selected.size})</button>{/if}
     {#if !isTreeView}
       <button class="btn" class:active={showFilters} aria-expanded={showFilters} aria-controls="list-filters" onclick={toggleFilters}>
-        <Icon name="filter" size={14} />{__("Filters")}{#if activeFilters}<span class="filter-count">{activeFilters}</span>{/if}
+        <Icon name="filter" size={14} />{__("Filters")}{#if activeFilters}<span class="count-chip">{activeFilters}</span>{/if}
       </button>
     {/if}
     {#if currentView === "list" && !isTreeView && resolvedColumns && settings.columnChooser !== false}
@@ -684,18 +684,16 @@
   .view-switcher .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
   .view-switcher .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
   .view-switcher .btn + .btn { margin-left: -1px; }
-  .view-switcher .active { color: var(--primary); background: var(--bg); position: relative; border-color: var(--primary); }
   .page-title { flex: 1; min-width: 200px; }
-  .subtitle { margin: 2px 0 0; font-size: 13px; }
-  .page-head > .btn.active { color: var(--primary); border-color: var(--primary); }
-  .filter-count { margin-left: 2px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 18px; text-align: center; }
+  .subtitle { margin: 2px 0 0; font-size: calc(var(--font-size) - 1px); }
+  .page-head > .btn.active { background: var(--hover-strong); }
   .list-results { overflow: auto; }
   .view-notice { margin: 0 0 8px; }
   .pagination { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
   .pagination.card { margin-top: 12px; }
   .list-filters { padding: 12px 14px; margin-bottom: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 10px; align-items: start; }
   .filter-search { grid-column: span 2; min-width: 0; }
-  .filter-search label, .select-filter > label, .label-spacer { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .filter-search label, .select-filter > label, .label-spacer { display: block; font-size: calc(var(--font-size) - 2px); color: var(--muted); margin-bottom: 4px; }
   /* Controls with no label above them (Check, the clear button) get a blank spacer the height of a label, so they line up with the inputs. */
   .label-spacer { width: 100%; }
   .select-filter { display: flex; flex-wrap: wrap; column-gap: 4px; row-gap: 0; align-items: flex-start; min-width: 0; }

@@ -117,7 +117,7 @@
   .columns-menu button.dragging { opacity: .5; }
   .columns-menu button.drop-before { border-top-color: var(--primary); }
   .columns-menu button.drop-after { border-bottom-color: var(--primary); }
-  .columns-heading { padding: 8px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-top: 1px solid var(--border); margin-top: 4px; }
+  .columns-heading { padding: 8px 10px 2px; font-size: calc(var(--font-size) - 3px); color: var(--muted); border-top: 1px solid var(--border); margin-top: 4px; }
   .columns-footer { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
   .columns-footer button:disabled { opacity: 0.5; cursor: default; }
 </style>

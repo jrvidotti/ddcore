@@ -222,10 +222,10 @@
   <div class="page-head">
     <h1>{__("To-Do")}</h1>
     <div class="view-switcher">
-      <button class="btn icon" class:active={view === "list"} aria-pressed={view === "list"} onclick={() => setView("list")} title={__("List")} aria-label={__("List")}><Icon name="list" size={14} /></button>
-      <button class="btn icon" class:active={view === "calendar"} aria-pressed={view === "calendar"} onclick={() => setView("calendar")} title={__("Calendar")} aria-label={__("Calendar")}><Icon name="calendar" size={14} /></button>
-      <button class="btn icon" class:active={view === "kanban"} aria-pressed={view === "kanban"} onclick={() => setView("kanban")} title={__("Kanban")} aria-label={__("Kanban")}><Icon name="square-kanban" size={14} /></button>
-      <button class="btn icon" class:active={view === "cards"} aria-pressed={view === "cards"} onclick={() => setView("cards")} title={__("Cards")} aria-label={__("Cards")}><Icon name="layout-grid" size={14} /></button>
+      <button class="btn icon" class:pressed={view === "list"} aria-pressed={view === "list"} onclick={() => setView("list")} title={__("List")} aria-label={__("List")}><Icon name="list" size={14} /></button>
+      <button class="btn icon" class:pressed={view === "calendar"} aria-pressed={view === "calendar"} onclick={() => setView("calendar")} title={__("Calendar")} aria-label={__("Calendar")}><Icon name="calendar" size={14} /></button>
+      <button class="btn icon" class:pressed={view === "kanban"} aria-pressed={view === "kanban"} onclick={() => setView("kanban")} title={__("Kanban")} aria-label={__("Kanban")}><Icon name="square-kanban" size={14} /></button>
+      <button class="btn icon" class:pressed={view === "cards"} aria-pressed={view === "cards"} onclick={() => setView("cards")} title={__("Cards")} aria-label={__("Cards")}><Icon name="layout-grid" size={14} /></button>
     </div>
     <button class="btn" onclick={() => pw.load(pw.offset)} disabled={pw.loading} title={__("Refresh")} aria-label={__("Refresh")}>
       <Icon name="refresh-cw" size={14} />
@@ -243,7 +243,7 @@
         onclick={() => update({ scope: "assigned_by_me", filters: { ...pw.filters, user: "" } })}>{__("Assigned by me")}</button>
     </div>
     <button class="btn" class:active={showFilters} aria-expanded={showFilters} aria-controls="todo-filters" onclick={() => (showFilters = !showFilters)}>
-      <Icon name="filter" size={14} />{__("Filters")}{#if activeFilters}<span class="filter-count">{activeFilters}</span>{/if}
+      <Icon name="filter" size={14} />{__("Filters")}{#if activeFilters}<span class="count-chip">{activeFilters}</span>{/if}
     </button>
   </div>
 
@@ -393,10 +393,8 @@
   .view-switcher .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
   .view-switcher .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
   .view-switcher .btn + .btn { margin-left: -1px; }
-  .view-switcher .active { color: var(--primary); background: var(--bg); position: relative; border-color: var(--primary); }
   .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .toolbar > .btn.active { color: var(--primary); border-color: var(--primary); }
-  .filter-count { margin-left: 2px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 18px; text-align: center; }
+  .toolbar > .btn.active { background: var(--hover-strong); }
   .scope-tabs {
     display: inline-flex;
     background: var(--border);
@@ -408,7 +406,7 @@
     background: transparent;
     padding: 6px 14px;
     border-radius: 4px;
-    font-size: 13px;
+    font-size: calc(var(--font-size) - 1px);
     font-weight: 500;
     color: var(--muted);
     cursor: pointer;
@@ -421,7 +419,7 @@
   }
   .list-filters { padding: 12px 14px; margin-bottom: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 10px; align-items: start; }
   .filter-search { grid-column: span 2; min-width: 0; }
-  .filter-search label, .select-filter > label, .label-spacer { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .filter-search label, .select-filter > label, .label-spacer { display: block; font-size: calc(var(--font-size) - 2px); color: var(--muted); margin-bottom: 4px; }
   .select-filter { min-width: 0; }
   .select-filter :global(.field) { flex: 1; }
   .list-results { overflow: auto; }
@@ -440,16 +438,16 @@
   .overdue { color: var(--red); font-weight: 600; }
   .todo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
   .task-card { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
-  .task-card:hover, .task-card:focus-within { border-color: var(--primary); }
+  .task-card:hover, .task-card:focus-within { border-color: var(--control); }
   .task-card header { display: flex; align-items: flex-start; gap: 10px; }
   .task-card header input { flex-shrink: 0; width: 16px; height: 16px; margin: 2px 0 0; cursor: pointer; }
   .task-card .desc { flex: 1; min-width: 0; max-width: none; color: var(--text); }
   .task-card.done .desc { color: var(--muted); text-decoration: line-through; }
   .task-card header .indicator { flex-shrink: 0; }
-  .task-card .ref { min-width: 0; max-width: none; margin-left: 26px; font-size: 13px; }
+  .task-card .ref { min-width: 0; max-width: none; margin-left: 26px; font-size: calc(var(--font-size) - 1px); }
   .task-card dl { display: grid; gap: 6px; margin: 0; }
   .task-card dl > div { display: flex; justify-content: space-between; gap: 12px; }
-  .task-card dt { color: var(--muted); font-size: 12px; }
+  .task-card dt { color: var(--muted); font-size: calc(var(--font-size) - 2px); }
   .task-card dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
   .task-card footer { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
   .empty { text-align: center; padding: 36px 12px; color: var(--muted); }

@@ -291,7 +291,7 @@
     border-radius: 4px;
     padding: 3px 10px;
     background: transparent;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     color: var(--muted);
     cursor: pointer;
   }
@@ -349,7 +349,7 @@
   .hue .thumb { top: 50%; }
   .sv:focus-visible, .hue:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .channels { display: grid; grid-template-columns: repeat(3, 1fr) 1.9fr; gap: 4px; }
-  .channels label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
+  .channels label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: calc(var(--font-size) - 3px); color: var(--muted); }
   .channels .input { padding: 4px; text-align: center; height: 28px; min-height: 28px; font-variant-numeric: tabular-nums; }
   .channels input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   .channels input[type="number"]::-webkit-inner-spin-button,
@@ -364,7 +364,7 @@
     border: 0;
     background: transparent;
     padding: 2px 4px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     color: var(--muted);
     cursor: pointer;
   }

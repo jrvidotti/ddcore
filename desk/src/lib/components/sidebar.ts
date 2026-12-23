@@ -42,3 +42,9 @@ export function isActiveLink(current: string, href: string, workspaces: string[]
   }
   return current === href || current.startsWith(href + "/") || current.startsWith(href + "?");
 }
+
+/** Whether a workspace's own page holds anything: one that only lists its sidebar opens empty. */
+export function hasDashboard(ws: object): boolean {
+  const w = ws as { numberCards?: unknown[]; charts?: unknown[]; shortcuts?: unknown[]; links?: unknown[] };
+  return [w.numberCards, w.charts, w.shortcuts, w.links].some((l) => !!l?.length);
+}

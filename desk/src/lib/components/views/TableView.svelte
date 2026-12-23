@@ -57,9 +57,9 @@
   </thead>
   <tbody>
     {#each rows as r (r.id)}
-      <tr class="row" style="cursor:pointer" tabindex="0" onclick={() => goto(documentUrl(r.id))} onkeydown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goto(documentUrl(r.id)); } }}>
+      <tr class="row" class:selected={selected.has(r.id)} style="cursor:pointer" tabindex="0" onclick={() => goto(documentUrl(r.id))} onkeydown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goto(documentUrl(r.id)); } }}>
         <td onclick={(e) => { e.stopPropagation(); onToggle(r.id); }}><input type="checkbox" aria-label={__("Select {0}", [r.id])} checked={selected.has(r.id)} onclick={(e) => e.stopPropagation()} onchange={() => onToggle(r.id)} /></td>
-        {#if showID}<td><a href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{meta.doctype.translateId ? __(r.id) : r.id}</a></td>{/if}
+        {#if showID}<td><a class="doc-link" href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{meta.doctype.translateId ? __(r.id) : r.id}</a></td>{/if}
         {#each columns as c}
           {@const href = cellLink(r, c)}
           <td class:num={num(c)} class:bold={c.bold} style:font-weight={c.bold ? 600 : undefined}>
@@ -75,7 +75,7 @@
               <a href={`${wsPrefix}/${seg(linkTarget)}/${encodeURIComponent(linkVal)}`} title={linkVal} onclick={(e) => e.stopPropagation()}>{getLinkTitle(linkTarget, linkVal, linkTitleField) || linkVal}</a>
               {/if}
             {:else if !showID && c.fieldname === meta.doctype.titleField}
-              <a href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{cellText(r, c) || r.id}</a>
+              <a class="doc-link" href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{cellText(r, c) || r.id}</a>
             {:else if c.fieldtype === "Color" && r[c.fieldname!]}
               <span class="swatch" style:background={r[c.fieldname!]}></span>{cellText(r, c)}
             {:else if c.fieldtype === "Attach Image" && r[c.fieldname!]}
@@ -111,6 +111,7 @@
 {/snippet}
 
 <style>
+  .row.selected td { background: var(--active); }
   .swatch {
     display: inline-block;
     width: 10px;

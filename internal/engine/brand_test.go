@@ -163,3 +163,108 @@ func TestBrandErrors(t *testing.T) {
 		}
 	}
 }
+
+// TestBrandTokens: the keys that say where the brand goes (links, selection,
+// titles, the sidebar) and the desk's finish each become a token of their own.
+func TestBrandTokens(t *testing.T) {
+	th, err := parseTheme(map[string]any{
+		"colors":  map[string]any{"primary": "#7c2d2d", "link": "#224466", "title": "#101820", "selected": "#101820", "control": "#99a0a8"},
+		"sidebar": map[string]any{"bg": "#101820", "text": "#f0f0f0", "active": "#7c2d2d", "onActive": "#ffffff"},
+		"radius":  6, "shadow": "raised",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := (&Brand{Theme: th}).CSS()
+	for _, want := range []string{
+		"--link:#224466", "--title:#101820", "--selected:#101820", "--on-selected:#fff", "--control:#99a0a8",
+		"--sidebar-bg:#101820", "--sidebar-text:#f0f0f0", "--sidebar-active:#7c2d2d", "--sidebar-on-active:#ffffff",
+		"--radius:6px", "--shadow:0 4px 14px",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("CSS = %q, missing %q", css, want)
+		}
+	}
+	// square corners are a choice, not a value left out
+	th, err = parseTheme(map[string]any{"radius": 0, "shadow": "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if css := (&Brand{Theme: th}).CSS(); css != ":root:root{--radius:0px;--shadow:none}" {
+		t.Errorf("CSS = %q, expected square corners and no shadow", css)
+	}
+	// a theme written before these keys says nothing about them
+	th, _ = parseTheme(map[string]any{"colors": map[string]any{"primary": "#7c2d2d"}})
+	css = (&Brand{Theme: th}).CSS()
+	for _, tok := range []string{"--link", "--title", "--selected", "--on-selected", "--control", "--sidebar", "--radius", "--shadow"} {
+		if strings.Contains(css, tok) {
+			t.Errorf("CSS = %q, declares %s for a theme that left it out", css, tok)
+		}
+	}
+	for _, c := range []struct {
+		theme map[string]any
+		want  string
+	}{
+		{map[string]any{"radius": 17}, "radius"},
+		{map[string]any{"radius": -1}, "radius"},
+		{map[string]any{"shadow": "big"}, "shadow"},
+		{map[string]any{"sidebar": map[string]any{"bg": "x;}"}}, "sidebar.bg"},
+		{map[string]any{"colors": map[string]any{"link": "url(x)"}}, "link"},
+	} {
+		if _, err := parseTheme(c.theme); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("theme %v: error %v, expected one naming %q", c.theme, err, c.want)
+		}
+	}
+}
+
+// What a theme leaves out must still read over what it sets.
+func TestBrandDerivedText(t *testing.T) {
+	for _, c := range []struct {
+		theme map[string]any
+		want  string
+		not   string
+	}{
+		{map[string]any{"sidebar": map[string]any{"bg": "#101820"}}, "--sidebar-text:#fff;--sidebar-on-active:#fff", ""},
+		{map[string]any{"sidebar": map[string]any{"bg": "#fafafa"}}, "--sidebar-bg:#fafafa", "--sidebar-text"},
+		{map[string]any{"colors": map[string]any{"selected": "color-mix(in srgb, #7c2d2d 10%, white)"}}, "--selected:", "--on-selected"},
+		{map[string]any{"sidebar": map[string]any{"active": "rgb(250 240 240)"}}, "--sidebar-active:", "--sidebar-on-active"},
+	} {
+		th, err := parseTheme(c.theme)
+		if err != nil {
+			t.Fatal(err)
+		}
+		css := (&Brand{Theme: th}).CSS()
+		if !strings.Contains(css, c.want) || c.not != "" && strings.Contains(css, c.not) {
+			t.Errorf("theme %v: CSS = %q, expected %q and no %q", c.theme, css, c.want, c.not)
+		}
+	}
+}
+
+func TestBrandWithTenant(t *testing.T) {
+	with := func(site *Brand, v map[string]string) string {
+		return site.withTenant("alfa", func(n string) string { return v[n] }).CSS()
+	}
+	// a site that declares no theme
+	css := with(&Brand{}, map[string]string{"primary": "#0b5d3b", "body_regular": "/private/files/a.woff2", "heading_bold": "/private/files/b.woff",
+		// written past the controller
+		"link": "red}body{display:none", "font_size": "1px}", "body_bold": "/private/files/c.exe"})
+	for _, want := range []string{"--primary:#0b5d3b", "format('woff2')", "format('woff')"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("CSS = %q, missing %q", css, want)
+		}
+	}
+	for _, bad := range []string{"display:none", "--link", "--font-size", "body_bold"} {
+		if strings.Contains(css, bad) {
+			t.Errorf("CSS = %q, holds %q", css, bad)
+		}
+	}
+	// the site's sidebar text does not outlive the background it was for
+	site := &Brand{Theme: &DeskTheme{}}
+	site.Theme.Sidebar.Bg, site.Theme.Sidebar.Text = "#101820", "#f0f0f0"
+	if css := with(site, map[string]string{"sidebar_bg": "#ffffff"}); strings.Contains(css, "#f0f0f0") {
+		t.Errorf("CSS = %q, keeps the site's sidebar text", css)
+	}
+	if site.Theme.Sidebar.Bg != "#101820" {
+		t.Error("the site's own theme was changed")
+	}
+}

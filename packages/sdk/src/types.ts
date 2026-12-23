@@ -1112,7 +1112,30 @@ export interface DeskTheme {
     /** a second brand colour; `primary` when left out */
     accent?: string;
     accentSoft?: string;
+    /** links; `primary` when left out. Give it when `primary` is a red, which reads as an error in a link */
+    link?: string;
+    /** page titles, figures and a list's link to its document; `text` when left out */
+    title?: string;
+    /** a pressed filter, view or option; a tint of `primary` when left out */
+    selected?: string;
+    /** text on `selected`; when left out, white or near-black over a hex `selected`, else `primary` */
+    onSelected?: string;
+    /** the border of buttons and inputs; between `border` and `text` when left out */
+    control?: string;
   };
+  /** the sidebar; `surface`, `text` and a tint of `primary` when left out */
+  sidebar?: {
+    bg?: string;
+    text?: string;
+    /** the open item */
+    active?: string;
+    /** text on `active` */
+    onActive?: string;
+  };
+  /** the corner of buttons and inputs in pixels, 0 to 16; 8 when left out. A card's is 2px larger */
+  radius?: number;
+  /** under the cards; "none" when left out */
+  shadow?: "none" | "soft" | "raised";
   fonts?: {
     /** e.g. "'Hanken Grotesk', system-ui, sans-serif" */
     body?: string;

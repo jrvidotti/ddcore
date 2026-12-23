@@ -274,5 +274,5 @@
   .geo-map.error { border-color: var(--red); }
   .geo-map.drawing { cursor: crosshair; }
   .geo-map.drawing :global(.leaflet-grab) { cursor: crosshair; }
-  .geo-status { font-size: 12px; margin-top: 4px; min-height: 1em; }
+  .geo-status { font-size: calc(var(--font-size) - 2px); margin-top: 4px; min-height: 1em; }
 </style>

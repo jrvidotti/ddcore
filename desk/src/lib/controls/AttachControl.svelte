@@ -114,7 +114,7 @@
     z-index: 50;
     max-width: 320px;
     padding: 6px 10px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     line-height: 1.5;
     background: var(--surface);
     border: 1px solid var(--border);

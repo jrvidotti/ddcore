@@ -239,15 +239,15 @@
 <style>
   .modes { display: flex; gap: 16px; flex-wrap: wrap; border: 0; padding: 0; margin: 0 0 12px; }
   .modes legend { width: 100%; }
-  .check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: calc(var(--font-size) - 1px); }
   .pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .hint { margin: 6px 0 0; }
   .formats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-  .formats label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .formats label { display: flex; flex-direction: column; gap: 4px; font-size: calc(var(--font-size) - 2px); color: var(--muted); }
   .formats select { width: auto; }
-  h4 { margin: 16px 0 6px; font-size: 13px; }
+  h4 { margin: 16px 0 6px; font-size: calc(var(--font-size) - 1px); }
   .grid select { width: 100%; }
-  .summary { margin: 14px 0 8px; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--orange) 8%, var(--surface)); font-size: 13px; }
+  .summary { margin: 14px 0 8px; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--orange) 8%, var(--surface)); font-size: calc(var(--font-size) - 1px); }
   .summary.ok { background: color-mix(in srgb, var(--green) 6%, var(--surface)); }
   .errors { max-height: 320px; }
   .foot .spacer { flex: 1; }

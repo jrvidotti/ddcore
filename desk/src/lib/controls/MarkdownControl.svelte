@@ -72,7 +72,7 @@
     border-radius: 4px;
     padding: 3px 10px;
     background: transparent;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     color: var(--muted);
     cursor: pointer;
   }
@@ -81,10 +81,10 @@
     border: 0;
     border-radius: 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     line-height: 1.55;
   }
-  .preview { padding: 8px 10px; font-size: 13px; line-height: 1.55; min-height: 80px; }
+  .preview { padding: 8px 10px; font-size: calc(var(--font-size) - 1px); line-height: 1.55; min-height: 80px; }
   .preview :global(p) { margin: 0 0 8px; }
   .preview :global(:last-child) { margin-bottom: 0; }
   .preview :global(table) { border-collapse: collapse; }

@@ -67,7 +67,7 @@
     margin-left: 4px;
     border: 0;
     background: none;
-    font-size: 14px;
+    font-size: var(--font-size);
     color: var(--muted);
     cursor: pointer;
   }

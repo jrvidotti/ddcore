@@ -292,7 +292,7 @@
     gap: 6px;
     padding: 3px 8px;
     border-radius: 4px;
-    font-size: 12px;
+    font-size: calc(var(--font-size) - 2px);
     font-weight: 500;
     background: color-mix(in srgb, var(--green) 6%, var(--surface));
     color: var(--green);
@@ -307,5 +307,5 @@
   .vault-actions { display: inline-flex; align-items: center; gap: 6px; }
   .vault-input-wrap { display: flex; align-items: center; gap: 6px; width: 100%; }
   .vault-input-wrap input { flex: 1; }
-  .btn-sm { padding: 3px 8px; font-size: 12px; min-height: 28px; line-height: 18px; }
+  .btn-sm { padding: 3px 8px; font-size: calc(var(--font-size) - 2px); min-height: 28px; line-height: 18px; }
 </style>

@@ -7,6 +7,9 @@ export default defineController("Site Tenant", {
       ddcore.throw(_("A tenant's slug is lowercase letters, digits, hyphens and underscores, and starts with a letter or digit"),
         { title: _("Invalid slug") });
     }
+    // the rules of desk.theme and desk.logo, which live with the server's CSS
+    const warning = (ddcore as any).tenant.__checkBrand(doc);
+    if (warning) ddcore.msgprint(warning, { title: _("Hard to read"), indicator: "orange" });
   },
   // every app seeds the new tenant, however it was created
   afterInsert(doc) { (ddcore as any).tenant.__created(doc.id); },

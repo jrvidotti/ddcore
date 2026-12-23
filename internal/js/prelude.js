@@ -1155,6 +1155,7 @@
         call("tenant.enter", { key: String(id) });
         try { return fn(); } finally { call("tenant.leave", {}); }
       },
+      __checkBrand(doc) { return call("tenant.checkBrand", { doc: doc.toJSON ? doc.toJSON() : doc }) || ""; },
       __created(id) { return call("tenant.created", { key: String(id) }); },
     },
     vault: {

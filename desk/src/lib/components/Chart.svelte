@@ -184,8 +184,8 @@
 <style>
   :global(.chart-pick) { cursor: pointer; }
   :global(.chart-pick:focus-visible) { outline: 2px solid var(--primary); }
-  .chart-title { font-size: 14px; margin: 0 0 10px; }
-  .legend { display: flex; gap: 14px; font-size: 12px; margin-top: 6px; flex-wrap: wrap; }
+  .chart-title { font-size: var(--font-size); margin: 0 0 10px; }
+  .legend { display: flex; gap: 14px; font-size: calc(var(--font-size) - 2px); margin-top: 6px; flex-wrap: wrap; }
   .heat-legend { align-items: center; gap: 8px; justify-content: flex-end; color: var(--muted); }
   .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px; }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }

@@ -495,7 +495,7 @@
         </button>
       {/if}
       <div>
-        <div class="small muted"><a href={basePath}>{frm.meta.doctype.label}</a></div>
+        <div class="crumb"><a href={basePath}>{frm.meta.doctype.label}</a></div>
         <h1 style="display:flex;align-items:center;gap:8px">
           {#if canEditTitle}
             <button type="button" class="title-edit-btn" onclick={onEditTitle} title={editTitleTooltip}>
@@ -661,11 +661,12 @@
 {/if}
 
 <style>
-  .form-body { display: flex; gap: 20px; align-items: flex-start; }
+  .crumb a { color: var(--muted); }
+  .form-body { display: flex; gap: 28px; align-items: flex-start; }
   .form-main { flex: 1; min-width: 0; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-  .tabs button { border: 0; background: none; padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); }
-  .tabs button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+  .tabs button { border: 0; background: none; min-height: 40px; padding: 0 14px; white-space: nowrap; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); }
+  .tabs button.active { color: var(--title); border-bottom-color: var(--primary); font-weight: 600; }
   .title-edit-btn {
     display: inline-flex;
     align-items: center;
@@ -694,6 +695,6 @@
   }
   .title-edit-btn:hover .title-edit-icon {
     opacity: 1;
-    color: var(--primary);
+    color: var(--title);
   }
 </style>

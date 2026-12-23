@@ -41,7 +41,7 @@
 
 <style>
   .tenant-menu { border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 4px; }
-  .tenant-heading { padding: 6px 12px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .tenant-heading { padding: 6px 12px 2px; font-size: calc(var(--font-size) - 3px); color: var(--muted); }
   .tenant-list { max-height: 220px; overflow-y: auto; }
   button[aria-checked="true"] { font-weight: 600; opacity: 1; }
 </style>

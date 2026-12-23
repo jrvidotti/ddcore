@@ -190,7 +190,7 @@
     border: 0; background: transparent; padding: 0; color: var(--muted, inherit); cursor: pointer; }
   span.toggle { cursor: default; }
   /* a label inside a .field is styled as the field's own; these are its options */
-  .pick { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; margin: 0; font-size: 13px; color: var(--text); cursor: pointer; }
+  .pick { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; margin: 0; font-size: calc(var(--font-size) - 1px); color: var(--text); cursor: pointer; }
   .pick input { margin: 0; }
   .pick span, .header { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .box-gap { width: 13px; flex: none; }

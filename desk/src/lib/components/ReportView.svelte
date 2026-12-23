@@ -178,7 +178,7 @@
   /* a report's table has as many columns as it needs: it takes the whole window, past .page's limit */
   .report-page { max-width: none; }
   .page-title { flex: 1; min-width: 200px; }
-  .subtitle { margin: 2px 0 0; font-size: 13px; max-width: 1100px; }
+  .subtitle { margin: 2px 0 0; font-size: calc(var(--font-size) - 1px); max-width: 1100px; }
   .charts { display: grid; gap: 12px; margin-bottom: 12px; }
   .charts.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
   .chart-card { padding: 16px 20px; min-width: 0; }
@@ -189,11 +189,11 @@
   .filter.check { width: auto; }
   /* A filter with no label above its input (a Check carries its label beside the box) takes a
      label's height first, so its control sits on the inputs' line. */
-  .filter.unlabelled::before { content: "\200b"; display: block; font-size: 12px; margin-bottom: 4px; }
+  .filter.unlabelled::before { content: "\200b"; display: block; font-size: calc(var(--font-size) - 2px); margin-bottom: 4px; }
   /* a filter in the table's toolbar: its label beside a toolbar-sized input */
   .table-filter { display: flex; align-items: center; gap: 6px; }
   .table-filter + .table-filter { margin-left: 6px; }
   .table-filter-label { color: var(--muted); white-space: nowrap; }
-  .table-filter :global(input:not([type="checkbox"])), .table-filter :global(select) { width: 150px; height: 28px; min-height: 28px; padding: 3px 8px; line-height: 20px; font-size: 12px; }
+  .table-filter :global(input:not([type="checkbox"])), .table-filter :global(select) { width: 150px; height: 28px; min-height: 28px; padding: 3px 8px; line-height: 20px; font-size: calc(var(--font-size) - 2px); }
   .table-filter :global(select) { padding-right: 26px; background-position: right 6px center; }
 </style>
