@@ -215,8 +215,8 @@
   .workspace-switcher .menu .ws-option-label { flex: 1; text-align: left; }
   .workspace-static-header { display: flex; align-items: center; gap: 8px; padding: 6px 22px 10px; font-size: var(--font-size); font-weight: 600; color: var(--sidebar-text); }
   nav { flex: 1; overflow: auto; padding: 0 12px 12px; }
-  nav a, .personal a { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 6px 10px; border-radius: var(--radius); color: inherit; font-size: var(--font-size); }
-  .search-btn { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--sidebar-muted); font-size: calc(var(--font-size) - 1px); cursor: pointer; text-align: left; }
+  nav a, .personal a { display: flex; align-items: center; gap: 11px; min-height: 30px; padding: 3px 10px; border-radius: var(--radius); color: inherit; font-size: var(--font-size); }
+  .search-btn { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 30px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--sidebar-muted); font-size: calc(var(--font-size) - 1px); cursor: pointer; text-align: left; }
   .search-btn span { flex: 1; }
   .search-btn:hover { background: var(--sidebar-hover); }
   .search-btn .kbd { font-size: calc(var(--font-size) - 3px); background: none; border-color: var(--sidebar-line); }
@@ -226,9 +226,9 @@
   nav a.child { padding-left: 16px; }
   /* hidden in the rail, like every span of a link */
   .new-tab { display: flex; margin-left: auto; opacity: .6; }
-  .group { font-size: calc(var(--font-size) - 1px); font-weight: 600; color: var(--sidebar-muted); padding: 16px 10px 4px; display: flex; align-items: center; gap: 4px; }
+  .group { font-size: calc(var(--font-size) - 1px); font-weight: 600; color: var(--sidebar-muted); padding: 12px 10px 2px; display: flex; align-items: center; gap: 4px; }
   .foot { padding: 8px 12px; border-top: 1px solid var(--sidebar-line); }
-  .personal { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--sidebar-line); }
+  .personal { display: flex; flex-direction: column; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--sidebar-line); }
   .user-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 7px; border: 0; background: none; border-radius: var(--radius); cursor: pointer; text-align: left; color: inherit; font: inherit; }
   .user-btn:hover { background: var(--sidebar-hover); }
   .user-btn .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -274,6 +274,9 @@
     .sidebar.collapsed .foot :global(.menu.up) { right: auto; width: 200px; }
   }
   @media (max-width: 800px) {
+    /* the drawer is touched: its rows stay taller than the mouse needs */
+    nav a, .personal a { min-height: 36px; padding-top: 6px; padding-bottom: 6px; }
+    .search-btn { min-height: 36px; }
     .sidebar-collapse-btn { display: none; }
     .sidebar-close-btn { display: inline-flex; width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border: 0; background: none; color: var(--sidebar-muted); cursor: pointer; border-radius: 4px; }
     .sidebar-close-btn:hover { background: var(--sidebar-hover); color: var(--sidebar-text); }
