@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.1 — 2026-12-23
+
 ### Added
 
 - **The sign-in page can wear a tenant's look.** With the new **Use on the Sign-in Page** on in its `Site Tenant` (off by
