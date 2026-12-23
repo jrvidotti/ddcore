@@ -217,7 +217,7 @@
               {#if sortable}<button class="grid-sort" title={__("Sort by {0}", [c.label])} onclick={() => grid.toggleSort(c.fieldname!)}>{@render heading(c, sorted, true)}</button>{:else}{@render heading(c, null, false)}{/if}
             </th>
           {/each}
-          <th class="row-buttons" style:width={fit ? "100%" : `${dialogOnly ? 48 : 72}px`}></th>
+          <th class="row-buttons" style:width={fit ? "100%" : `${dialogOnly ? 48 : 80}px`}></th>
         </tr>
       </thead>
       <tbody>
@@ -286,6 +286,11 @@
   /* a cell that holds an input: the input's own border and padding already set its value apart, so the cell keeps
      a narrow gutter and a row of inputs reads as one line of figures rather than boxes far apart */
   table.grid td:has(:global(.input)) { padding-left: 4px; padding-right: 4px; }
+  /* a child table is narrower than a list: smaller margins at the edges, and the text of an input one step down */
+  table.grid > * > tr > :first-child { padding-left: 12px; }
+  table.grid > * > tr > :last-child { padding-left: 8px; padding-right: 12px; }
+  table.grid td :global(.input) { font-size: calc(var(--font-size) - 1px); }
+  table.grid td :global(.input.picker-input) { padding-right: 26px; }
   /* before .cell-value, which a dialog-mode cell button also carries */
   .cell-click { all: unset; box-sizing: border-box; max-width: 100%; cursor: pointer; }
   .cell-click:hover { text-decoration: underline; }
