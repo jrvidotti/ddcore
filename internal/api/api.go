@@ -728,6 +728,7 @@ func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, sid, redirect 
 	home := "/app"
 	if u, _ := s.E.UserFromSession(r.Context(), sid); u != "" {
 		r = r.WithContext(s.E.LoginSpace(r.Context(), sid))
+		s.rememberTenant(w, r, s.E.SessionTenant(r.Context(), sid).Tenant)
 		s.dropLang(r, u)
 		home = s.homeFor(r, u, redirect)
 	}
@@ -857,6 +858,9 @@ func (s *Server) boot(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
+		if c.User != "Guest" && c.Sid != "" {
+			s.rememberTenant(w, r, c.Tenant)
+		}
 		if userDoc == nil && c.User != "Guest" && c.Tenant != "" {
 			// a platform user inside a tenant: the account is not a document
 			// of that tenant, but the desk still needs a name to show
@@ -939,14 +943,17 @@ func (s *Server) siteBoot(c *engine.Ctx, r *http.Request) (map[string]any, error
 	if err != nil {
 		return nil, err
 	}
+	if c.User == "Guest" {
+		brand, _ = s.E.SignInBrand(c.Ctx, st, cookieTenant(r))
+	}
 	site := map[string]any{
 		"name": name, "currency": cfg.Currency,
 		// which app's `desk.home` and `desk.logo` stand for the site is
 		// the same choice as whose title names it, so it is made beside it
 		"home": st.SiteDesk("home"), "logo": st.SiteDesk("logo"),
-		// and so is its look (#128): the shell already wears it; the desk
-		// applies it again when a reload boots without a new page, and puts
-		// the tenant's over it, which the shell cannot know
+		// and so is its look (#128), with the tenant's over it: the shell
+		// wears the look of the tenant this browser last worked in, and the
+		// desk applies the one the session really has
 		"brand": brandBoot(brand, siteLetter(st, name)),
 		// the server resolves the precision and the rule and the desk
 		// reads them: two independent derivations that "should" agree
@@ -2276,7 +2283,7 @@ func (s *Server) deskHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Vary", "Accept-Language, Cookie, X-Lang")
 	lang := s.langFor(r)
 	st := s.E.Current()
-	w.Write(withBrand(withHTMLLang(data, lang), st, st.I18n.T(lang, st.SiteTitle())))
+	w.Write(withBrand(withHTMLLang(data, lang), st, s.shellBrand(w, r, st), st.I18n.T(lang, st.SiteTitle())))
 }
 
 // withHTMLLang stamps lang into the shell's <html lang="en">. Browsers decide

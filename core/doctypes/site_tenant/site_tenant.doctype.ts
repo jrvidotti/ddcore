@@ -24,6 +24,8 @@ export default defineDoctype({
     // key by key (see docs/agent/tenancy.md, "A tenant's look"). What is
     // empty keeps the site's.
     { fieldtype: "Section Break", label: "Appearance", description: "The desk's colours, logo and fonts inside this tenant. Empty fields keep the site's own." },
+    { fieldname: "brand_sign_in", fieldtype: "Check", label: "Use on the Sign-in Page",
+      description: "Anyone who opens the sign-in page with this tenant's slug sees its logo and colors, and so learns that it exists" },
     { fieldname: "brand_primary", fieldtype: "Color", label: "Primary Color", description: "Main buttons, the open menu item and counters" },
     { fieldname: "brand_link", fieldtype: "Color", label: "Link Color" },
     { fieldname: "brand_title", fieldtype: "Color", label: "Title Color" },

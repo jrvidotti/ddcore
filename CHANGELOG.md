@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **The sign-in page can wear a tenant's look.** With the new **Use on the Sign-in Page** on in its `Site Tenant` (off by
+  default), a tenant's logo, colours and fonts show at `/login?tenant=<slug>`, and in a browser that last worked in that
+  tenant. Its look files are then public. A tenant without it, or that does not exist, shows the site's own look. Run
+  `ddcore migrate`. See `tenancy`, "A tenant's look".
+
 ## 0.35.0 — 2026-12-23
 
 ### Added
