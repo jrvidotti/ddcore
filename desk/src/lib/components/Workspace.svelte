@@ -5,6 +5,7 @@
   import { formatCurrency, formatNumber } from "$lib/format";
   import Chart from "./Chart.svelte";
   import Icon from "./Icon.svelte";
+  import { newTabAttrs } from "./sidebar-workspace";
   import { onMount } from "svelte";
 
   let { name }: { name: string } = $props();
@@ -67,7 +68,7 @@
         <section class="card shortcuts">
           <h2>{__("Go to")}</h2>
           <div class="sc-list">
-            {#each ws.shortcuts as s}<a class="sc" href={href(s)}><Icon name={s.icon || "circle"} /><span>{s.label}</span><Icon name="chevron-right" size={14} /></a>{/each}
+            {#each ws.shortcuts as s}<a class="sc" href={href(s)} {...newTabAttrs(s)}><Icon name={s.icon || "circle"} /><span>{s.label}</span><Icon name={s.newTab ? "external-link" : "chevron-right"} size={14} /></a>{/each}
           </div>
         </section>
       {/if}
@@ -77,7 +78,7 @@
         {#each ws.links as g}
           <section class="card">
             <h2>{g.label}</h2>
-            {#each g.items as it}<div><a href={href(it)}>{it.label}</a></div>{/each}
+            {#each g.items as it}<div><a href={href(it)} {...newTabAttrs(it)}>{it.label}</a></div>{/each}
           </section>
         {/each}
       </div>

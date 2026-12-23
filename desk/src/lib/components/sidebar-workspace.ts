@@ -1,5 +1,5 @@
 import { seg, appPrefix, resolveWorkspace, resolveReport, resolveDoctype, routeName } from "../routes";
-import { boot } from "$lib/boot.svelte";
+import { boot, __ } from "$lib/boot.svelte";
 import { defaultStore } from "../storage";
 export interface WorkspaceItem {
   name: string;
@@ -14,6 +14,7 @@ export interface WorkspaceItem {
     route?: string;
     icon?: string;
     space?: "platform" | "tenant";
+    newTab?: boolean;
   }>;
   /** On a site with tenancy, the space it shows in; boot already left out the other space's. */
   space?: "platform" | "tenant";
@@ -161,6 +162,12 @@ export function workspaceItemHref(
     return `/app/${seg(workspaceName)}/report/${seg(item.report)}`;
   }
   return "";
+}
+
+/** What a link's `newTab` adds to its anchor; nothing without it. */
+export function newTabAttrs(item: { label: string; newTab?: boolean }) {
+  if (!item.newTab) return {};
+  return { target: "_blank", rel: "noopener", "aria-label": __("{0} (opens in a new tab)", [item.label]) };
 }
 
 /** The reports the workspaces' sidebars list, keyed by name. */

@@ -214,6 +214,15 @@ A lucide icon the list lacks is a one-line addition to ddcore: ask for it in an 
 
 `desk.home` in `ddcore.app.ts` sets the initial workspace.
 
+`newTab: true` on a `sidebar` item, a `shortcuts` entry or an item of a `links` group opens it in a
+new browser tab, and the sidebar item and the shortcut show an `external-link` icon. Use it for what
+is not the desk, such as an app or a manual served by `www`, so the reader keeps the list or form
+they were on. Without it the link opens in the same tab.
+
+```ts
+sidebar: [{ label: "Purchasing App", route: "/purchasing", icon: "smartphone", newTab: true }],
+```
+
 On a site with tenancy, `space: "platform"` or `space: "tenant"` on the workspace itself, or on
 one of its `sidebar`, `shortcuts` or `numberCards` entries, shows it only in that space: the
 platform space (where the operator manages tenants and what they share) or inside a tenant.
