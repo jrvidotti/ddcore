@@ -134,11 +134,12 @@ func TestTenantBrand_RefusesWhatWouldNotWork(t *testing.T) {
 	// hard to read is the operator's call: said, and saved
 	r := x.call("PUT", tenantURL+"alfa", map[string]any{"brand_link": "#ffd400"}, admin)
 	x.expect(r, 200, "")
-	if !strings.Contains(string(r.Raw), "4.5:1") {
+	// the ratio survives translation: the test site speaks Portuguese
+	if !strings.Contains(string(r.Raw), ":1)") {
 		t.Errorf("no warning about a pale link: %s", r.Raw)
 	}
 	r = x.call("PUT", tenantURL+"alfa", map[string]any{"brand_link": "#1a1a1a"}, admin)
-	if x.expect(r, 200, ""); strings.Contains(string(r.Raw), "4.5:1") {
+	if x.expect(r, 200, ""); strings.Contains(string(r.Raw), ":1)") {
 		t.Errorf("a dark link was warned about: %s", r.Raw)
 	}
 }
