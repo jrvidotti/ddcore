@@ -14,6 +14,12 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A workspace link can open in a new tab.** `newTab: true` on a `sidebar` item, a `shortcuts` entry or an item of a
+  `links` group, for an app or a manual served by `www` that should open beside the desk. Without it nothing changes.
+  See `report-api`. (#200)
+
 ## 0.35.1 — 2026-12-23
 
 ### Added

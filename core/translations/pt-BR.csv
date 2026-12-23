@@ -168,7 +168,7 @@ Click the map to add a point,Clique no mapa para adicionar um ponto,# desk/src/l
 Click to add each corner; double-click or Finish to close the polygon,Clique para adicionar cada vértice; clique duas vezes ou em Concluir para fechar o polígono,# desk/src/lib/controls/GeolocationControl.svelte:219
 Click to add each vertex; double-click or Finish to end the line,Clique para adicionar cada vértice; clique duas vezes ou em Concluir para terminar a linha,# desk/src/lib/controls/GeolocationControl.svelte:218
 Close,Fechar,# core/doctypes/user/user.form.ts:163
-Close menu,Fechar menu,# desk/src/lib/components/Sidebar.svelte:100
+Close menu,Fechar menu,# desk/src/lib/components/Sidebar.svelte:101
 "Close modals, menus or dialogs","Fechar modais, menus ou diálogos",# desk/src/lib/shortcuts.ts:113
 Close the options list,Fechar lista de opções,# desk/src/lib/shortcuts.ts:122
 Closed,Fechado,# core.doctypes.todo.todo.doctype
@@ -177,7 +177,7 @@ Code by e-mail,Código por e-mail,# desk/src/routes/login/+page.svelte:23
 Collapse,Recolher,# desk/src/lib/components/views/TreeView.svelte:149
 Collapse all,Recolher tudo,# desk/src/lib/components/views/TreeView.svelte:134
 Collapse panel,Recolher painel,# desk/src/lib/components/DocSidebar.svelte:179
-Collapse sidebar,Recolher barra lateral,# desk/src/lib/components/Sidebar.svelte:97
+Collapse sidebar,Recolher barra lateral,# desk/src/lib/components/Sidebar.svelte:98
 Colour,Cor,# desk/src/lib/controls/ColorControl.svelte:142
 Column in the file,Coluna no arquivo,# desk/src/lib/components/DataImportModal.svelte:183
 Column {0} of sheet {1}: {2} is not a fieldtype that holds a value,Coluna {0} da planilha {1}: {2} não é um fieldtype que guarda valor,# internal/engine/spreadsheet.go:185
@@ -210,7 +210,7 @@ Current password,Senha atual,# desk/src/lib/components/Profile.svelte:216
 Custom,Personalizado,# core.doctypes.webhook.webhook.doctype
 Custom Event,Evento Personalizado,# core.doctypes.webhook.webhook.doctype
 DDCore,DDCore,# core app
-Dashboard,Painel,# desk/src/lib/components/Sidebar.svelte:140
+Dashboard,Painel,# desk/src/lib/components/Sidebar.svelte:141
 Dates,Datas,# desk/src/lib/components/DataImportModal.svelte:153
 Day,Dia,# desk/src/lib/components/ListView.svelte:601
 Day/month/year,Dia/mês/ano,# desk/src/lib/components/DataImportModal.svelte:155
@@ -289,7 +289,7 @@ Excel 97-2003 (.xls) files are not supported: save the sheet as .xlsx or CSV,Arq
 Expand,Expandir,# desk/src/lib/components/views/TreeView.svelte:149
 Expand all,Expandir tudo,# desk/src/lib/components/views/TreeView.svelte:131
 Expand panel,Expandir painel,# desk/src/lib/components/DocSidebar.svelte:179
-Expand sidebar,Expandir barra lateral,# desk/src/lib/components/Sidebar.svelte:97
+Expand sidebar,Expandir barra lateral,# desk/src/lib/components/Sidebar.svelte:98
 Expected benefit,Benefício esperado,# core/mail/feedback.mail.ts:49
 Expected result,Resultado esperado,# core/mail/feedback.mail.ts:44
 Expires,Expira em,# desk/src/lib/components/Profile.svelte:289
@@ -340,7 +340,7 @@ From,De,# core/mail/feedback.mail.ts:53
 Full name,Nome completo,# desk/src/lib/components/Profile.svelte:186
 Full name is required,O nome completo é obrigatório,# core/services/profile.ts:99
 Gantt,Gantt,# desk/src/lib/components/ListView.svelte:555
-Go to,Ir para,# desk/src/lib/components/Workspace.svelte:68
+Go to,Ir para,# desk/src/lib/components/Workspace.svelte:69
 Go to list,Ir para a lista,# desk/src/lib/components/SearchPalette.svelte:99
 Go to the desk,Ir para o desk,# desk/src/lib/components/TenantMismatch.svelte:50
 Go to the platform,Ir para a plataforma,# desk/src/lib/components/SharedNotice.svelte:36
@@ -574,7 +574,7 @@ Nothing links to {0}.,Nada está vinculado a {0}.,# desk/src/lib/merge.ts:31
 Notification not found,Notificação não encontrada,# internal/engine/notifications.go:462
 Notification preferences saved,Preferências de notificação salvas,# desk/src/lib/components/Profile.svelte:97
 Notification rule {0} does not exist,A regra de notificação {0} não existe,# internal/engine/notifications.go:163
-Notifications,Notificações,# desk/src/lib/components/Sidebar.svelte:166
+Notifications,Notificações,# desk/src/lib/components/Sidebar.svelte:167
 Now,Agora,# desk/src/lib/controls/TimeControl.svelte:54
 Numbered list,Lista numerada,# desk/src/lib/controls/RichTextControl.svelte:119
 OK,OK,# desk/src/lib/ui.svelte.ts:114
@@ -839,7 +839,7 @@ Submit {0} permanently?,Enviar permanentemente {0}?,# desk/src/lib/components/Fo
 Submitted,Enviado,# desk/src/lib/components/ListView.svelte:594
 Submitted document,Documento enviado,# internal/engine/doc.go:2355
 Suggested improvement,Melhoria sugerida,# core/mail/feedback.mail.ts:47
-System,Sistema,# desk/src/lib/components/Sidebar.svelte:153
+System,Sistema,# desk/src/lib/components/Sidebar.svelte:154
 System Manager,Administrador do Sistema,# core role
 System User,Usuário do sistema,# core.doctypes.user.user.doctype
 Target DocType,DocType Alvo,# core.doctypes.audit_event.audit_event.doctype
@@ -957,7 +957,7 @@ Title Font,Fonte dos Títulos,# core.doctypes.site_tenant.site_tenant.doctype
 "Title Font, Bold","Fonte dos Títulos, Negrito",# core.doctypes.site_tenant.site_tenant.doctype
 To,Para,# core.doctypes.email_delivery.email_delivery.doctype
 "To change it, click the title above or Rename in the menu.","Para alterar, clique no título acima ou em Renomear no menu.",# desk/src/lib/form.svelte.ts:214
-To-Do,Tarefas,# desk/src/lib/components/Sidebar.svelte:170
+To-Do,Tarefas,# desk/src/lib/components/Sidebar.svelte:171
 ToDo,Tarefa,# core.doctypes.todo.todo.doctype
 Today,Hoje,# desk/src/lib/components/views/CalendarView.svelte:83
 Too many attempts. Try again in {0} second(s),Tentativas demais. Tente de novo em {0} segundo(s),# internal/engine/throttle.go:69
@@ -1035,7 +1035,7 @@ Won't Do,Não será feito,# core.doctypes.feedback.feedback.doctype
 "Work as {0}? You will see what they see, and everything you do will be recorded as them, tagged with your name.","Trabalhar como {0}? Você verá o que essa pessoa vê, e tudo o que fizer será registrado em nome dela, marcado com o seu nome.",# core/doctypes/user/user.form.ts:134
 Workflow,Fluxo,# core.doctypes.comment.comment.doctype
 "Workspace ""{0}"" not found.","Workspace ""{0}"" não encontrado.",# desk/src/routes/app/[workspace]/+page.svelte:47
-Workspace not found,Workspace não encontrado,# desk/src/lib/components/Workspace.svelte:87
+Workspace not found,Workspace não encontrado,# desk/src/lib/components/Workspace.svelte:88
 Workspace {0} does not exist,Workspace {0} não existe,# internal/api/api.go:1855
 Write,Escrever,# desk/src/lib/controls/MarkdownControl.svelte:42
 Write a comment,Escreva um comentário,# desk/src/lib/components/DocSidebar.svelte:360
@@ -1203,6 +1203,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 "{0} ""{1}"" already exists","{0} ""{1}"" já existe",# internal/engine/bulk.go:389
 "{0} ""{1}"" already exists on {2} {3}","{0} ""{1}"" já existe em {2} {3}",# internal/engine/doc.go:2184
 "{0} ""{1}""?","{0} ""{1}""?",# desk/src/lib/components/FormView.svelte:470
+{0} (opens in a new tab),{0} (abre em nova aba),# desk/src/lib/components/sidebar-workspace.ts:170
 "{0} already belongs to a file of another tenant: storage keys are site-wide, so loading it here would overwrite that file","{0} já pertence a um arquivo de outra conta: as chaves de armazenamento valem para o site todo, então carregá-lo aqui sobrescreveria esse arquivo",# internal/engine/import_files.go:134
 {0} already exists,{0} já existe,# internal/engine/bulk.go:404
 {0} already exists on {1} {2},{0} já existe em {1} {2},# internal/engine/doc.go:2221
@@ -1290,7 +1291,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} of {1},{0} de {1},# desk/src/lib/controls/RatingControl.svelte:43
 {0} of {1} files,{0} de {1} arquivos,# desk/src/lib/components/FeedbackModal.svelte:329
 {0} of {1} files were too large to attach; open the feedback to see them.,{0} de {1} arquivos eram grandes demais para anexar; abra o feedback para vê-los.,# core/mail/feedback.mail.ts:62
-{0} pending tasks,{0} tarefas pendentes,# desk/src/lib/components/Sidebar.svelte:172
+{0} pending tasks,{0} tarefas pendentes,# desk/src/lib/components/Sidebar.svelte:173
 {0} points,{0} pontos,# desk/src/lib/geo.ts:168
 {0} polygons,{0} polígonos,# desk/src/lib/geo.ts:170
 {0} reopened assignment,{0} reabriu a atribuição,# internal/api/assignments.go:174
@@ -1312,7 +1313,7 @@ webhook payload for {0} is not JSON: {1},o conteúdo do webhook para {0} não é
 {0} tasks,{0} tarefas,# desk/src/routes/app/todo/+page.svelte:186
 {0} to,{0} (até),# desk/src/lib/components/ListView.svelte:617
 {0} tracks changes: write its documents one at a time,{0} registra alterações: grave seus documentos um de cada vez,# internal/engine/bulk.go:117
-{0} unread notifications,{0} notificações não lidas,# desk/src/lib/components/Sidebar.svelte:168
+{0} unread notifications,{0} notificações não lidas,# desk/src/lib/components/Sidebar.svelte:169
 {0} versions,{0} versões,# desk/src/lib/components/DocHistory.svelte:89
 {0} was deleted here. Disable their account in {1} too? They will not be able to sign in there to anything else either.,{0} foi excluído aqui. Desativar a conta no {1} também? A pessoa também não poderá entrar em mais nada por lá.,# core/doctypes/user/user.form.ts:80
 {0} was disabled here. Disable their account in {1} too? They will not be able to sign in there to anything else either.,{0} foi desativado aqui. Desativar a conta no {1} também? A pessoa também não poderá entrar em mais nada por lá.,# core/doctypes/user/user.form.ts:72

@@ -21,6 +21,7 @@
     rememberWorkspace,
     getRememberedWorkspace,
     workspaceItemHref,
+    newTabAttrs,
     type WorkspaceItem,
   } from "./sidebar-workspace";
 
@@ -142,7 +143,7 @@
     {#if activeWorkspace}
       {#each activeWorkspace.sidebar || [] as it}
         {#if itemHref(it)}
-          <a href={itemHref(it)} class:active={active(itemHref(it))} class:child={!it.icon} title={tip(it.label)}><Icon name={it.icon || "circle"} size={it.icon ? 16 : 6} /><span>{it.label}</span></a>
+          <a href={itemHref(it)} class:active={active(itemHref(it))} class:child={!it.icon} title={tip(it.label)} {...newTabAttrs(it)}><Icon name={it.icon || "circle"} size={it.icon ? 16 : 6} /><span>{it.label}</span>{#if it.newTab}<span class="new-tab"><Icon name="external-link" size={12} /></span>{/if}</a>
         {:else}
           <div class="group">{it.label}</div>
         {/if}
@@ -217,6 +218,8 @@
   nav a.active, .personal a.active { background: var(--sidebar-active); color: var(--sidebar-on-active); font-weight: 600; }
   .notification-count { margin-left: auto; border-radius: 12px; padding: 1px 7px; background: var(--primary); color: var(--on-primary); font-size: calc(var(--font-size) - 3px); }
   nav a.child { padding-left: 16px; }
+  /* hidden in the rail, like every span of a link */
+  .new-tab { display: flex; margin-left: auto; opacity: .6; }
   .group { font-size: calc(var(--font-size) - 1px); font-weight: 600; color: var(--sidebar-muted); padding: 16px 10px 4px; display: flex; align-items: center; gap: 4px; }
   .foot { padding: 8px 12px; border-top: 1px solid var(--sidebar-line); }
   .personal { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--sidebar-line); }

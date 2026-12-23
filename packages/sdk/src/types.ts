@@ -887,13 +887,14 @@ export interface WorkspaceDef {
   roles?: string[];
   /** on a site with tenancy: show the whole workspace only in this space (default: both) */
   space?: WorkspaceSpace;
-  shortcuts?: { label: string; doctype?: string; report?: string; route?: string; icon?: string; filters?: Filters; space?: WorkspaceSpace }[];
+  /** `newTab` on a shortcut, a link or a sidebar item opens it in a new browser tab (default: the same tab) */
+  shortcuts?: { label: string; doctype?: string; report?: string; route?: string; icon?: string; filters?: Filters; space?: WorkspaceSpace; newTab?: boolean }[];
   numberCards?: NumberCardDef[];
   charts?: ChartDef[];
   reports?: string[];
   /** grouped links for the workspace page */
-  links?: { label: string; items: { label: string; doctype?: string; report?: string }[] }[];
-  sidebar?: { label: string; doctype?: string; report?: string; route?: string; icon?: string; space?: WorkspaceSpace }[];
+  links?: { label: string; items: { label: string; doctype?: string; report?: string; newTab?: boolean }[] }[];
+  sidebar?: { label: string; doctype?: string; report?: string; route?: string; icon?: string; space?: WorkspaceSpace; newTab?: boolean }[];
 }
 
 export interface Context {
