@@ -118,13 +118,13 @@ host, so read the ratios rather than the absolute values.
 
 ## Contribute to the framework
 
-This section is for changing ddcore itself. It requires Go, Node.js (to build the Desk), Docker
+This section is for changing ddcore itself. It requires Go, Node.js with pnpm (`corepack enable pnpm`; it builds the Desk), Docker
 and `make`.
 
 ```bash
 git clone https://github.com/jrvidotti/ddcore && cd ddcore
 make docker-up                                   # dev Postgres (ddcore-pg, 5455) + the tests' (ddcore-pg-test, 5456)
-make build                                       # the Desk (npm) + the binary at bin/ddcore
+make build                                       # the Desk (pnpm) + the binary at bin/ddcore
 make migrate                                     # the core's DDL; prints the Admin password
 make dev                                         # http://localhost:8090
 ```

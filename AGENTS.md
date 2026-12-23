@@ -56,8 +56,8 @@ Always consult the documentation in [`docs/agent/index.md`](docs/agent/index.md)
    GOWORK=off go test ./internal/meta/                   # one Go package
    make test-go GOTESTFLAGS=-count=1                     # every Go package (engine and api split across processes)
    GOWORK=off go test ./internal/engine/ -run 'TestComputed|TestGrid' # the tests you touched, by name
-   cd desk && npx vitest run src/lib/grid-rows.test.ts   # one desk test file
-   cd desk && npm run check                              # desk types, after a .svelte/.ts change
+   cd desk && pnpm exec vitest run src/lib/grid-rows.test.ts   # one desk test file
+   cd desk && pnpm run check                              # desk types, after a .svelte/.ts change
    ./bin/ddcore test --app testapp                       # the fixture app's TS tests
    ./bin/ddcore i18n extract --all --lang pt-BR --check  # translations, after adding a string
    ```

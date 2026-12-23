@@ -1,4 +1,4 @@
-// Adds lucide icons to the desk's icon set: `npm run icons:add -- wallet coins`.
+// Adds lucide icons to the desk's icon set: `pnpm run icons:add wallet coins`.
 //
 // The paths come from lucide-static (a pinned devDependency), each SVG element
 // turned into the one `d` the desk draws it with. A name already in the table,
@@ -53,7 +53,7 @@ function toPath(name, [tag, a]) {
 
 const names = process.argv.slice(2);
 if (!names.length) {
-  console.error("usage: npm run icons:add -- <lucide-name> [<lucide-name>...]");
+  console.error("usage: pnpm run icons:add <lucide-name> [<lucide-name>...]");
   process.exit(2);
 }
 

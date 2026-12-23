@@ -7,7 +7,7 @@ import { formatMonth, maskMonthInput, parseMonth, stepMonth } from "./month-form
 
 // This used to be date-format.test.mjs, asserting "dd/mm/yyyy" and Portuguese
 // month names. It is now parameterised by locale — and it runs under vitest,
-// where the rest of the suite is, so `npm test` actually covers it.
+// where the rest of the suite is, so `pnpm test` actually covers it.
 
 describe("formatDateLocal", () => {
   it("writes the date the way the locale does", () => {

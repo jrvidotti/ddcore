@@ -35,13 +35,13 @@ build: desk ## compile desk + binary
 	go build -ldflags="$(LDFLAGS)" -o bin/ddcore ./cmd/ddcore
 
 desk: ## compile desk (SvelteKit) into desk/build (embedded into binary)
-	cd desk && npm install --silent && npm run build
+	cd desk && pnpm install --frozen-lockfile --silent && pnpm run build
 
 check: ## check desk types and translation catalogs, without database
-	cd desk && npm install --silent && npm run check
+	cd desk && pnpm install --frozen-lockfile --silent && pnpm run check
 	./bin/ddcore types
-	cd desk && npx tsc -p ../core/tsconfig.json --noEmit
-	cd desk && npx tsc -p ../apps/testapp/tsconfig.json --noEmit
+	cd desk && pnpm exec tsc -p ../core/tsconfig.json --noEmit
+	cd desk && pnpm exec tsc -p ../apps/testapp/tsconfig.json --noEmit
 	./bin/ddcore i18n extract --all --lang pt-BR --check
 
 i18n: ## rewrite translations/<lang>.csv from code
@@ -55,7 +55,7 @@ test-race: ## race detector over the reload tests (engine TestB08, *Reload*; api
 	go test -race ./internal/api/ -run 'TestBootAndMetaDuringReload'
 
 test-desk: ## svelte-check + desk unit tests
-	cd desk && npm run check && npm run test
+	cd desk && pnpm run check && pnpm run test
 
 test-go: ## Go tests, internal/engine and internal/api split across processes (scripts/test-go.sh)
 	scripts/test-go.sh $(GOTESTFLAGS)
@@ -84,12 +84,12 @@ migrate: ## apply schema migrations
 	./bin/ddcore migrate
 
 docs-dev: ## start documentation preview locally (VitePress)
-	npm --prefix docs ci
-	npm --prefix docs run docs:dev
+	cd docs && pnpm install --frozen-lockfile
+	cd docs && pnpm run docs:dev
 
 docs-build: ## build documentation site (VitePress)
-	npm --prefix docs ci
-	npm --prefix docs run docs:build
+	cd docs && pnpm install --frozen-lockfile
+	cd docs && pnpm run docs:build
 
 docs-preview: ## preview the built documentation site
-	npm --prefix docs run docs:preview
+	cd docs && pnpm run docs:preview
