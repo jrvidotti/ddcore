@@ -771,6 +771,9 @@ func (e *Engine) buildState() (_ *State, err error) {
 	if err := iconError(reg, snap.Workspaces); err != nil {
 		return nil, err
 	}
+	if err := deskLinksError((&State{Apps: apps}).AppOrder(), snap); err != nil {
+		return nil, err
+	}
 	www, err := buildWWW(apps, snap)
 	if err != nil {
 		return nil, err

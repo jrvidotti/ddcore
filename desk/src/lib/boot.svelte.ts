@@ -3,6 +3,7 @@
 import { tenantLabel, withSpace, type TenantBoot } from "./tenant";
 import { api, setRequestLang } from "./api";
 import { resetLocale } from "./locale";
+import type { DeskLink } from "./components/sidebar-workspace";
 
 const LANG_KEY = "ddcore_lang";
 
@@ -27,6 +28,8 @@ export interface Boot {
   /** apps that ship client code to the portal (`portal.include`), in load order */
   portalIncludes?: string[];
   workspaces: any[];
+  /** The apps' `desk.links` (#204), those this reader may open: the sidebar's footer, in every workspace. */
+  deskLinks?: DeskLink[];
   doctypes: Record<string, { label: string; app: string; icon: string; module: string; titleField?: string; translateId?: boolean; linkSubtitle?: string[] }>;
   /** Every virtual DocType (DAT-07) and its source DocTypes, whether or not the user reads it. */
   virtuals?: Record<string, string[]>;

@@ -223,6 +223,9 @@ they were on. Without it the link opens in the same tab.
 sidebar: [{ label: "Purchasing App", route: "/purchasing", icon: "smartphone", newTab: true }],
 ```
 
+A link for every desk user, in every workspace, goes in the sidebar's footer instead: `desk.links`
+in `ddcore.app.ts` (see `conventions`, "What the app puts on the desk").
+
 On a site with tenancy, `space: "platform"` or `space: "tenant"` on the workspace itself, or on
 one of its `sidebar`, `shortcuts` or `numberCards` entries, shows it only in that space: the
 platform space (where the operator manages tenants and what they share) or inside a tenant.
