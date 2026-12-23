@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.3 — 2026-12-23
+
 ### Added
 
 - **An app can put links in the sidebar's footer.** `desk.links` in `defineApp` lists entries shown under Notifications
