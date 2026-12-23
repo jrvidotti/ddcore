@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.2 — 2026-12-23
+
 ### Added
 
 - **A workspace link can open in a new tab.** `newTab: true` on a `sidebar` item, a `shortcuts` entry or an item of a
