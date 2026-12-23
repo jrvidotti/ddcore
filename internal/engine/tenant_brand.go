@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/jrvidotti/ddcore/internal/cerr"
@@ -77,7 +78,34 @@ func (c *Ctx) Brand() (*Brand, error) {
 	if len(rows) == 0 {
 		return site, nil
 	}
-	return site.withTenant(c.Tenant, func(n string) string { return db.Str(rows[0]["brand_"+n]) }), nil
+	// a file since deleted, or never attached, is a field left empty
+	files, err := c.tenantBrandURLs(c.Tenant)
+	if err != nil {
+		c.E.Log.Warn("could not read the tenant's files; using the site's look", "tenant", c.Tenant, "err", err)
+		return site, nil
+	}
+	return site.withTenant(c.Tenant, func(n string) string {
+		v := db.Str(rows[0]["brand_"+n])
+		if slices.Contains(tenantBrandFiles, n) && !files["brand_"+n+" "+v] {
+			return ""
+		}
+		return v
+	}), nil
+}
+
+// tenantBrandURLs is what was uploaded to the tenant's own record, as
+// "field url". The operator's files are the platform space's.
+func (c *Ctx) tenantBrandURLs(tenant string) (map[string]bool, error) {
+	out := map[string]bool{}
+	err := c.E.InSpace(c.Ctx, "", func(q db.Querier) error {
+		rows, err := db.Select(c.Ctx, q, `SELECT attached_to_field, file_url FROM tab_file
+			WHERE attached_to_doctype = $1 AND attached_to_id = $2`, meta.TenantDocType, tenant)
+		for _, r := range rows {
+			out[db.Str(r["attached_to_field"])+" "+db.Str(r["file_url"])] = true
+		}
+		return err
+	})
+	return out, err
 }
 
 func (b *Brand) withTenant(tenant string, get func(string) string) *Brand {
@@ -110,7 +138,7 @@ func (b *Brand) withTenant(tenant string, get func(string) string) *Brand {
 	set("bg", &c.Bg, &c.SurfaceAlt)
 	set("border", &c.Border)
 	set("control", &c.Control)
-	set("sidebar_bg", &s.Bg)
+	set("sidebar_bg", &s.Bg, &s.Text, &s.Active, &s.OnActive)
 	set("sidebar_text", &s.Text)
 	set("sidebar_active", &s.Active, &s.OnActive)
 	set("sidebar_on_active", &s.OnActive)
@@ -182,11 +210,7 @@ func tenantBrandType(field, fileName string) string {
 // keys carry no tenant: the file must be the one uploaded to this very field
 // of this very tenant, which only the operator can do.
 func (c *Ctx) TenantBrandFile(name string) (*TenantBrandFile, error) {
-	known := false
-	for _, n := range tenantBrandFiles {
-		known = known || n == name
-	}
-	if !known || c.Tenant == "" {
+	if !slices.Contains(tenantBrandFiles, name) || c.Tenant == "" {
 		return nil, nil
 	}
 	field := "brand_" + name
@@ -225,17 +249,32 @@ func (c *Ctx) checkTenantBrand(doc Doc) (string, error) {
 			return "", cerr.Validation("{0}: {1} is not a color", label(n), v)
 		}
 	}
+	// a value already there is not checked again: its file may be gone, and
+	// that must not stand in the way of disabling the tenant
+	stored, err := db.Select(c.Ctx, c.Q(), `SELECT `+tenantBrandColumns()+` FROM `+meta.TenantTable+` WHERE id = $1`, doc.Str("slug"))
+	if err != nil {
+		return "", err
+	}
+	used := map[string]bool{}
 	for _, n := range tenantBrandFiles {
 		u := doc.Str("brand_" + n)
 		if u == "" {
+			continue
+		}
+		if used[u] {
+			return "", cerr.Validation("{0}: upload the file to this field", label(n))
+		}
+		used[u] = true
+		if len(stored) > 0 && db.Str(stored[0]["brand_"+n]) == u {
 			continue
 		}
 		f, err := c.GetValues("File", map[string]any{"file_url": u}, append([]string{"file_name"}, FilePermFields...))
 		if err != nil {
 			return "", err
 		}
-		// detached is a file just picked on the form: the save attaches it
-		if f == nil || (db.Str(f["attached_to_id"]) != "" && (db.Str(f["attached_to_doctype"]) != meta.TenantDocType ||
+		// detached is a file this person just picked on the form: the save
+		// attaches it (claimAttachments)
+		if f == nil || (db.Str(f["attached_to_id"]) == "" && db.Str(f["owner"]) != c.User) || (db.Str(f["attached_to_id"]) != "" && (db.Str(f["attached_to_doctype"]) != meta.TenantDocType ||
 			db.Str(f["attached_to_id"]) != doc.Str("slug") || db.Str(f["attached_to_field"]) != "brand_"+n)) {
 			return "", cerr.Validation("{0}: upload the file to this field", label(n))
 		}
@@ -247,28 +286,32 @@ func (c *Ctx) checkTenantBrand(doc Doc) (string, error) {
 		}
 	}
 	t := c.St.Brand().withTenant(doc.Str("slug"), func(n string) string { return doc.Str("brand_" + n) }).Theme
-	or := func(v, def string) string {
-		if v != "" {
-			return v
-		}
-		return def
-	}
-	surface, on := or(t.Colors.Surface, "#ffffff"), func(bg, fg string) string { return or(fg, onColor(bg)) }
-	sidebar := or(t.Sidebar.Bg, surface)
+	surface, bg := firstOf(t.Colors.Surface, deskSurface), firstOf(t.Colors.Bg, deskSurface)
+	text, muted, primary := firstOf(t.Colors.Text, deskText), firstOf(t.Colors.Muted, deskMuted), firstOf(t.Colors.Primary, deskPrimary)
+	sidebar := firstOf(t.Sidebar.Bg, surface)
 	var poor []string
-	for _, p := range []struct{ field, fg, bg string }{
-		{"primary", on(t.Colors.Primary, t.Colors.OnPrimary), t.Colors.Primary},
-		{"link", t.Colors.Link, surface}, {"title", t.Colors.Title, surface},
-		{"text", t.Colors.Text, surface}, {"muted", t.Colors.Muted, surface},
-		{"selected", on(t.Colors.Selected, t.Colors.OnSelected), t.Colors.Selected},
-		{"sidebar_text", t.Sidebar.Text, sidebar},
-		{"sidebar_active", on(t.Sidebar.Active, t.Sidebar.OnActive), t.Sidebar.Active},
+	named := map[string]bool{}
+	// each pair is measured when the tenant sets either side, and named after
+	// the first side it sets
+	for _, p := range []struct{ fg, bg, fgField, bgField string }{
+		{firstOf(t.Colors.OnPrimary, onColor(primary)), primary, "", "primary"},
+		{t.Colors.Link, surface, "link", ""},
+		{firstOf(t.Colors.Title, text), surface, "title", ""},
+		{text, surface, "text", ""}, {muted, surface, "muted", ""},
+		{text, bg, "text", "bg"}, {muted, bg, "muted", "bg"},
+		{firstOf(t.onSelected(), primary), firstOf(t.Colors.Selected, surface), "on_selected", "selected"},
+		{firstOf(t.sidebarText(), text), sidebar, "sidebar_text", "sidebar_bg"},
+		{firstOf(t.sidebarOnActive(), primary), firstOf(t.Sidebar.Active, sidebar), "sidebar_on_active", "sidebar_active"},
 	} {
-		if doc.Str("brand_"+p.field) == "" {
-			continue
-		}
-		if r, ok := contrastRatio(p.fg, p.bg); ok && r < 4.5 {
-			poor = append(poor, fmt.Sprintf("%s (%.2f:1)", label(p.field), r))
+		for _, field := range []string{p.fgField, p.bgField} {
+			if field == "" || doc.Str("brand_"+field) == "" {
+				continue
+			}
+			if r, ok := contrastRatio(p.fg, p.bg); ok && r < minContrast && !named[field] {
+				named[field] = true
+				poor = append(poor, fmt.Sprintf("%s (%.2f:1)", label(field), r))
+			}
+			break
 		}
 	}
 	if len(poor) == 0 {

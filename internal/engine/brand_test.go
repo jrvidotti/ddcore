@@ -216,3 +216,55 @@ func TestBrandTokens(t *testing.T) {
 		}
 	}
 }
+
+// What a theme leaves out must still read over what it sets.
+func TestBrandDerivedText(t *testing.T) {
+	for _, c := range []struct {
+		theme map[string]any
+		want  string
+		not   string
+	}{
+		{map[string]any{"sidebar": map[string]any{"bg": "#101820"}}, "--sidebar-text:#fff;--sidebar-on-active:#fff", ""},
+		{map[string]any{"sidebar": map[string]any{"bg": "#fafafa"}}, "--sidebar-bg:#fafafa", "--sidebar-text"},
+		{map[string]any{"colors": map[string]any{"selected": "color-mix(in srgb, #7c2d2d 10%, white)"}}, "--selected:", "--on-selected"},
+		{map[string]any{"sidebar": map[string]any{"active": "rgb(250 240 240)"}}, "--sidebar-active:", "--sidebar-on-active"},
+	} {
+		th, err := parseTheme(c.theme)
+		if err != nil {
+			t.Fatal(err)
+		}
+		css := (&Brand{Theme: th}).CSS()
+		if !strings.Contains(css, c.want) || c.not != "" && strings.Contains(css, c.not) {
+			t.Errorf("theme %v: CSS = %q, expected %q and no %q", c.theme, css, c.want, c.not)
+		}
+	}
+}
+
+func TestBrandWithTenant(t *testing.T) {
+	with := func(site *Brand, v map[string]string) string {
+		return site.withTenant("alfa", func(n string) string { return v[n] }).CSS()
+	}
+	// a site that declares no theme
+	css := with(&Brand{}, map[string]string{"primary": "#0b5d3b", "body_regular": "/private/files/a.woff2", "heading_bold": "/private/files/b.woff",
+		// written past the controller
+		"link": "red}body{display:none", "font_size": "1px}", "body_bold": "/private/files/c.exe"})
+	for _, want := range []string{"--primary:#0b5d3b", "format('woff2')", "format('woff')"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("CSS = %q, missing %q", css, want)
+		}
+	}
+	for _, bad := range []string{"display:none", "--link", "--font-size", "body_bold"} {
+		if strings.Contains(css, bad) {
+			t.Errorf("CSS = %q, holds %q", css, bad)
+		}
+	}
+	// the site's sidebar text does not outlive the background it was for
+	site := &Brand{Theme: &DeskTheme{}}
+	site.Theme.Sidebar.Bg, site.Theme.Sidebar.Text = "#101820", "#f0f0f0"
+	if css := with(site, map[string]string{"sidebar_bg": "#ffffff"}); strings.Contains(css, "#f0f0f0") {
+		t.Errorf("CSS = %q, keeps the site's sidebar text", css)
+	}
+	if site.Theme.Sidebar.Bg != "#101820" {
+		t.Error("the site's own theme was changed")
+	}
+}

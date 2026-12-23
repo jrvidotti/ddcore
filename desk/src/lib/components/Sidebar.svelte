@@ -212,7 +212,7 @@
   .search-btn { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--sidebar-muted); font-size: calc(var(--font-size) - 1px); cursor: pointer; text-align: left; }
   .search-btn span { flex: 1; }
   .search-btn:hover { background: var(--sidebar-hover); }
-  .search-btn .kbd { font-size: calc(var(--font-size) - 3px); }
+  .search-btn .kbd { font-size: calc(var(--font-size) - 3px); background: none; border-color: var(--sidebar-line); }
   nav a:hover, .personal a:hover { background: var(--sidebar-hover); text-decoration: none; }
   nav a.active, .personal a.active { background: var(--sidebar-active); color: var(--sidebar-on-active); font-weight: 600; }
   .notification-count { margin-left: auto; border-radius: 12px; padding: 1px 7px; background: var(--primary); color: var(--on-primary); font-size: calc(var(--font-size) - 3px); }
@@ -227,13 +227,13 @@
   .avatar { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--sidebar-text) 14%, var(--sidebar-bg)); color: inherit; align-items: center; justify-content: center; font-size: calc(var(--font-size) - 3px); font-weight: 600; }
   /* a tenant's logo says the name, so it stands alone and larger */
   .brand :global(.site-mark.image.tenant-logo) { height: 44px !important; max-width: 180px !important; object-position: left center; }
-  .sidebar.collapsed .brand :global(.site-mark.image.tenant-logo) { height: auto !important; max-width: 44px !important; }
   /* The footer sits at the bottom of the viewport, so the menu opens upward. */
   :global(.dropdown .menu.up) { top: auto; bottom: 100%; margin: 0 0 4px; left: 0; right: 0; }
   :global(.dropdown .menu.up button) { display: flex; align-items: center; gap: 8px; }
   /* Collapsed: a rail of icons. Desktop only; below 800px the sidebar is a drawer. */
   @media (min-width: 801px) {
     .sidebar.collapsed { width: 56px; }
+    .sidebar.collapsed .brand :global(.site-mark.image.tenant-logo) { height: auto !important; max-width: 44px !important; }
     .sidebar.collapsed .brand { flex-direction: column; padding: 14px 0 8px; }
     .sidebar.collapsed .brand-name > :global(.space-badge) { display: none; }
     /* the badge is hidden in the rail, so the logo carries the space's color */

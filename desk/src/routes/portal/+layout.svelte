@@ -58,7 +58,7 @@
 <style>
   .portal { min-height: 100vh; background: var(--bg); }
   /* the desk uses the whole window; a portal page keeps a reading width */
-  .portal :global(.page) { max-width: 1400px; }
+  :global(:where(.portal) .page) { max-width: 1400px; }
   header {
     display: flex; align-items: center; gap: 16px; padding: 0 20px; min-height: 56px;
     background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap;

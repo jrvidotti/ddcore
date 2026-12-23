@@ -143,3 +143,56 @@ func TestTenantBrand_RefusesWhatWouldNotWork(t *testing.T) {
 		t.Errorf("a dark link was warned about: %s", r.Raw)
 	}
 }
+
+func TestTenantBrand_FilesComeAndGo(t *testing.T) {
+	x := setupTenantBrand(t)
+	admin := "sid:" + x.sid("Admin")
+	// a tenant created with its logo in the first save
+	logo := x.uploadURL(admin, "mark.png", "png", "brand_logo")
+	x.expect(x.call("POST", "/api/resource/Site%20Tenant", map[string]any{"slug": "gama", "title": "Gama", "brand_logo": logo}, admin), 200, "")
+	x.expect(x.call("POST", "/api/tenant/enter", map[string]any{"tenant": "gama"}, admin), 200, "")
+	if b := x.brandOf(admin); b["logoImage"] == nil {
+		t.Fatalf("no logo after the first save: %v", b)
+	}
+	x.expect(x.call("POST", "/api/tenant/enter", map[string]any{"tenant": ""}, admin), 200, "")
+
+	// one upload is one field's
+	both := x.uploadURL(admin, "both.png", "png", "brand_logo")
+	x.expect(x.call("PUT", tenantURL+"gama", map[string]any{"brand_logo": both, "brand_favicon": both}, admin), 417, "")
+
+	// its File deleted: the site's logo is back, and the tenant still saves
+	x.asAdmin(func(c *engine.Ctx) error {
+		_, err := c.Q().Exec(c.Ctx, `DELETE FROM tab_file WHERE file_url = $1`, logo)
+		return err
+	})
+	x.expect(x.call("POST", "/api/tenant/enter", map[string]any{"tenant": "gama"}, admin), 200, "")
+	if b := x.brandOf(admin); b["logoImage"] != nil {
+		t.Errorf("a deleted logo is still named: %v", b)
+	}
+	x.expect(x.call("POST", "/api/tenant/enter", map[string]any{"tenant": ""}, admin), 200, "")
+	x.expect(x.call("PUT", tenantURL+"gama", map[string]any{"enabled": false}, admin), 200, "")
+}
+
+func TestTenantBrand_WarnsAboutEitherSide(t *testing.T) {
+	x := setupTenantBrand(t)
+	admin := "sid:" + x.sid("Admin")
+	for _, v := range []map[string]any{
+		{"brand_on_selected": "#fafafa"}, {"brand_sidebar_on_active": "#fafafa"}, {"brand_bg": "#202020"},
+		{"brand_sidebar_bg": "#101820", "brand_sidebar_text": "#202830"},
+	} {
+		r := x.call("PUT", tenantURL+"beta", v, admin)
+		if x.expect(r, 200, ""); !strings.Contains(string(r.Raw), ":1)") {
+			t.Errorf("%v saved without a warning", v)
+		}
+		clear := map[string]any{}
+		for k := range v {
+			clear[k] = nil
+		}
+		x.expect(x.call("PUT", tenantURL+"beta", clear, admin), 200, "")
+	}
+	// a dark sidebar alone gets a text that reads
+	r := x.call("PUT", tenantURL+"beta", map[string]any{"brand_sidebar_bg": "#101820"}, admin)
+	if x.expect(r, 200, ""); strings.Contains(string(r.Raw), ":1)") {
+		t.Errorf("a dark sidebar was warned about: %s", r.Raw)
+	}
+}

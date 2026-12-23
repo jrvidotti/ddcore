@@ -347,20 +347,12 @@ func (b *Brand) CSS() string {
 	add("--link", c.Link)
 	add("--title", c.Title)
 	add("--selected", c.Selected)
-	if c.OnSelected != "" {
-		add("--on-selected", c.OnSelected)
-	} else if c.Selected != "" {
-		add("--on-selected", onColor(c.Selected))
-	}
+	add("--on-selected", t.onSelected())
 	add("--control", c.Control)
 	add("--sidebar-bg", t.Sidebar.Bg)
-	add("--sidebar-text", t.Sidebar.Text)
+	add("--sidebar-text", t.sidebarText())
 	add("--sidebar-active", t.Sidebar.Active)
-	if t.Sidebar.OnActive != "" {
-		add("--sidebar-on-active", t.Sidebar.OnActive)
-	} else if t.Sidebar.Active != "" {
-		add("--sidebar-on-active", onColor(t.Sidebar.Active))
-	}
+	add("--sidebar-on-active", t.sidebarOnActive())
 	if t.Radius != nil {
 		add("--radius", strconv.FormatFloat(*t.Radius, 'f', -1, 64)+"px")
 	}
@@ -404,6 +396,57 @@ func (b *Brand) Stylesheet() string {
 		return ""
 	}
 	return b.Theme.Fonts.Stylesheet
+}
+
+// The desk's own colours (app.css), for measuring what a theme leaves out.
+const deskPrimary, deskText, deskMuted, deskSurface = "#2563eb", "#1f2933", "#5d6874", "#ffffff"
+
+// minContrast is WCAG's floor for text.
+const minContrast = 4.5
+
+func firstOf(v ...string) string {
+	for _, s := range v {
+		if s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+func hardToRead(fg, bg string) bool {
+	r, ok := contrastRatio(fg, bg)
+	return ok && r < minContrast
+}
+
+// onSelected, sidebarText and sidebarOnActive are the texts that go with a
+// background the theme sets, when it leaves them out; "" keeps app.css's own,
+// also over a colour function, which cannot be measured here.
+func (t *DeskTheme) onSelected() string {
+	if t.Colors.OnSelected == "" && cssHex.MatchString(t.Colors.Selected) {
+		return onColor(t.Colors.Selected)
+	}
+	return t.Colors.OnSelected
+}
+
+func (t *DeskTheme) sidebarText() string {
+	if t.Sidebar.Text == "" && hardToRead(firstOf(t.Colors.Text, deskText), t.Sidebar.Bg) {
+		return onColor(t.Sidebar.Bg)
+	}
+	return t.Sidebar.Text
+}
+
+func (t *DeskTheme) sidebarOnActive() string {
+	switch s := t.Sidebar; {
+	case s.OnActive != "":
+		return s.OnActive
+	case s.Active != "":
+		if cssHex.MatchString(s.Active) {
+			return onColor(s.Active)
+		}
+	case hardToRead(firstOf(t.Colors.Primary, deskPrimary), s.Bg):
+		return firstOf(t.sidebarText(), t.Colors.Text, deskText)
+	}
+	return ""
 }
 
 // luminance is the WCAG relative luminance of a hex colour; false for any
