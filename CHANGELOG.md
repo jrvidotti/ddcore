@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.4 — 2026-12-24
+
 ### Changed
 
 - **The sidebar is denser.** Its items take 30px instead of 36px, and the headings less room, so more of a long workspace
