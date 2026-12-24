@@ -14,6 +14,11 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **The sidebar is denser.** Its items take 30px instead of 36px, and the headings less room, so more of a long workspace
+  shows without scrolling. The phone's drawer keeps the taller rows.
+
 ## 0.35.3 — 2026-12-23
 
 ### Added
