@@ -16,6 +16,9 @@ older series, and `whats_new` reads across every one of them.
 
 ### Added
 
+- **A document between two values of a scope can be reached from both.** `scopeMatch: { Unit: "any" }` on a DocType with two
+  or more Links to `Unit` lets a user scoped to either one reach the document, where the default asks for every Link to be in
+  scope. It holds for lists, direct reads, notifications and writes. Without it nothing changes. See `scopes`. (#205)
 - **A notification rule says where its notice opens.** `desk.url` in `defineNotification` returns a path of this site, such
   as a page served by `www`, and the inbox opens it instead of the document. An address on another site is refused, and
   the recipient must still be able to read the document. Without it nothing changes. Run `ddcore migrate`. See

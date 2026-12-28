@@ -582,6 +582,15 @@ export interface DoctypeDef {
   allowRename?: boolean;
   titleField?: string;
   /**
+   * How a User Permission reaches a document with several Link fields to the
+   * DocType it allows. By default (`"all"`) every one must hold an allowed
+   * value; with `"any"` one is enough, so a transfer with `from_unit` and
+   * `to_unit` is reached from both units: `scopeMatch: { Unit: "any" }`. It
+   * holds for writes as for reads. `"any"` needs two or more Link fields to the
+   * DocType. See "One Link in scope is enough" in `scopes`.
+   */
+  scopeMatch?: Record<string, "any" | "all">;
+  /**
    * Shows the id translated: the desk treats it as a catalogue key wherever it
    * shows the document's title — a Link, a grid cell, the list, the form
    * header — and a Link search also matches the translated text. The stored
