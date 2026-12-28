@@ -238,7 +238,14 @@ func (c *Ctx) queueNotification(rule js.Notification, doc, before Doc, identity 
 			return err
 		}
 		if content.URL != "" && !isSitePath(content.URL) {
-			return cerr.Validation("Notification {0}: desk.url must be a path of this site, not \"{1}\"", rule.Name, content.URL)
+			if claim == nil {
+				return cerr.Validation("Notification {0}: desk.url must be a path of this site, not \"{1}\"", rule.Name, content.URL)
+			}
+			// a date rule runs in the sweep, where there is no write to refuse
+			// and an error would hold back every document and tenant after this
+			// one: the notice opens its document instead
+			c.E.Log.Warn("notification desk.url is not a path of this site", "rule", rule.Name, "doctype", rule.Doctype, "id", doc.ID())
+			content.URL = ""
 		}
 		if _, err = c.Q().Exec(c.Ctx, `UPDATE ddcore_notification SET title=$2,message=$3,url=$4 WHERE id=$1`, name, content.Title, content.Message, content.URL); err != nil {
 			return err

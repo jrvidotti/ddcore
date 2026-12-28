@@ -85,7 +85,10 @@ desk: {
 ```
 
 - It is a path of this site, starting with `/`. An address on another site (`https://…`, `//host`)
-  throws and rolls back the write, like any other error of the rule.
+  throws and rolls back the write, like any other error of the rule. On a date rule, which has no
+  write to refuse, it is logged and the notice opens the document.
+- Pass a value from the document through `encodeURIComponent`: a stray `%` or line break makes the
+  path invalid.
 - `null`, `undefined` or `""` opens the document, so one rule can send only some recipients elsewhere. Like
   the title, it is rendered once per recipient, from the fields that recipient may read.
 - It is stored with the occurrence: renaming the document afterwards does not rewrite it.
