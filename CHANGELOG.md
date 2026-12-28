@@ -14,6 +14,11 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **The docs say how a text filter compares.** `like` and `not like` ignore case and accents, and `=` does not. It always
+  worked this way; an app that swapped accented letters for `_` can drop that. See `controller-api`. (#206)
+
 ## 0.35.5 — 2026-12-28
 
 ### Added

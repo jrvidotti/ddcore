@@ -533,6 +533,10 @@ Filters: `{ field: value, other: [">", 10] }` or `[["field", "=", v], ["Child Ta
 Operators: `= != > >= < <= like not like in not in between is set not set`, plus the tree
 operators `descendants of`, `descendants of (inclusive)`, `not descendants of`, `ancestors of`
 and `not ancestors of` on a tree DocType's `id` or a Link to one (see `trees`).
+`like` and `not like` ignore case and accents: `["product_name", "like", "%sao%"]` finds `São`. In
+their value `%` matches any text and `_` any one character; escape them with a backslash to match them
+literally (`"50\\%"` in TypeScript). `=`, `!=`, `in` and `not in` compare the text exactly, so `=` with
+a name in another case or without its accent finds nothing.
 In the list shape, an item `{ any: [group, ...] }` ORs groups of filters, each written in either
 shape above. A row matches when every filter of at least one group does, and `{ any: [] }`
 matches nothing. `[["amount", ">", 0], { any: [[["status", "=", "Open"]], [["status", "=", "Overdue"], ["owner", "=", user]]] }]`
