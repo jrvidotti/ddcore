@@ -42,7 +42,7 @@
               <div class="metadata"><time datetime={row.creation}>{formatDatetime(row.creation)}</time><span>{doctypeLabel(row.reference_doctype)} · {row.reference_id}</span></div>
             </div>
             <div class="actions">
-              <button class="btn" disabled={center.pending !== ""} onclick={() => center.open(row)}><Icon name="external-link" />{__("Open document")}</button>
+              <button class="btn" disabled={center.pending !== ""} onclick={() => center.open(row)}><Icon name="external-link" />{center.openLabel(row)}</button>
               <button class="btn icon" disabled={center.pending !== ""} onclick={() => center.toggle(row)} title={row.read ? __("Mark as unread") : __("Mark as read")} aria-label={row.read ? __("Mark as unread") : __("Mark as read")}><Icon name={row.read ? "mail" : "check"} /></button>
             </div>
           </li>

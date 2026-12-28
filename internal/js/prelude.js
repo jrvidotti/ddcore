@@ -178,7 +178,7 @@
           if (value.resolveWhen !== undefined) fn(value.resolveWhen, "resolveWhen");
           fn(value.recipients, "recipients");
           if (!value.desk && !value.email) fail("declare at least one channel");
-          if (value.desk) { fn(value.desk.title, "desk.title"); fn(value.desk.message, "desk.message"); }
+          if (value.desk) { fn(value.desk.title, "desk.title"); fn(value.desk.message, "desk.message"); if (value.desk.url !== undefined) fn(value.desk.url, "desk.url"); }
           if (value.email) {
             if (typeof value.email.template !== "string" || !value.email.template.trim()) fail("email.template is required");
             fn(value.email.args, "email.args");
@@ -420,6 +420,9 @@
       result.title = notificationCall(rule.desk.title, doc, before, context);
       result.message = notificationCall(rule.desk.message, doc, before, context);
       if (typeof result.title !== "string" || typeof result.message !== "string") throw new DDCoreError("ValidationError", "", "Notification title and message must be plain text strings");
+      const url = rule.desk.url ? notificationCall(rule.desk.url, doc, before, context) : "";
+      if (url !== null && url !== undefined && typeof url !== "string") throw new DDCoreError("ValidationError", "", "Notification desk.url must return a string or null");
+      result.url = url || "";
     }
     if (rule.email) {
       result.emailArgs = notificationCall(rule.email.args, doc, before, context);

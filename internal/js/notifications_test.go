@@ -54,7 +54,7 @@ func TestNotificationDiscoveryEvaluation(t *testing.T) {
 }
 func TestNotificationInvalidDefinitions(t *testing.T) {
 	base := `name:"Test",doctype:"Task",event:"on_insert",recipients:()=>["alice"],desk:{title:()=>"Title",message:()=>"Message"}`
-	for _, fragment := range []string{`name:""`, `event:"on_trash"`, `date:{field:"due",days:1}`, `event:undefined`, `recipients:async()=>["alice"]`, `condition:async()=>true`, `desk:null`, `email:{template:""}`, `event:undefined,date:{field:"due",days:1.5}`, `resolveWhen:async()=>true`, `resolveWhen:true`} {
+	for _, fragment := range []string{`name:""`, `event:"on_trash"`, `date:{field:"due",days:1}`, `event:undefined`, `recipients:async()=>["alice"]`, `condition:async()=>true`, `desk:null`, `email:{template:""}`, `event:undefined,date:{field:"due",days:1.5}`, `resolveWhen:async()=>true`, `resolveWhen:true`, `desk:{title:()=>"T",message:()=>"M",url:"/x"}`, `desk:{title:()=>"T",message:()=>"M",url:async()=>"/x"}`} {
 		t.Run(fragment, func(t *testing.T) {
 			_, err := notificationRuntime(t, `defineNotification({`+base+`,`+fragment+`});`)
 			if err == nil {

@@ -49,14 +49,20 @@ export class NotificationCenter {
     } finally { if (!this.destroyed) this.pending = ""; }
   }
 
-  /** Opens the referenced document, offering to mark an unread notification as read first. */
+  /** What opening this notification does, for its button and the question before it. */
+  openLabel(row: DeskNotification) { return row.url ? __("Open page") : __("Open document"); }
+
+  /** Opens the rule's `url`, or else the referenced document, offering to mark an unread notification as read first. */
   async open(row: DeskNotification) {
-    if (!row.read && await confirm(__("Mark as read?"), __("Open document"))) {
+    if (!row.read && await confirm(__("Mark as read?"), this.openLabel(row))) {
       if (this.destroyed) return;
       await this.toggle(row);
       if (this.error) return;
     }
-    if (!this.destroyed) await goto(`/app/${seg(row.reference_doctype)}/${encodeURIComponent(row.reference_id)}`);
+    if (this.destroyed) return;
+    // a page outside /app is not one of the desk's routes: the browser loads it
+    if (row.url && !/^\/app(?=$|[/?#])/.test(row.url)) window.location.assign(row.url);
+    else await goto(row.url || `/app/${seg(row.reference_doctype)}/${encodeURIComponent(row.reference_id)}`);
   }
 
   destroy() { this.destroyed = true; this.request++; this.rows = []; }

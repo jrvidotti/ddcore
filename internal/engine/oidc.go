@@ -145,14 +145,21 @@ func (e *Engine) OIDCDiscover(ctx context.Context, id string) error {
 // accepted: "//host" and "/\host" are addresses on another site to a browser,
 // and a sign-in that ends somewhere else is a phishing page's best friend.
 func SafeRedirect(to string) string {
-	if to == "" || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") || strings.HasPrefix(to, "/\\") ||
-		strings.ContainsAny(to, "\r\n\t") {
-		return "/app"
-	}
-	if u, err := url.Parse(to); err != nil || u.Scheme != "" || u.Host != "" {
+	if !isSitePath(to) {
 		return "/app"
 	}
 	return to
+}
+
+// isSitePath reports whether a browser given to stays on this site: an
+// absolute path, and not one of the spellings it reads as another host.
+func isSitePath(to string) bool {
+	if !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") || strings.HasPrefix(to, "/\\") ||
+		strings.ContainsAny(to, "\r\n\t") {
+		return false
+	}
+	u, err := url.Parse(to)
+	return err == nil && u.Scheme == "" && u.Host == ""
 }
 
 // OIDCPendingRedirect is where the sign-in with this state started, or "" when

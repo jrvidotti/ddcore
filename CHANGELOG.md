@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A notification rule says where its notice opens.** `desk.url` in `defineNotification` returns a path of this site, such
+  as a page served by `www`, and the inbox opens it instead of the document. An address on another site is refused, and
+  the recipient must still be able to read the document. Without it nothing changes. Run `ddcore migrate`. See
+  `notifications`. (#202)
+
 ### Fixed
 
 - **`setValue` and `dbSet` read `creation` and `modified` on the site's clock.** A value without an offset was read as UTC,

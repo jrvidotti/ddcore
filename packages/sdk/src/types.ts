@@ -1338,6 +1338,14 @@ export interface NotificationDef<D = Record<string, any>> {
   desk?: {
     title: (doc: D, before: D | null, context: NotificationContext) => string;
     message: (doc: D, before: D | null, context: NotificationContext) => string;
+    /**
+     * Where the inbox opens this occurrence, instead of the document: a path of
+     * this site, such as a page served by `www` ("/support/ticket/T-1"). An
+     * address on another site is refused and rolls back the write. `null` or ""
+     * opens the document. It grants nothing: the recipient must still be able to
+     * read the document.
+     */
+    url?: (doc: D, before: D | null, context: NotificationContext) => string | null | undefined;
   };
   email?: { template: string; args: (doc: D, before: D | null, context: NotificationContext) => Record<string, any> };
 }

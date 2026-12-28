@@ -72,6 +72,20 @@ describe("notification center", () => {
     await center.open({ ...notice, read: true });
     expect(confirm).toHaveBeenCalledOnce(); expect(goto).toHaveBeenCalledTimes(2);
   });
+  it("opens the rule's url: a desk route in place, any other page by loading it", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("window", { location: { assign } });
+    const center = new NotificationCenter();
+    expect(center.openLabel(notice)).toBe("Open document");
+    expect(center.openLabel({ ...notice, url: "/x" })).toBe("Open page");
+    for (const url of ["/app/todo", "/app?x=1"]) await center.open({ ...notice, read: true, url });
+    expect(vi.mocked(goto).mock.calls.map((c) => c[0])).toEqual(["/app/todo", "/app?x=1"]);
+    expect(assign).not.toHaveBeenCalled();
+    for (const url of ["/support/ticket/1", "/apples"]) await center.open({ ...notice, read: true, url });
+    expect(assign.mock.calls.map((c) => c[0])).toEqual(["/support/ticket/1", "/apples"]);
+    expect(goto).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
   it("stays on the page when marking as read fails", async () => {
     vi.spyOn(api.notifications, "setRead").mockRejectedValue(new Error("Access denied"));
     vi.mocked(confirm).mockResolvedValueOnce(true);
