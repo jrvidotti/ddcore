@@ -274,7 +274,13 @@ non-empty `blockers` is the list of reasons the merge would be refused.
 - `ddcore.db.insertMany(doctype, rows, { ignorePermissions, ignoreLinks })` → rows written; `ddcore.db.updateMany(doctype, [{ id, values }], opts)` → rows changed; `ddcore.db.upsertMany(doctype, rows, { key, ...opts })` → `{ inserted, updated, unchanged }` — many rows of a plain DocType in one statement per chunk, without hooks. See "Bulk writes" below
 - `ddcore.db.count(doctype, filters)`, `ddcore.db.exists(doctype, id | filters)` → the id or `null`; applies user access scopes (see `scopes`)
 - `ddcore.db.sql("SELECT ... WHERE x = $1", [v])` — read-only; tables are `tab_<snake>`
-- `ddcore.db.lock(key)` — an advisory lock held until the transaction ends: another request locking the same key waits. Use it to make an operation idempotent under concurrency (`ddcore.db.lock("billing:" + contract)`). Inside a tenant the key is the tenant's own (see `tenancy`)
+- `ddcore.db.lock(key)` — an advisory lock held until the transaction ends: another request locking the same key waits. Use it to make an operation idempotent under concurrency (`ddcore.db.lock("billing:" + contract)`). Inside a tenant the key is the tenant's own (see `tenancy`).
+  An id from a series or a `{###}` format is a lock too: the insert that takes a number holds that counter until the transaction ends. So a transaction that locks, inserts and then locks again can deadlock with another doing the same, even with its keys sorted. When it creates several documents, take every lock it needs, in a stable order, before the first insert:
+  ```ts
+  for (const p of products) ddcore.db.lock("transfer:" + p);   // products is sorted
+  for (const p of products) ddcore.newDoc("Transfer Request", { product: p }).insert();
+  ```
+  For the same reason, inserts that number from the same counter wait for each other until the transaction holding it ends, so keep slow work out of a transaction that has already inserted
 - `ddcore.db.tryLock(key)` → `true` when it took the key, `false` at once when another transaction holds it. The same lock as `lock` — held until the transaction ends, the tenant's own inside a tenant — without the wait. A job that waits on `lock` holds a worker for as long as the holder takes; a job that does not get the key can queue itself again and free its worker instead:
   ```ts
   if (!ddcore.db.tryLock("portal:reply:" + session)) {

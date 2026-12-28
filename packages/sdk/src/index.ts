@@ -43,6 +43,9 @@ export interface DDCoreDB {
    * under concurrency, e.g.: `ddcore.db.lock("billing:" + contract)`.
    * Inside a tenant the key is scoped to it: two tenants locking the same key
    * do not wait for each other. A site-wide lock is taken from the platform.
+   * An id from a series or a `{###}` format locks its counter until the
+   * transaction ends too: take every lock, in a stable order, before the first
+   * insert, or two transactions can deadlock.
    */
   lock(key: string): void;
   /**

@@ -18,6 +18,9 @@ older series, and `whats_new` reads across every one of them.
 
 - **The docs say how a text filter compares.** `like` and `not like` ignore case and accents, and `=` does not. It always
   worked this way; an app that swapped accented letters for `_` can drop that. See `controller-api`. (#206)
+- **The docs warn that a numbered id is a lock.** An insert that takes a number from a series or a `{###}` format holds that
+  counter until the transaction ends, so an app that alternates `ddcore.db.lock` and inserts can deadlock. Take every lock
+  before the first insert. See `controller-api`. (#207)
 
 ## 0.35.5 — 2026-12-28
 
