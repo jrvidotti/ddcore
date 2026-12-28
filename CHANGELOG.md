@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.5 — 2026-12-28
+
 ### Added
 
 - **A translation can hold for one DocType or field.** A catalogue row keyed `Helpdesk Ticket.status:Closed` (or
