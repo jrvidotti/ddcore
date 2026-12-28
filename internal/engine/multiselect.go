@@ -63,7 +63,7 @@ func (c *Ctx) normalizeMultiSelect(d *meta.DocType, doc, before Doc) {
 // checkMultiSelect refuses an empty or repeated value in a Table
 // MultiSelect: each row is one choice, and choosing the same one twice is a
 // mistake, never a quantity.
-func (c *Ctx) checkMultiSelect(tf *meta.Field, child *meta.DocType, rows []Doc) error {
+func (c *Ctx) checkMultiSelect(d *meta.DocType, tf *meta.Field, child *meta.DocType, rows []Doc) error {
 	link := child.MultiSelectLinkField()
 	if link == nil {
 		return nil
@@ -72,10 +72,10 @@ func (c *Ctx) checkMultiSelect(tf *meta.Field, child *meta.DocType, rows []Doc) 
 	for i, row := range rows {
 		v := row.Str(link.Fieldname)
 		if v == "" {
-			return cerr.Validation("{0}, row {1}: {2} is required", c.T(tf.Label), i+1, c.T(link.Label)).WithTitleKey("Required fields")
+			return cerr.Validation("{0}, row {1}: {2} is required", c.FieldLabel(d, tf), i+1, c.FieldLabel(child, link)).WithTitleKey("Required fields")
 		}
 		if seen[v] {
-			return cerr.Validation("{0}: \"{1}\" is chosen more than once", c.T(tf.Label), v).WithTitleKey("Duplicate value")
+			return cerr.Validation("{0}: \"{1}\" is chosen more than once", c.FieldLabel(d, tf), v).WithTitleKey("Duplicate value")
 		}
 		seen[v] = true
 	}

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The user's own rows on a list page (OPS-10).
   import { formatValue, statusColor } from "$lib/format";
-  import { __ } from "$lib/boot.svelte";
+  import { __, __in } from "$lib/boot.svelte";
   import { portalHref, type PortalPageMeta, type PortalRows } from "$lib/portal";
 
   let { meta, portal, data, onmore = undefined }: {
@@ -42,7 +42,7 @@
               </td>
             {/each}
             {#if meta.page.stateField}
-              <td>{#if row[meta.page.stateField]}<span class="indicator {statusColor(row[meta.page.stateField])}">{__(row[meta.page.stateField])}</span>{/if}</td>
+              <td>{#if row[meta.page.stateField]}<span class="indicator {statusColor(row[meta.page.stateField])}">{__in(meta.page.doctype, meta.page.stateField, row[meta.page.stateField])}</span>{/if}</td>
             {/if}
           </tr>
         {/each}

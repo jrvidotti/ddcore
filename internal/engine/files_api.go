@@ -103,7 +103,7 @@ func (c *Ctx) UploadTarget(doctype, id, field string) (string, error) {
 			return "", nil
 		}
 	}
-	return "", cerr.Permission("Not permitted to upload files to {0}", c.T(d.Label))
+	return "", cerr.Permission("Not permitted to upload files to {0}", c.DocTypeLabel(d))
 }
 
 // NewFile describes bytes about to be stored as a File.

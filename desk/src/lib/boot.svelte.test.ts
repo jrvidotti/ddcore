@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { boot, siteLogo, siteName } from "./boot.svelte";
+import { __in, boot, siteLogo, siteName } from "./boot.svelte";
 
 const withBoot = (site: string, logo?: string) => {
   boot.data = { site: { name: site, logo }, apps: [] } as any;
@@ -37,5 +37,15 @@ describe("the site's name and mark", () => {
   it("ignores a name that is only whitespace", () => {
     withBoot("   ");
     expect(siteLogo()).toBe("d");
+  });
+});
+
+describe("a text of one field", () => {
+  it("reads the row for that field, then the plain key, then the text", () => {
+    boot.translations = { Closed: "Fechada", "Ticket.status:Closed": "Fechado" };
+    expect(__in("Ticket", "status", "Closed")).toBe("Fechado");
+    expect(__in("Task", "status", "Closed")).toBe("Fechada");
+    expect(__in("Task", "status", "Open")).toBe("Open");
+    boot.translations = {};
   });
 });

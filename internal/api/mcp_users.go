@@ -309,12 +309,12 @@ func mcpReach(c *engine.Ctx, doctype string) error {
 		return err
 	}
 	if !d.MCPReachable() {
-		return cerr.Permission("{0} is not available through the MCP", c.T(d.Label))
+		return cerr.Permission("{0} is not available through the MCP", c.DocTypeLabel(d))
 	}
 	if d.IsChild {
 		for _, p := range c.ParentsOf(d.Name) {
 			if !p.Parent.MCPReachable() {
-				return cerr.Permission("{0} is not available through the MCP", c.T(d.Label))
+				return cerr.Permission("{0} is not available through the MCP", c.DocTypeLabel(d))
 			}
 		}
 	}

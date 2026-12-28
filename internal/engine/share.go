@@ -244,7 +244,7 @@ func (c *Ctx) shareTarget(doctype, name string) (*meta.DocType, Doc, error) {
 		return nil, nil, err
 	}
 	if d.IsChild || d.IsSingle || d.IsVirtual() || unscopedOnlyDoctypes[d.Name] || d.Name == shareDoctype || d.Name == "Audit Event" {
-		return nil, nil, cerr.Validation("{0} documents cannot be shared", c.T(d.Label))
+		return nil, nil, cerr.Validation("{0} documents cannot be shared", c.DocTypeLabel(d))
 	}
 	doc, err := c.GetDoc(d.Name, name)
 	if err != nil {
@@ -308,7 +308,7 @@ func (c *Ctx) ShareDoc(doctype, name, user string, r ShareRights) (DocShare, err
 			return out, err
 		} else if !ok {
 			c.AuditDenied("permission.share_grant", d.Name, name, detail)
-			return out, cerr.Permission("You cannot grant {0} on {1} {2} without holding it", "write", c.T(d.Label), name)
+			return out, cerr.Permission("You cannot grant {0} on {1} {2} without holding it", "write", c.DocTypeLabel(d), name)
 		}
 	}
 	if r.OverrideScope {
@@ -360,7 +360,7 @@ func (c *Ctx) ShareDoc(doctype, name, user string, r ShareRights) (DocShare, err
 // rolled back to its savepoint and logged, and the share still commits.
 func (c *Ctx) notifyShare(d *meta.DocType, name, user string) {
 	lang := c.RecipientLang([]string{user})
-	label := c.St.I18n.T(lang, d.Label)
+	label := c.St.DocTypeLabel(d, lang)
 	title := c.St.I18n.T(lang, "Shared with you: {0} {1}", label, name)
 	msg := c.St.I18n.T(lang, "{0} shared {1} {2} with you", c.User, label, name)
 	c.BestEffort("share notification", []any{"doctype", d.Name, "id", name, "user", user}, func() error {
@@ -383,7 +383,7 @@ func (c *Ctx) UnshareDoc(doctype, name, user string) error {
 		return err
 	}
 	if existing == nil {
-		return cerr.NotFound("{0} {1} is not shared with {2}", c.T(d.Label), name, user)
+		return cerr.NotFound("{0} {1} is not shared with {2}", c.DocTypeLabel(d), name, user)
 	}
 	if user != c.User {
 		_, doc, err := c.shareTarget(d.Name, name)

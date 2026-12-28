@@ -155,6 +155,24 @@ func TestI18nOverrideOfACoreKey(t *testing.T) {
 	}
 }
 
+// set_translations takes a translation for one field alone, and the running
+// site shows it at once (#201).
+func TestSetTranslationsForOneField(t *testing.T) {
+	e, _ := i18nEngine(t)
+	s := &server{e: e}
+	r, err := s.setTranslations(setTranslationsIn{App: "loja", Translations: map[string]string{"Name": "Nome", "Produto.nome:Name": "Descrição"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := r.Targets[0]; len(tr.Orphans) != 0 {
+		t.Errorf("orphans = %v", tr.Orphans)
+	}
+	st := e.Current()
+	if got := st.TranslateDocType(st.Meta.DocTypes["Produto"], "pt-BR").Field("nome").Label; got != "Descrição" {
+		t.Errorf("label = %q", got)
+	}
+}
+
 // generate_types writes into the apps on disk and leaves the embedded core
 // alone.
 func TestWriteTypesSkipsTheEmbeddedCore(t *testing.T) {

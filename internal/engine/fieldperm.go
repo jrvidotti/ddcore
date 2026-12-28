@@ -205,7 +205,7 @@ func (c *Ctx) applyFieldWrites(d *meta.DocType, base, doc Doc) error {
 			continue
 		}
 		if meta.IsTableType(f.Fieldtype) {
-			if err := c.applyTableWrites(f, a, base, doc); err != nil {
+			if err := c.applyTableWrites(d, f, a, base, doc); err != nil {
 				return err
 			}
 			continue
@@ -214,13 +214,13 @@ func (c *Ctx) applyFieldWrites(d *meta.DocType, base, doc Doc) error {
 			doc[f.Fieldname] = base[f.Fieldname]
 		}
 		if !a.CanWrite(f) && !c.sameFieldValue(f, doc[f.Fieldname], base[f.Fieldname]) {
-			return c.fieldWriteDenied(f)
+			return c.fieldWriteDenied(d, f)
 		}
 	}
 	return nil
 }
 
-func (c *Ctx) applyTableWrites(tf *meta.Field, a FieldAccess, base, doc Doc) error {
+func (c *Ctx) applyTableWrites(d *meta.DocType, tf *meta.Field, a FieldAccess, base, doc Doc) error {
 	cd, err := c.St.DocType(tf.OptionsString())
 	if err != nil {
 		return err
@@ -262,7 +262,7 @@ func (c *Ctx) applyTableWrites(tf *meta.Field, a FieldAccess, base, doc Doc) err
 				row[cf.Fieldname] = prev[cf.Fieldname]
 			}
 			if !a.CanWrite(cf) && !c.sameFieldValue(cf, row[cf.Fieldname], prev[cf.Fieldname]) {
-				return c.fieldWriteDenied(cf)
+				return c.fieldWriteDenied(cd, cf)
 			}
 		}
 	}
@@ -271,27 +271,27 @@ func (c *Ctx) applyTableWrites(tf *meta.Field, a FieldAccess, base, doc Doc) err
 	}
 	// the table itself is restricted: no row may be added, removed or edited
 	if len(rows) != len(baseRows) {
-		return c.fieldWriteDenied(tf)
+		return c.fieldWriteDenied(d, tf)
 	}
 	for i, row := range rows {
 		prev := baseRows[i]
 		if row.ID() != "" && prev.ID() != "" && row.ID() != prev.ID() {
-			return c.fieldWriteDenied(tf)
+			return c.fieldWriteDenied(d, tf)
 		}
 		for _, cf := range cd.Fields {
 			if cf.Fieldname == "" || !meta.HasColumnField(cf) {
 				continue
 			}
 			if !c.sameFieldValue(cf, row[cf.Fieldname], prev[cf.Fieldname]) {
-				return c.fieldWriteDenied(tf)
+				return c.fieldWriteDenied(d, tf)
 			}
 		}
 	}
 	return nil
 }
 
-func (c *Ctx) fieldWriteDenied(f *meta.Field) error {
-	return cerr.Permission("Not permitted to change {0}", c.T(f.Label)).WithTitleKey("Restricted field")
+func (c *Ctx) fieldWriteDenied(d *meta.DocType, f *meta.Field) error {
+	return cerr.Permission("Not permitted to change {0}", c.FieldLabel(d, f)).WithTitleKey("Restricted field")
 }
 
 // fieldDefaults is a new document's value for every field of d.

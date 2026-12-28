@@ -20,6 +20,17 @@ type ReportOverride struct {
 	App string `json:"app"`
 }
 
+// ReportConflict is a key the code of this app and of App both have, which this
+// catalogue gives as Translation and App's as Other. The later app's shows on
+// both apps' screens, so one of them reads wrong unless the two agree on the plain key
+// and a contextual one ("Ticket.status:Closed") says where it differs.
+type ReportConflict struct {
+	Key         string `json:"key"`
+	Translation string `json:"translation"`
+	App         string `json:"app"`
+	Other       string `json:"other"`
+}
+
 // TargetReport describes one catalogue against the code. File is slash
 // separated and relative to the checkout root; Dynamic lists "file:line" of
 // the labels only known at run time.
@@ -30,6 +41,7 @@ type TargetReport struct {
 	Missing   []ReportKey      `json:"missing"`
 	Orphans   []string         `json:"orphans"`
 	Overrides []ReportOverride `json:"overrides"`
+	Conflicts []ReportConflict `json:"conflicts"`
 	Dynamic   []string         `json:"dynamic,omitempty"`
 }
 
@@ -73,6 +85,7 @@ func Describe(e *engine.Engine, t Target, lang string) (*Set, *Catalog, TargetRe
 	for _, k := range cat.Overrides(set) {
 		out.Overrides = append(out.Overrides, ReportOverride{Key: k, App: set.Inherited[k]})
 	}
+	out.Conflicts = conflicts(e.Current().Apps, t.App, cat, set)
 	for _, d := range set.Dynamic {
 		out.Dynamic = append(out.Dynamic, fmt.Sprintf("%s:%d", d.File, d.Line))
 	}

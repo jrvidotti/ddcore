@@ -450,7 +450,7 @@ func (c *Ctx) GetList(doctype string, a ListArgs) ([]map[string]any, error) {
 		if ok, err := c.HasPermission(doctype, "read", nil); err != nil {
 			return nil, err
 		} else if !ok {
-			return nil, cerr.Permission("No permission to list {0}", c.T(d.Label))
+			return nil, cerr.Permission("No permission to list {0}", c.DocTypeLabel(d))
 		}
 	}
 	joins := map[string]*meta.DocType{}
@@ -474,7 +474,7 @@ func (c *Ctx) GetList(doctype string, a ListArgs) ([]map[string]any, error) {
 		return resolve(field)
 	}
 	deniedErr := func() error {
-		return cerr.Permission("No permission to read field {0} of {1}", denied, c.T(d.Label))
+		return cerr.Permission("No permission to read field {0} of {1}", denied, c.DocTypeLabel(d))
 	}
 	var b db.Builder
 
@@ -676,7 +676,7 @@ func (c *Ctx) GetList(doctype string, a ListArgs) ([]map[string]any, error) {
 			return nil, err
 		}
 		if len(joins) > 0 {
-			return nil, cerr.Validation("{0} is a virtual DocType and has no child tables", c.T(d.Label))
+			return nil, cerr.Validation("{0} is a virtual DocType and has no child tables", c.DocTypeLabel(d))
 		}
 	}
 	sql += strings.Join(sel, ", ") + " FROM " + from + ` AS "t"`

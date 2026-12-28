@@ -103,6 +103,9 @@ func printI18nTarget(t i18nx.TargetReport) {
 	for _, o := range t.Overrides {
 		fmt.Printf("  override %q (%s)\n", o.Key, o.App)
 	}
+	for _, c := range t.Conflicts {
+		fmt.Printf("  conflict %q is %q here and %q in %s (the later app's shows in both)\n", c.Key, c.Translation, c.Other, c.App)
+	}
 	for _, d := range t.Dynamic {
 		fmt.Printf("  dynamic  %s (the value is its own key at run time)\n", d)
 	}

@@ -78,7 +78,7 @@ func (s *Server) assignDoc(w http.ResponseWriter, r *http.Request) {
 		lang := c.RecipientLang([]string{body.AllocatedTo})
 		label := body.Doctype
 		if d, err := c.St.DocType(body.Doctype); err == nil {
-			label = c.St.I18n.T(lang, d.Label)
+			label = c.St.DocTypeLabel(d, lang)
 		}
 		title := c.St.I18n.T(lang, "Assigned: {0} {1}", label, body.ID)
 		msg := body.Description

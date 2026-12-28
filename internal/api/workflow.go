@@ -40,9 +40,10 @@ func (s *Server) enrichWorkflow(c *engine.Ctx, doctype string, doc engine.Doc) e
 		}
 	}
 	doc["_workflow"] = map[string]any{
-		"state":     state,
-		"allowEdit": canEdit,
-		"actions":   actions,
+		"stateField": wf.StateField,
+		"state":      state,
+		"allowEdit":  canEdit,
+		"actions":    actions,
 	}
 	return nil
 }

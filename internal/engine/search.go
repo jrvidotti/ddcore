@@ -77,7 +77,7 @@ func (c *Ctx) GlobalSearch(txt string, limit int) ([]SearchHit, error) {
 			label = d.Name
 		}
 		for _, r := range rows {
-			h := SearchHit{Doctype: d.Name, Label: c.T(label), ID: fmt.Sprint(r["id"]), Title: fmt.Sprint(r["id"])}
+			h := SearchHit{Doctype: d.Name, Label: c.St.I18n.TIn(c.Lang, d.TextContext(), label), ID: fmt.Sprint(r["id"]), Title: fmt.Sprint(r["id"])}
 			if d.TitleField != "" {
 				if t, ok := r[d.TitleField]; ok && t != nil && fmt.Sprint(t) != "" {
 					h.Title = fmt.Sprint(t)

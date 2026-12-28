@@ -140,7 +140,7 @@ func (c *Ctx) virtualSourceOf(d *meta.DocType, id string) (*meta.DocType, string
 // it is authorised exactly as the list is.
 func (c *Ctx) getVirtualDoc(d *meta.DocType, id string, checkPerm bool) (Doc, error) {
 	if src, _ := c.virtualSourceOf(d, id); src == nil {
-		return nil, cerr.NotFound("{0} {1} not found", c.T(d.Label), id)
+		return nil, cerr.NotFound("{0} {1} not found", c.DocTypeLabel(d), id)
 	}
 	rows, err := c.GetList(d.Name, ListArgs{Filters: map[string]any{"id": id}, Fields: []string{"*"}, Limit: 1, IgnorePermissions: !checkPerm})
 	if err != nil {
@@ -151,10 +151,10 @@ func (c *Ctx) getVirtualDoc(d *meta.DocType, id string, checkPerm bool) (Doc, er
 			// the row exists but the source's rules hide it: the same answer a
 			// table gives for a document the user may not read
 			if ok, _ := c.virtualIDExists(d, id); ok {
-				return nil, cerr.Permission("No permission to read {0} {1}", c.T(d.Label), id)
+				return nil, cerr.Permission("No permission to read {0} {1}", c.DocTypeLabel(d), id)
 			}
 		}
-		return nil, cerr.NotFound("{0} {1} not found", c.T(d.Label), id)
+		return nil, cerr.NotFound("{0} {1} not found", c.DocTypeLabel(d), id)
 	}
 	doc := Doc(rows[0])
 	doc["doctype"] = d.Name

@@ -112,15 +112,15 @@ func (c *Ctx) FeedbackSiteInfo(routeDoctype, pageURL string) FeedbackSiteInfo {
 		if err != nil {
 			return info
 		}
-		dt := &FeedbackSiteDocType{Name: d.Name, Label: c.T(firstNonEmpty(d.Label, d.Name))}
+		dt := &FeedbackSiteDocType{Name: d.Name, Label: c.St.I18n.TIn(c.Lang, d.TextContext(), firstNonEmpty(d.Label, d.Name))}
 		if d.Description != "" {
-			dt.Description = c.T(d.Description)
+			dt.Description = c.St.I18n.TIn(c.Lang, d.TextContext(), d.Description)
 		}
 		for _, f := range d.Fields {
 			if f.Hidden || f.Label == "" || len(dt.Fields) >= feedbackAssistMaxFields {
 				continue
 			}
-			dt.Fields = append(dt.Fields, c.T(f.Label))
+			dt.Fields = append(dt.Fields, c.FieldLabel(d, f))
 		}
 		info.DocType = dt
 		return info

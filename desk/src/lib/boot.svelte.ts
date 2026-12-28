@@ -136,6 +136,15 @@ export function __(s: string, args?: any[]): string {
   return t;
 }
 
+/**
+ * Translates a text of one DocType's field, as the server does for the
+ * metadata: the catalogue's row for that field alone
+ * ("Ticket.status:Closed"), else the plain key.
+ */
+export function __in(doctype: string, fieldname: string, s: string): string {
+  return boot.translations[`${doctype}.${fieldname}:${s}`] || __(s);
+}
+
 export const isLoggedIn = () => !!boot.data && boot.data.user !== "Guest";
 export const hasRole = (r: string) => !!boot.data?.roles.includes(r);
 export const doctypeLabel = (dt: string) => boot.data?.doctypes[dt]?.label || dt;

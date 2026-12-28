@@ -15,7 +15,7 @@
   import { lastListHref } from "$lib/list-memory";
   import Spinner from "./Spinner.svelte";
   import FormBanner from "./FormBanner.svelte";
-  import { __, boot } from "$lib/boot.svelte";
+  import { __, __in, boot } from "$lib/boot.svelte";
   import { showError, confirm, dialog, prompt, toast, escapeHtml } from "$lib/ui.svelte";
   import { docStatus, statusColor, timeAgo } from "$lib/format";
   import { onMount } from "svelte";
@@ -506,7 +506,7 @@
             <span>{title}</span>
           {/if}
           {#if frm.workflow?.state}
-            <span class="indicator workflow-state {statusColor(frm.workflow.state, statusField)}">{__(frm.workflow.state)}</span>
+            <span class="indicator workflow-state {statusColor(frm.workflow.state, statusField)}">{__in(doctype, frm.workflow.stateField, frm.workflow.state)}</span>
           {:else if status.value}
             <span class="indicator {statusColor(status.value, statusField)}">{status.label}</span>
           {/if}

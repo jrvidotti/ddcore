@@ -18,3 +18,28 @@ var TreeLabelKeys = map[string]bool{
 	"description": true,
 	"category":    true,
 }
+
+// A translation may hold for one DocType or one of its fields, for an English
+// word two apps mean differently, or whose translation agrees with the noun it
+// describes. The catalogue writes it as an ordinary row whose key is prefixed
+// with where it holds: "Ticket.status:Closed" for a field's label, description
+// and options, "Ticket:Tickets" for the DocType's own texts (#201). The runtime
+// and the extractor build the key here, so neither can drift from the other.
+
+// ContextKey is the catalogue key of text s in context.
+func ContextKey(context, s string) string { return context + ":" + s }
+
+// TextContext is where d's own label, idLabel and description belong.
+func (d *DocType) TextContext() string { return d.Name }
+
+// FieldTextContext is where the texts of f, a field of d, belong. A break
+// without a fieldname is told apart by nothing, and belongs to the DocType.
+func (d *DocType) FieldTextContext(f *Field) string {
+	if f.Fieldname == "" {
+		return d.Name
+	}
+	return FieldContext(d.Name, f.Fieldname)
+}
+
+// FieldContext is FieldTextContext by name.
+func FieldContext(doctype, fieldname string) string { return doctype + "." + fieldname }

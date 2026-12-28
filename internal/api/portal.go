@@ -250,7 +250,7 @@ func (s *Server) portalPage(w http.ResponseWriter, r *http.Request) {
 			"portal": portalSummary(c, p),
 			"page": map[string]any{
 				"name": pg.Name, "label": c.T(pg.Label), "description": c.T(pg.Description), "kind": pg.Kind,
-				"doctype": d.Name, "doctypeLabel": c.T(d.Label), "create": pg.Create, "write": pg.Write,
+				"doctype": d.Name, "doctypeLabel": c.DocTypeLabel(d), "create": pg.Create, "write": pg.Write,
 				"listFields": pg.ListFields, "editable": pg.Editable, "actions": actions,
 				"stateField": state, "titleField": d.TitleField,
 			},

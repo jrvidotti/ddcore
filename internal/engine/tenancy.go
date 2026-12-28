@@ -522,19 +522,19 @@ func (c *Ctx) TenantCreated(id string) error {
 // refused below like any write of a shared DocType.
 func (c *Ctx) spaceRefusal(d *meta.DocType, write, server bool) error {
 	if c.Tenant == "" && d.TenantOnly && c.Flags["inPatch"] != true && c.Tenancy() {
-		return cerr.Permission("{0} lives inside a tenant: enter one (on the command line, pass --tenant)", c.T(d.Label))
+		return cerr.Permission("{0} lives inside a tenant: enter one (on the command line, pass --tenant)", c.DocTypeLabel(d))
 	}
 	if c.Tenant == "" || d.TenantOwned || d.IsVirtual() {
 		return nil
 	}
 	if d.ServerOnlyInTenant() && !server {
-		return cerr.Permission("{0} is kept by the platform: inside a tenant only server code reaches it", c.T(d.Label))
+		return cerr.Permission("{0} is kept by the platform: inside a tenant only server code reaches it", c.DocTypeLabel(d))
 	}
 	if d.Name == meta.TenantDocType {
 		return cerr.Permission("Tenants are managed from the platform space")
 	}
 	if write {
-		return cerr.Permission("{0} is shared by every tenant and can only be changed from the platform space", c.T(d.Label))
+		return cerr.Permission("{0} is shared by every tenant and can only be changed from the platform space", c.DocTypeLabel(d))
 	}
 	return nil
 }

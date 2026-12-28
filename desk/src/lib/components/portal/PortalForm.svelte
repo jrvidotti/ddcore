@@ -7,7 +7,7 @@
   import { registerTitles } from "$lib/titles.svelte";
   import { statusColor } from "$lib/format";
   import { showError, toast } from "$lib/ui.svelte";
-  import { __ } from "$lib/boot.svelte";
+  import { __, __in } from "$lib/boot.svelte";
   import { editableValues, portalApi, type PortalPageMeta } from "$lib/portal";
 
   let { meta, portal, doc: initial, isNew = false, onsaved = () => {} }: {
@@ -50,7 +50,7 @@
 
 <form class="form-section portal-form" onsubmit={save}>
   {#if wfState}
-    <div class="state"><span class="indicator {statusColor(wfState)}">{__(wfState)}</span></div>
+    <div class="state"><span class="indicator {statusColor(wfState)}">{__in(meta.page.doctype, meta.page.stateField, wfState)}</span></div>
   {/if}
   {#each lines as line}
     <div class="form-row">

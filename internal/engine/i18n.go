@@ -9,6 +9,7 @@ import (
 
 	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/js"
+	"github.com/jrvidotti/ddcore/internal/meta"
 )
 
 // I18n holds the merged translation catalogue: core first, then each app
@@ -64,6 +65,26 @@ func (i *I18n) T(lang, s string, args ...any) string {
 		s = t
 	}
 	return cerr.Render(s, args)
+}
+
+// TIn is T for a text that belongs somewhere: the catalogue may translate it
+// for that context alone ("Ticket.status:Closed"), and the plain key is what it
+// falls back to (#201). Contexts are those of meta.DocType.TextContext.
+func (i *I18n) TIn(lang, context, s string, args ...any) string {
+	if t, ok := i.inContext(lang, context, s); ok {
+		return cerr.Render(t, args)
+	}
+	return i.T(lang, s, args...)
+}
+
+// inContext is the translation of s that holds in context alone, if the
+// catalogue has one.
+func (i *I18n) inContext(lang, context, s string) (string, bool) {
+	if lang == "" {
+		lang = i.Lang
+	}
+	t := i.dict[lang][meta.ContextKey(context, s)]
+	return t, t != ""
 }
 
 // Catalogue returns all translations for a language (served to the desk and

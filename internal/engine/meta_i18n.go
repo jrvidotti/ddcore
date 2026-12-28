@@ -52,12 +52,15 @@ func (st *State) TranslateDocType(d *meta.DocType, lang string) *meta.DocType {
 	if out, ok := st.metaCache.get(key); ok {
 		return out
 	}
-	t := func(s string) string {
-		if s == "" {
-			return s
+	in := func(context string) func(string) string {
+		return func(s string) string {
+			if s == "" {
+				return s
+			}
+			return st.I18n.TIn(lang, context, s)
 		}
-		return st.I18n.T(lang, s)
 	}
+	t := in(d.TextContext())
 	out := *d
 	out.Label = t(d.Label)
 	out.IDLabel = t(d.IDLabel)
@@ -66,6 +69,8 @@ func (st *State) TranslateDocType(d *meta.DocType, lang string) *meta.DocType {
 	for i, f := range d.Fields {
 		// Section and Tab Breaks are copied too: a break's label is a
 		// heading on the form.
+		context := d.FieldTextContext(f)
+		t := in(context)
 		cp := *f
 		cp.Label = t(f.Label)
 		cp.Description = t(f.Description)
@@ -86,17 +91,17 @@ func (st *State) TranslateDocType(d *meta.DocType, lang string) *meta.DocType {
 		} else if f.Fieldtype == "Select" {
 			// only a Select's options are values with labels: Autocomplete
 			// suggestions are text the user types, a Duration's are flags
-			switch opts := f.Options.(type) {
+			var opts []string
+			switch o := f.Options.(type) {
 			case []string:
-				cp.OptionLabels = translateEach(t, opts)
+				opts = o
 			case []any:
-				var ss []string
-				for _, o := range opts {
-					s, _ := o.(string)
-					ss = append(ss, s)
+				for _, v := range o {
+					s, _ := v.(string)
+					opts = append(opts, s)
 				}
-				cp.OptionLabels = translateEach(t, ss)
 			}
+			cp.OptionLabels = st.optionLabels(lang, context, opts)
 		}
 		out.Fields[i] = &cp
 	}
@@ -106,15 +111,24 @@ func (st *State) TranslateDocType(d *meta.DocType, lang string) *meta.DocType {
 	return &out
 }
 
-func translateEach(t func(string) string, opts []string) []string {
+// optionLabels translates a Select's options, or is nil when the reader would
+// see the options themselves: the desk then looks each value up as a plain key.
+// So a translation of the field's own is always sent, even one that reads like
+// the option, or the plain key's would show in its place.
+func (st *State) optionLabels(lang, context string, opts []string) []string {
 	if len(opts) == 0 {
 		return nil
 	}
 	out := make([]string, len(opts))
 	same := true
 	for i, o := range opts {
-		out[i] = t(o)
-		if out[i] != o {
+		own, ok := st.I18n.inContext(lang, context, o)
+		if ok {
+			out[i] = own
+		} else {
+			out[i] = st.I18n.T(lang, o)
+		}
+		if ok || out[i] != o {
 			same = false
 		}
 	}
@@ -124,6 +138,22 @@ func translateEach(t func(string) string, opts []string) []string {
 		return nil
 	}
 	return out
+}
+
+// DocTypeLabel is d's label in lang.
+func (st *State) DocTypeLabel(d *meta.DocType, lang string) string {
+	return st.I18n.TIn(lang, d.TextContext(), d.Label)
+}
+
+// DocTypeLabel is d's label as the ctx's reader sees it.
+func (c *Ctx) DocTypeLabel(d *meta.DocType) string { return c.St.DocTypeLabel(d, c.Lang) }
+
+// FieldLabel is the label of f, a field of d, as the ctx's reader sees it.
+func (c *Ctx) FieldLabel(d *meta.DocType, f *meta.Field) string { return c.fieldText(d, f, f.Label) }
+
+// fieldText translates s, a text or a Select value of d's field f.
+func (c *Ctx) fieldText(d *meta.DocType, f *meta.Field, s string) string {
+	return c.St.I18n.TIn(c.Lang, d.FieldTextContext(f), s)
 }
 
 // TranslateTree copies v, translating the strings under meta.TreeLabelKeys and
