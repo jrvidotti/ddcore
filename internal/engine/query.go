@@ -192,10 +192,10 @@ func (c *Ctx) checkFilter(fld *meta.Field, f db.Filter) db.Filter {
 }
 
 // stdDatetime stands in for creation and modified, which are columns of every
-// table but not fields of any DocType, so their filters are cast as well.
+// table but not fields of any DocType, so their filters and dbSet's writes are cast as well.
 var stdDatetime = map[string]*meta.Field{
-	"creation": {Fieldname: "creation", Fieldtype: "Datetime"},
-	"modified": {Fieldname: "modified", Fieldtype: "Datetime"},
+	"creation": {Fieldname: "creation", Label: "creation", Fieldtype: "Datetime"},
+	"modified": {Fieldname: "modified", Label: "modified", Fieldtype: "Datetime"},
 }
 
 // filterField is the field a filter on name compares against, standard

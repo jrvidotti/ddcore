@@ -1380,6 +1380,13 @@ func (c *Ctx) DBSet(doctype, name string, values Doc, updateModified bool) (time
 			if !d.IsStdColumn(k) {
 				return modified, cerr.Validation("Field {0} does not exist on {1}", k, doctype)
 			}
+			// creation and modified are read as any Datetime is: on the
+			// site's clock when they carry no offset (#203)
+			if std := stdDatetime[k]; std != nil {
+				if v, err = c.castValue(std, v); err != nil {
+					return modified, err
+				}
+			}
 			sets = append(sets, db.Ident(k)+" = "+b.Arg(v))
 			continue
 		}

@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **`setValue` and `dbSet` read `creation` and `modified` on the site's clock.** A value without an offset was read as UTC,
+  so a backdated document landed hours away from where a filter on the same text looked for it. An offset still keeps its
+  instant, and a text that is not a date is now a `ValidationError`. Code that worked around it by writing the offset keeps
+  working. (#203)
+
 ## 0.35.4 — 2026-12-24
 
 ### Changed

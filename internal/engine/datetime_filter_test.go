@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/js"
 )
 
@@ -66,6 +67,52 @@ func TestDatetimeFilterReadsSiteClock(t *testing.T) {
 			if got != tc.want {
 				t.Errorf("Count(%v) = %d, want %d", tc.filters, got, tc.want)
 			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// setValue and dbSet read a standard Datetime column as they read a field: a
+// value without an offset is on the site's clock, not on UTC (#203).
+func TestSetValueReadsStdDatetimeOnSiteClock(t *testing.T) {
+	e := migratedEngine(t, Config{Apps: []js.App{{Name: "demo", Dir: testApp(t, datetimeFilterFiles)}}, Test: true,
+		Timezone: "America/Manaus"})
+	err := e.Run(context.Background(), "Admin", func(c *Ctx) error {
+		n, _ := c.NewDoc("Evento", Doc{"titulo": "x"})
+		doc, err := c.Insert(n, SaveOpts{})
+		if err != nil {
+			return err
+		}
+		for _, tc := range []struct{ value, want string }{
+			{"2031-02-01 08:00:00", "2031-02-01T12:00:00Z"},
+			{"2031-02-01T08:00:00+02:00", "2031-02-01T06:00:00Z"},
+			{"2031-02-01", "2031-02-01T04:00:00Z"},
+		} {
+			// updateModified off: with it on, modified is the write's own
+			if _, err := c.DBSet("Evento", doc.ID(), Doc{"creation": tc.value, "modified": tc.value, "at": tc.value}, false); err != nil {
+				return err
+			}
+			row, err := c.GetValues("Evento", doc.ID(), []string{"creation", "modified", "at"})
+			if err != nil {
+				return err
+			}
+			for _, k := range []string{"creation", "modified", "at"} {
+				if got := parseTime(row[k], time.UTC).UTC().Format(time.RFC3339); got != tc.want {
+					t.Errorf("%s = %q: stored %s, want %s", k, tc.value, got, tc.want)
+				}
+			}
+		}
+		if err := c.SetValue("Evento", doc.ID(), Doc{"creation": "2031-02-01 08:00:00"}); err != nil {
+			return err
+		}
+		if n, err := c.Count("Evento", map[string]any{"creation": "2031-02-01 08:00:00"}); err != nil || n != 1 {
+			t.Errorf("the filter does not find what setValue wrote: %d, %v", n, err)
+		}
+		if err := c.SetValue("Evento", doc.ID(), Doc{"creation": "not a date"}); err == nil || cerr.From(err).Type != "ValidationError" {
+			t.Errorf("an invalid creation: %v, want a ValidationError", err)
 		}
 		return nil
 	})
