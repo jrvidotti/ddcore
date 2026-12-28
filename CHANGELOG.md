@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.6 — 2026-12-28
+
 ### Changed
 
 - **The docs say how a text filter compares.** `like` and `not like` ignore case and accents, and `=` does not. It always
