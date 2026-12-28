@@ -599,6 +599,10 @@ type DocType struct {
 	TrackChanges bool   `json:"trackChanges,omitempty"`
 	AllowRename  bool   `json:"allowRename,omitempty"`
 	TitleField   string `json:"titleField,omitempty"`
+	// ScopeMatch says, per DocType a User Permission may allow, whether every
+	// Link field to it has to hold an allowed value ("all", the default) or
+	// one is enough ("any"): a document between two values of the scope (#205).
+	ScopeMatch map[string]string `json:"scopeMatch,omitempty"`
 	// TranslateID makes the id a catalogue key for display: the desk shows
 	// the translated id wherever it shows the document's title (a Link, a
 	// grid cell, the list, the form header) while the stored value stays the
@@ -844,6 +848,7 @@ func (r *Registry) Validate() error {
 		validateReferences(d, e)
 		validateUniqueKeys(d, e)
 		validateTree(d, e)
+		r.validateScopeMatch(d, e)
 		validateVirtual(r, d, e)
 		r.validateTenancy(d, e)
 		validateFieldPermissions(r, d, e)
@@ -857,6 +862,49 @@ func (r *Registry) Validate() error {
 		return fmt.Errorf("invalid meta:\n  %s", strings.Join(errs, "\n  "))
 	}
 	return nil
+}
+
+// ScopeMatchesAny reports whether one Link field of d holding an allowed value
+// of allow is enough for a User Permission over it.
+func (d *DocType) ScopeMatchesAny(allow string) bool {
+	for name, match := range d.ScopeMatch {
+		if match == "any" && strings.EqualFold(name, allow) {
+			return true
+		}
+	}
+	return false
+}
+
+// validateScopeMatch refuses a scopeMatch that would not do what it says: it
+// decides who reads a document, so a typo must not pass in silence.
+func (r *Registry) validateScopeMatch(d *DocType, e func(string, ...any)) {
+	if len(d.ScopeMatch) > 0 && d.IsVirtual() {
+		e("scopeMatch is for a DocType with documents of its own: declare it on the sources")
+		return
+	}
+	for allow, match := range d.ScopeMatch {
+		if match != "any" && match != "all" {
+			e("scopeMatch: %q for %q is neither \"any\" nor \"all\"", match, allow)
+			continue
+		}
+		if _, ok := r.DocTypes[allow]; !ok {
+			e("scopeMatch: DocType %q does not exist", allow)
+			continue
+		}
+		if allow == d.Name {
+			e("scopeMatch: a rule over %s bounds its own documents by id, not by a Link", allow)
+			continue
+		}
+		links := 0
+		for _, f := range d.Fields {
+			if f.Fieldtype == "Link" && strings.EqualFold(f.OptionsString(), allow) {
+				links++
+			}
+		}
+		if match == "any" && links < 2 {
+			e("scopeMatch: \"any\" needs two or more Link fields to %s, and there are %d", allow, links)
+		}
+	}
 }
 
 // DocTypeOption is the `options` that makes a Data field a DocType picker.

@@ -71,7 +71,8 @@ different DocType.
 - **The scope DocType itself** is filtered on `id`. A user scoped to `Company: Alfa` lists
   and opens only the `Alfa` company.
 - **A DocType that references the scope** is filtered on *every* `Link` field whose
-  `options` is the `allow` DocType. With two such fields, both must hold allowed values.
+  `options` is the `allow` DocType. With two such fields, both must hold allowed values, unless
+  the DocType says one is enough (see "One Link in scope is enough" below).
 - **Empty is out of scope.** A document whose restricted link is empty is hidden and
   rejected, so a user scoped to company A cannot see unassigned records.
 - **A tree `allow` DocType covers its branch.** When the DocType named by `allow` is declared
@@ -95,6 +96,40 @@ different DocType.
 - **Dynamic Link**: a list query, a direct read or write, and a child row all restrict a
   `Dynamic Link` field only when its selector field holds the `allow` DocType. Rows pointing
   at other DocTypes pass.
+
+### One Link in scope is enough: `scopeMatch`
+
+A document between two values of one scope, such as a transfer from one unit to another, belongs to
+both. Under the default rule neither side reaches it. `scopeMatch` changes that, per scope DocType:
+
+```ts
+defineDoctype({
+  name: "Transfer",
+  scopeMatch: { Unit: "any" },
+  fields: [
+    { fieldname: "from_unit", fieldtype: "Link", options: "Unit" },
+    { fieldname: "to_unit", fieldtype: "Link", options: "Unit" },
+  ],
+});
+// allow Unit, for_value A: lists and opens A -> B and B -> A, not B -> C
+```
+
+- `"any"` asks for one `Link` to that DocType holding an allowed value. `"all"` is the default,
+  the same as leaving the key out.
+- **It holds for writes too.** The user of either side may change or delete the document, if their
+  role may, and may even change the other side's unit; a write is refused only when it leaves no Link in
+  scope. Where the two sides may do different things, say so in the controller's `hasPermission`,
+  a workflow or a hook.
+- An empty Link is not in scope. A document with one side empty is reached through the other, and
+  one with both empty is hidden.
+- Only the `Link` fields to that DocType are grouped. Rules over another `allow` DocType are still
+  AND-ed, a `Dynamic Link` keeps its own rule, and every child row must pass as well, by the
+  `scopeMatch` of the child DocType.
+- It changes who reaches the document, not what they find elsewhere: the user of unit A still
+  does not find unit B in the desk's search for `to_unit`, because `Unit` itself is scoped. An app
+  whose users pick the other side offers it through a method of its own.
+- A key that is not a DocType, one for the DocType itself, or `"any"` with fewer than two Links to it, fails
+  the load. It belongs to the app that declares the DocType: `extendDoctype` cannot set it.
 
 ## Who is unrestricted
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 // desk.url is stored per occurrence and served to the inbox; one that leaves
@@ -52,4 +53,32 @@ export default defineNotification({name:"person",doctype:"Pessoa",event:"on_inse
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// In the sweep a url the data spoiled has no write to refuse, and must not hold
+// back the documents after it: the notice opens its document.
+func TestNotificationDeskURLDoesNotStopTheSweep(t *testing.T) {
+	files := notificationFixture()
+	files["notifications/due.notification.ts"] = `import {defineNotification} from "@ddcore/sdk";
+export default defineNotification({name:"due",doctype:"Reminder",date:{field:"due",days:0},recipients:doc=>[doc.reader],
+ desk:{title:doc=>doc.title,message:()=>"m",url:doc=>"/r/" + doc.title}});`
+	e := setupWith(t, files)
+	seedNotificationUsers(t, e)
+	for _, title := range []string{"a 100%", "b"} { // swept in id order
+		insertReminder(t, e, title, "2020-01-01", true)
+	}
+	if err := e.SweepNotifications(context.Background(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	runAs(t, e, "reader@example.com", func(c *Ctx) error {
+		p, err := c.ListNotifications(10, 0, nil)
+		got := map[string]string{}
+		for _, n := range p.Data {
+			got[n.Title] = n.URL
+		}
+		if url, ok := got["a 100%"]; !ok || url != "" || got["b"] != "/r/b" {
+			t.Errorf("urls = %v", got)
+		}
+		return err
+	})
 }

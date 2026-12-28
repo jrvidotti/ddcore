@@ -934,3 +934,27 @@ func TestFieldtypesTableCoversValidFieldTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestScopeMatchValidation(t *testing.T) {
+	link := func(name string) *Field { return &Field{Fieldname: name, Fieldtype: "Link", Options: "Unit"} }
+	for _, tc := range []struct {
+		match  map[string]string
+		fields []*Field
+		want   string
+	}{
+		{map[string]string{"Unit": "any"}, []*Field{link("a"), link("b")}, ""},
+		{map[string]string{"Unit": "all"}, []*Field{link("a")}, ""},
+		{map[string]string{"Unit": "one"}, []*Field{link("a"), link("b")}, "neither"},
+		{map[string]string{"Unti": "any"}, []*Field{link("a"), link("b")}, "does not exist"},
+		{map[string]string{"Unit": "any"}, []*Field{link("a")}, "two or more"},
+		{map[string]string{"Move": "any"}, []*Field{link("a"), link("b")}, "by id"},
+	} {
+		r := NewRegistry()
+		r.Add(&DocType{Name: "Unit", Fields: []*Field{{Fieldname: "x", Fieldtype: "Data"}}})
+		r.Add(&DocType{Name: "Move", ScopeMatch: tc.match, Fields: tc.fields})
+		err := r.Validate()
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%v: %v, want %q", tc.match, err, tc.want)
+		}
+	}
+}

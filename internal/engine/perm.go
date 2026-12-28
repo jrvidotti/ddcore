@@ -335,7 +335,20 @@ func (c *Ctx) checkUserPermissionsFor(d *meta.DocType, doc Doc, applicableFor st
 	}
 
 	for allow, allowed := range applicableScopes(perms, applicableFor) {
+		// under scopeMatch "any" the Links to allow pass together, when one
+		// of them does; bindingFilters is the same rule for a list
+		matchAny := d.ScopeMatchesAny(allow)
+		links, linkInScope := 0, false
 		for _, b := range scopeBindings(d, allow) {
+			if matchAny && b.Selector == "" {
+				links++
+				if !linkInScope {
+					if linkInScope, err = c.withinScope(allow, doc.Str(b.Field), allowed); err != nil {
+						return false, err
+					}
+				}
+				continue
+			}
 			if b.Selector != "" && !strings.EqualFold(doc.Str(b.Selector), allow) {
 				continue
 			}
@@ -354,6 +367,9 @@ func (c *Ctx) checkUserPermissionsFor(d *meta.DocType, doc Doc, applicableFor st
 			if err != nil || !ok {
 				return false, err
 			}
+		}
+		if links > 0 && !linkInScope {
+			return false, nil
 		}
 	}
 	for _, tf := range d.TableFields() {
@@ -537,13 +553,21 @@ func (c *Ctx) bindingFilters(d *meta.DocType, scopes map[string][]any) []db.Filt
 			op = "descendants of (inclusive)"
 			tree = &db.TreeRef{Table: ad.TableName(), ParentCol: ad.TreeParentField()}
 		}
+		matchAny := d.ScopeMatchesAny(allow)
+		var links [][]db.Filter // the Links of a scopeMatch "any", OR-ed
 		for _, b := range scopeBindings(d, allow) {
 			// An IN filter intentionally excludes null and empty field values.
 			f := db.Filter{Field: b.Field, Op: op, Value: allowed, Tree: tree}
 			if b.Selector != "" {
 				f.IfField, f.IfValue = b.Selector, allow
+			} else if matchAny {
+				links = append(links, []db.Filter{f})
+				continue
 			}
 			out = append(out, f)
+		}
+		if len(links) > 0 {
+			out = append(out, db.Filter{Any: links})
 		}
 	}
 	return out
