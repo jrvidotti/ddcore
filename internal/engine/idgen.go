@@ -22,7 +22,7 @@ func (c *Ctx) setID(d *meta.DocType, doc Doc) error {
 		return err
 	}
 	if ok, _ := c.idExists(d.Name, doc.Str("id")); ok {
-		return cerr.Duplicate("{0} {1} already exists", c.T(d.Label), doc.Str("id")).WithTitleKey("Duplicate ID")
+		return cerr.Duplicate("{0} {1} already exists", c.DocTypeLabel(d), doc.Str("id")).WithTitleKey("Duplicate ID")
 	}
 	return nil
 }
@@ -56,7 +56,7 @@ func (c *Ctx) assignID(d *meta.DocType, doc Doc, next counterFunc) error {
 	case g.Field != "":
 		v := strings.TrimSpace(doc.Str(g.Field))
 		if v == "" {
-			return cerr.Mandatory("{0} is required to identify the document", c.T(d.Field(g.Field).Label))
+			return cerr.Mandatory("{0} is required to identify the document", c.FieldLabel(d, d.Field(g.Field)))
 		}
 		doc["id"] = v
 	case g.Format != "":

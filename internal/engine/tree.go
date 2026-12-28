@@ -96,7 +96,7 @@ func (c *Ctx) checkTree(d *meta.DocType, doc, before Doc, opts SaveOpts) error {
 	}
 	pf := d.TreeParentField()
 	parent, id := doc.Str(pf), doc.ID()
-	label := c.T(d.Label)
+	label := c.DocTypeLabel(d)
 	if parent != "" && (before == nil || before.Str(pf) != parent) {
 		if parent == id {
 			return cerr.Validation("{0} {1} cannot be its own parent", label, id)
@@ -163,7 +163,7 @@ func (c *Ctx) checkTreeDelete(d *meta.DocType, id string) error {
 	if err != nil || !has {
 		return err
 	}
-	return cerr.LinkExists("{0} {1} has child nodes; delete or move them first", c.T(d.Label), id).
+	return cerr.LinkExists("{0} {1} has child nodes; delete or move them first", c.DocTypeLabel(d), id).
 		WithTitleKey("Cannot delete")
 }
 
@@ -200,7 +200,7 @@ func (c *Ctx) TreeChildren(doctype, parent string, args TreeArgs) (map[string]an
 		return nil, err
 	}
 	if !d.IsTree {
-		return nil, cerr.Validation("{0} is not a tree", c.T(d.Label))
+		return nil, cerr.Validation("{0} is not a tree", c.DocTypeLabel(d))
 	}
 	pf := d.TreeParentField()
 	limit := args.Limit

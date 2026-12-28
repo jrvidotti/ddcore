@@ -2,7 +2,7 @@
   // Right column of the form: metadata, assignments, shares, comments, versions.
   import type { FormController } from "$lib/form.svelte";
   import { api, type AssignArgs, type ShareArgs } from "$lib/api";
-  import { __, boot, hasRole } from "$lib/boot.svelte";
+  import { __, __in, boot, hasRole } from "$lib/boot.svelte";
   import { formatDatetime, timeAgo } from "$lib/format";
   import { confirm, showError } from "$lib/ui.svelte";
   import { onMount } from "svelte";
@@ -237,7 +237,7 @@
                       <Icon name="calendar" size={11} /> {todo.date}
                     </span>
                   {/if}
-                  <span class="priority-badge {priorityBadgeClass(todo.priority)}">{__(todo.priority)}</span>
+                  <span class="priority-badge {priorityBadgeClass(todo.priority)}">{__in("ToDo", "priority", todo.priority)}</span>
                 </div>
               </div>
               {#if todo.status === "Open"}

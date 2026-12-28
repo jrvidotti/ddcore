@@ -34,9 +34,16 @@ type Set struct {
 	// order, so such a key in this catalogue overrides that app's translation:
 	// it is not in this app's code, and it is still not an orphan.
 	Inherited map[string]string
+	// Contexts holds the keys a catalogue may translate for one DocType or
+	// field alone ("Ticket.status:Closed", see meta.ContextKey), whichever
+	// app's DocType it is. Such a row is optional: it is never missing, and
+	// it is an orphan only when its DocType, field or text is gone.
+	Contexts map[string]bool
 }
 
-func NewSet() *Set { return &Set{byText: map[string]*Key{}, Inherited: map[string]string{}} }
+func NewSet() *Set {
+	return &Set{byText: map[string]*Key{}, Inherited: map[string]string{}, Contexts: map[string]bool{}}
+}
 
 // Add records text seen at file:line. Empty and whitespace-only texts are
 // dropped: they are never worth translating and only add noise.

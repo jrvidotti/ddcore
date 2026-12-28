@@ -1,6 +1,8 @@
 package i18nx
 
 import (
+	"strings"
+
 	"github.com/jrvidotti/ddcore/internal/engine"
 	"github.com/jrvidotti/ddcore/internal/js"
 	"github.com/jrvidotti/ddcore/internal/meta"
@@ -51,6 +53,29 @@ func CollectDocType(s *Set, d *meta.DocType, app, file string) {
 		}
 		for _, o := range f.SelectValues() {
 			s.Add(o, file, 0)
+		}
+	}
+}
+
+// CollectContexts records the keys that translate a text of d for d, or for one
+// of its fields, alone: what the runtime looks up before the plain key.
+func CollectContexts(s *Set, d *meta.DocType) {
+	add := func(context string, texts ...string) {
+		for _, t := range texts {
+			if strings.TrimSpace(t) != "" {
+				s.Contexts[meta.ContextKey(context, t)] = true
+			}
+		}
+	}
+	add(d.TextContext(), d.Label, d.IDLabel, d.Description)
+	for _, f := range d.Fields {
+		context := d.FieldTextContext(f)
+		add(context, f.Label, f.Description, f.EmptyLabel)
+		for _, gf := range f.GridFilters {
+			add(context, gf.Label)
+		}
+		if f.Fieldtype == "Select" && f.OptionLabels == nil {
+			add(context, f.SelectValues()...)
 		}
 	}
 }

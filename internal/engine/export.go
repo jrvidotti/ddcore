@@ -161,10 +161,10 @@ func (c *Ctx) exportPlan(a ExportArgs) (*meta.DocType, []string, []db.Filter, er
 		return nil, nil, nil, err
 	}
 	if d.IsChild {
-		return nil, nil, nil, cerr.Validation("{0} is a child table: export the DocType that embeds it.", c.T(d.Label))
+		return nil, nil, nil, cerr.Validation("{0} is a child table: export the DocType that embeds it.", c.DocTypeLabel(d))
 	}
 	if d.IsSingle {
-		return nil, nil, nil, cerr.Validation("Export of Single DocTypes is not supported: {0}.", c.T(d.Label))
+		return nil, nil, nil, cerr.Validation("Export of Single DocTypes is not supported: {0}.", c.DocTypeLabel(d))
 	}
 	// read says which rows; export says the rows may leave as a file. Both.
 	for _, ptype := range []string{"read", "export"} {
@@ -173,7 +173,7 @@ func (c *Ctx) exportPlan(a ExportArgs) (*meta.DocType, []string, []db.Filter, er
 			return nil, nil, nil, err
 		}
 		if !ok {
-			return nil, nil, nil, cerr.Permission("No permission to export {0}", c.T(d.Label))
+			return nil, nil, nil, cerr.Permission("No permission to export {0}", c.DocTypeLabel(d))
 		}
 	}
 	access := c.FieldAccess(d)
@@ -190,7 +190,7 @@ func (c *Ctx) exportPlan(a ExportArgs) (*meta.DocType, []string, []db.Filter, er
 				return nil, nil, nil, cerr.Validation("Unknown field: {0}", f)
 			}
 			if !access.CanRead(d.Field(f)) {
-				return nil, nil, nil, cerr.Permission("No permission to read field {0} of {1}", f, c.T(d.Label))
+				return nil, nil, nil, cerr.Permission("No permission to read field {0} of {1}", f, c.DocTypeLabel(d))
 			}
 		}
 	}

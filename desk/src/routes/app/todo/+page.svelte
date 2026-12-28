@@ -8,7 +8,7 @@
   import { goto } from "$app/navigation";
   import { PendingWork, refreshPendingCount, TODO_WINDOW_LIMIT } from "$lib/assignments.svelte";
   import { api, type AssignArgs, type ToDoDoc } from "$lib/api";
-  import { __, boot, doctypeLabel, pageTitle } from "$lib/boot.svelte";
+  import { __, __in, boot, doctypeLabel, pageTitle } from "$lib/boot.svelte";
   import { showError } from "$lib/ui.svelte";
   import { getMeta, type Meta } from "$lib/meta";
   import { formatDate, statusColor } from "$lib/format";
@@ -257,7 +257,7 @@
     <div class="select-filter">
       <label for="todo-status">{__("Status")}</label>
       <select id="todo-status" class="input" value={pw.status} onchange={(e) => update({ status: e.currentTarget.value })}>
-        {#each TODO_STATUSES as st}<option value={st}>{__(st)}</option>{/each}
+        {#each TODO_STATUSES as st}<option value={st}>{__in("ToDo", "status", st)}</option>{/each}
         <option value="all">{__("All")}</option>
       </select>
     </div>
@@ -315,11 +315,11 @@
           <header>
             {@render doneToggle(row)}
             <a class="desc" href={todoHref(row.id)}>{row.description || row.id}</a>
-            <span class="indicator {statusColor(row.status, meta?.doctype.fields.find((f) => f.fieldname === "status"))}">{__(row.status)}</span>
+            <span class="indicator {statusColor(row.status, meta?.doctype.fields.find((f) => f.fieldname === "status"))}">{__in("ToDo", "status", row.status)}</span>
           </header>
           {#if row.reference_type && row.reference_id}<div class="ref">{@render reference(row)}</div>{/if}
           <dl>
-            <div><dt>{__("Priority")}</dt><dd><span class="priority-badge {priorityBadgeClass(row.priority)}">{__(row.priority)}</span></dd></div>
+            <div><dt>{__("Priority")}</dt><dd><span class="priority-badge {priorityBadgeClass(row.priority)}">{__in("ToDo", "priority", row.priority)}</span></dd></div>
             {#if row.date}<div><dt>{__("Due Date")}</dt><dd class:overdue={isAssignmentOverdue(row.date, row.status, initialDate)}>{formatDate(row.date)}</dd></div>{/if}
             {#if counterpart}<div><dt>{counterpartLabel}</dt><dd>{userTitle(counterpart)}</dd></div>{/if}
           </dl>
@@ -355,10 +355,10 @@
               <td class="ref">
                 {#if row.reference_type && row.reference_id}{@render reference(row)}{/if}
               </td>
-              <td class="nowrap"><span class="priority-badge {priorityBadgeClass(row.priority)}">{__(row.priority)}</span></td>
+              <td class="nowrap"><span class="priority-badge {priorityBadgeClass(row.priority)}">{__in("ToDo", "priority", row.priority)}</span></td>
               <td class="nowrap" class:overdue={isAssignmentOverdue(row.date, row.status, initialDate)}>{formatDate(row.date)}</td>
               <td class="who">{userTitle(counterpart)}</td>
-              <td class="nowrap"><span class="indicator {statusColor(row.status, meta?.doctype.fields.find((f) => f.fieldname === "status"))}">{__(row.status)}</span></td>
+              <td class="nowrap"><span class="indicator {statusColor(row.status, meta?.doctype.fields.find((f) => f.fieldname === "status"))}">{__in("ToDo", "status", row.status)}</span></td>
               <td class="num">{@render taskActions(row)}</td>
             </tr>
           {/each}

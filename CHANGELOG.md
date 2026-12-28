@@ -16,6 +16,10 @@ older series, and `whats_new` reads across every one of them.
 
 ### Added
 
+- **A translation can hold for one DocType or field.** A catalogue row keyed `Helpdesk Ticket.status:Closed` (or
+  `Helpdesk Ticket:Tickets`, for the DocType's own label) wins over the plain key there and nowhere else, for a state that
+  agrees in gender or a word two apps mean differently. `i18n extract` lists as `conflict` the keys two apps translate
+  differently, without failing `--check`. Existing catalogues read as before. See `i18n`. (#201)
 - **A document between two values of a scope can be reached from both.** `scopeMatch: { Unit: "any" }` on a DocType with two
   or more Links to `Unit` lets a user scoped to either one reach the document, where the default asks for every Link to be in
   scope. It holds for lists, direct reads, notifications and writes. Without it nothing changes. See `scopes`. (#205)

@@ -476,7 +476,7 @@ func (c *Ctx) getDoc(doctype, name string, forUpdate, ignoreRoles bool) (Doc, er
 			}
 			return doc, nil
 		}
-		return nil, cerr.NotFound("{0} {1} not found", c.T(d.Label), name)
+		return nil, cerr.NotFound("{0} {1} not found", c.DocTypeLabel(d), name)
 	}
 	doc := Doc(rows[0])
 	doc["doctype"] = doctype
@@ -532,7 +532,7 @@ func (c *Ctx) checkRead(d *meta.DocType, doc Doc, name string, ignoreRoles bool)
 		return err
 	}
 	if !ok {
-		return cerr.Permission("No permission to read {0} {1}", c.T(d.Label), name)
+		return cerr.Permission("No permission to read {0} {1}", c.DocTypeLabel(d), name)
 	}
 	return nil
 }
@@ -655,7 +655,7 @@ func (c *Ctx) renameRefusal(d *meta.DocType) error {
 
 // noPermission refuses ptype on one document of d.
 func (c *Ctx) noPermission(ptype string, d *meta.DocType, id string) error {
-	return cerr.Permission("No permission ({0}) on {1} {2}", ptype, c.T(d.Label), id)
+	return cerr.Permission("No permission ({0}) on {1} {2}", ptype, c.DocTypeLabel(d), id)
 }
 
 // Insert validates and inserts a new document.
@@ -702,7 +702,7 @@ func (c *Ctx) Insert(doc Doc, opts SaveOpts) (Doc, error) {
 			if d.IsSingle {
 				return nil, c.noPermission("write", d, "singleton")
 			}
-			return nil, cerr.Permission("No permission to create {0}", c.T(d.Label))
+			return nil, cerr.Permission("No permission to create {0}", c.DocTypeLabel(d))
 		}
 	}
 	if doc.Docstatus() == 1 && d.Submittable {
@@ -710,7 +710,7 @@ func (c *Ctx) Insert(doc Doc, opts SaveOpts) (Doc, error) {
 			if ok, err := c.HasPermission(d.Name, "submit", doc); err != nil {
 				return nil, err
 			} else if !ok {
-				return nil, cerr.Permission("No permission to submit {0}", c.T(d.Label))
+				return nil, cerr.Permission("No permission to submit {0}", c.DocTypeLabel(d))
 			}
 		}
 	} else if doc.Docstatus() != 0 {
@@ -778,7 +778,7 @@ func (c *Ctx) Insert(doc Doc, opts SaveOpts) (Doc, error) {
 			if d.IsSingle {
 				return nil, c.noPermission("write", d, "singleton")
 			}
-			return nil, cerr.Permission("No permission to create {0}", c.T(d.Label))
+			return nil, cerr.Permission("No permission to create {0}", c.DocTypeLabel(d))
 		}
 	}
 	if err := c.writeRow(d, doc, nil); err != nil {
@@ -854,13 +854,13 @@ func (c *Ctx) Save(doc Doc, opts SaveOpts) (Doc, error) {
 	case oldStatus == 1 && newStatus == 1:
 		action = "update_after_submit"
 	case oldStatus == 2:
-		return nil, cerr.Validation("{0} {1} is cancelled and cannot be changed", c.T(d.Label), doc.ID())
+		return nil, cerr.Validation("{0} {1} is cancelled and cannot be changed", c.DocTypeLabel(d), doc.ID())
 	case oldStatus == 0 && newStatus == 0:
 	default:
 		return nil, cerr.Validation("Invalid docstatus transition ({0} → {1})", oldStatus, newStatus)
 	}
 	if action != "save" && !d.Submittable {
-		return nil, cerr.Validation("{0} is not submittable", c.T(d.Label))
+		return nil, cerr.Validation("{0} is not submittable", c.DocTypeLabel(d))
 	}
 	if wf := c.WorkflowFor(d.Name); wf != nil && !c.inWorkflowTransition {
 		if doc.Str(wf.StateField) != before.Str(wf.StateField) {
@@ -1144,7 +1144,7 @@ func (c *Ctx) Amend(doctype, name string) (Doc, error) {
 	if ok, err := c.HasPermission(doctype, "amend", src); err != nil {
 		return nil, err
 	} else if !ok {
-		return nil, cerr.Permission("No permission to amend {0}", c.T(d.Label))
+		return nil, cerr.Permission("No permission to amend {0}", c.DocTypeLabel(d))
 	}
 	doc := src.Clone()
 	for _, k := range []string{"id", "owner", "creation", "modified", "modified_by"} {
@@ -1307,7 +1307,7 @@ func (c *Ctx) DBSet(doctype, name string, values Doc, updateModified bool) (time
 		}
 		for k, v := range values {
 			if f := d.Field(k); f != nil && f.SetOnlyOnce {
-				if err := c.checkSetOnce(f, st[k], v); err != nil {
+				if err := c.checkSetOnce(d, f, st[k], v); err != nil {
 					return modified, err
 				}
 			}
@@ -1495,14 +1495,14 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 		if ok, err := c.HasPermission(doctype, "delete", doc); err != nil {
 			return err
 		} else if !ok {
-			return cerr.Permission("No permission to delete {0} {1}", c.T(d.Label), name)
+			return cerr.Permission("No permission to delete {0} {1}", c.DocTypeLabel(d), name)
 		}
 	}
 	if !c.IgnorePermissions() {
 		if ok, err := c.checkUserPermissions(d, doc); err != nil {
 			return err
 		} else if !ok {
-			return cerr.Permission("No permission to delete {0} {1}", c.T(d.Label), name)
+			return cerr.Permission("No permission to delete {0} {1}", c.DocTypeLabel(d), name)
 		}
 	}
 	// a draft that has left the initial state is deleted only by a role that
@@ -1518,11 +1518,11 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 		}
 		state := wf.GetState(st)
 		if state == nil || state.Docstatus != 0 || (st != wf.InitialState && !c.workflowStateAllowsEdit(state)) {
-			return cerr.Permission("No permission to delete {0} {1} in workflow state '{2}'", c.T(d.Label), name, c.T(st))
+			return cerr.Permission("No permission to delete {0} {1} in workflow state '{2}'", c.DocTypeLabel(d), name, c.St.I18n.TIn(c.Lang, meta.FieldContext(d.Name, wf.StateField), st))
 		}
 	}
 	if doc.Docstatus() == 1 {
-		return cerr.Validation("Cancel {0} {1} before deleting", c.T(d.Label), name)
+		return cerr.Validation("Cancel {0} {1} before deleting", c.DocTypeLabel(d), name)
 	}
 	if err := c.runHook(d, "onTrash", doc, nil, flags); err != nil {
 		return err
@@ -1649,7 +1649,7 @@ func (c *Ctx) Rename(doctype, oldID, newID string) (string, error) {
 		return oldID, nil
 	}
 	if !d.AllowRename {
-		return "", cerr.Validation("{0} cannot be renamed", c.T(d.Label))
+		return "", cerr.Validation("{0} cannot be renamed", c.DocTypeLabel(d))
 	}
 	doc, err := c.GetDoc(doctype, oldID)
 	if err != nil {
@@ -1658,10 +1658,10 @@ func (c *Ctx) Rename(doctype, oldID, newID string) (string, error) {
 	if ok, err := c.HasPermission(doctype, "write", doc); err != nil {
 		return "", err
 	} else if !ok {
-		return "", cerr.Permission("No permission to rename {0}", c.T(d.Label))
+		return "", cerr.Permission("No permission to rename {0}", c.DocTypeLabel(d))
 	}
 	if ok, _ := c.idExists(doctype, newID); ok {
-		return "", cerr.Duplicate("{0} {1} already exists", c.T(d.Label), newID)
+		return "", cerr.Duplicate("{0} {1} already exists", c.DocTypeLabel(d), newID)
 	}
 	if err := c.lockTree(d); err != nil {
 		return "", err
@@ -1930,7 +1930,7 @@ func (c *Ctx) checkEmails(d *meta.DocType, doc Doc) error {
 			continue
 		}
 		if !validEmail(value) {
-			return cerr.Validation("{0}: \"{1}\" is not a valid email address", c.T(f.Label), value).WithTitleKey("Invalid email")
+			return cerr.Validation("{0}: \"{1}\" is not a valid email address", c.FieldLabel(d, f), value).WithTitleKey("Invalid email")
 		}
 	}
 	return nil
@@ -1990,7 +1990,7 @@ func (c *Ctx) checkMandatory(d *meta.DocType, doc Doc, checks fieldChecks) error
 	if err != nil {
 		return err
 	}
-	return c.mandatoryErr(missing)
+	return c.mandatoryErr(d, missing)
 }
 
 // missingMandatory lists the fields of d that doc must fill and does not: a
@@ -2037,13 +2037,13 @@ func (c *Ctx) missingMandatory(d *meta.DocType, doc Doc, checks fieldChecks) ([]
 
 // mandatoryErr is the error for the fields missingMandatory found, nil when
 // it found none.
-func (c *Ctx) mandatoryErr(missing []*meta.Field) error {
+func (c *Ctx) mandatoryErr(d *meta.DocType, missing []*meta.Field) error {
 	if len(missing) == 0 {
 		return nil
 	}
 	labels := make([]string, len(missing))
 	for i, f := range missing {
-		labels[i] = c.T(f.Label)
+		labels[i] = c.FieldLabel(d, f)
 	}
 	return cerr.Mandatory("Fill in the required fields: {0}", strings.Join(labels, ", ")).WithTitleKey("Required fields")
 }
@@ -2086,7 +2086,7 @@ func (c *Ctx) checkReadOnlyDependsOn(d *meta.DocType, doc, before Doc) error {
 		} else if !ro {
 			continue
 		}
-		return cerr.Validation("{0} is read-only on this document", c.T(f.Label)).WithTitleKey("Read-only field")
+		return cerr.Validation("{0} is read-only on this document", c.FieldLabel(d, f)).WithTitleKey("Read-only field")
 	}
 	return nil
 }
@@ -2113,7 +2113,7 @@ func (c *Ctx) checkSelect(d *meta.DocType, doc Doc) error {
 			}
 		}
 		if !ok {
-			return cerr.Validation("{0}: value \"{1}\" is not one of the options", c.T(f.Label), v)
+			return cerr.Validation("{0}: value \"{1}\" is not one of the options", c.FieldLabel(d, f), v)
 		}
 	}
 	return nil
@@ -2130,27 +2130,27 @@ func (c *Ctx) checkLinks(d *meta.DocType, doc Doc, checks fieldChecks) error {
 		}
 		switch f.Fieldtype {
 		case "Data":
-			if err := c.checkDocTypePicker(f, v); err != nil {
+			if err := c.checkDocTypePicker(d, f, v); err != nil {
 				return err
 			}
 		case "Link":
 			if ok, err := c.linkExists(f.OptionsString(), v); err != nil {
 				return err
 			} else if !ok {
-				return cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.T(f.Label), f.OptionsString(), v).WithTitleKey("Invalid link")
+				return cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.FieldLabel(d, f), f.OptionsString(), v).WithTitleKey("Invalid link")
 			}
 		case "Dynamic Link":
 			target := doc.Str(f.OptionsString())
 			if target == "" {
-				return cerr.Validation("{0}: choose the type before the link", c.T(f.Label))
+				return cerr.Validation("{0}: choose the type before the link", c.FieldLabel(d, f))
 			}
 			if _, err := c.St.DocType(target); err != nil {
-				return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.T(f.Label), target)
+				return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.FieldLabel(d, f), target)
 			}
 			if ok, err := c.linkExists(target, v); err != nil {
 				return err
 			} else if !ok {
-				return cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.T(f.Label), target, v).WithTitleKey("Invalid link")
+				return cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.FieldLabel(d, f), target, v).WithTitleKey("Invalid link")
 			}
 		}
 	}
@@ -2159,12 +2159,12 @@ func (c *Ctx) checkLinks(d *meta.DocType, doc Doc, checks fieldChecks) error {
 
 // checkDocTypePicker refuses a name that is not a DocType in a Data field
 // with `options: "DocType"`; any other Data holds free text.
-func (c *Ctx) checkDocTypePicker(f *meta.Field, v string) error {
+func (c *Ctx) checkDocTypePicker(d *meta.DocType, f *meta.Field, v string) error {
 	if !f.IsDocTypePicker() {
 		return nil
 	}
 	if _, err := c.St.DocType(v); err != nil {
-		return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.T(f.Label), v)
+		return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.FieldLabel(d, f), v)
 	}
 	return nil
 }
@@ -2188,7 +2188,7 @@ func (c *Ctx) checkUnique(d *meta.DocType, doc Doc) error {
 			return err
 		}
 		if len(rows) > 0 {
-			return cerr.Duplicate("{0} \"{1}\" already exists on {2} {3}", c.T(f.Label), doc.Str(f.Fieldname), c.T(d.Label), rows[0]["id"]).WithTitleKey("Duplicate value")
+			return cerr.Duplicate("{0} \"{1}\" already exists on {2} {3}", c.FieldLabel(d, f), doc.Str(f.Fieldname), c.DocTypeLabel(d), rows[0]["id"]).WithTitleKey("Duplicate value")
 		}
 	}
 	return nil
@@ -2226,7 +2226,7 @@ func (c *Ctx) checkUniqueKeys(d *meta.DocType, doc Doc) error {
 		}
 		if len(rows) > 0 {
 			return cerr.Duplicate("{0} already exists on {1} {2}",
-				c.keyValues(d, k, doc), c.T(d.Label), rows[0]["id"]).WithTitleKey("Duplicate value")
+				c.keyValues(d, k, doc), c.DocTypeLabel(d), rows[0]["id"]).WithTitleKey("Duplicate value")
 		}
 	}
 	return nil
@@ -2249,11 +2249,11 @@ func outsideKey(f *meta.Field, v any) bool {
 func (c *Ctx) keyValues(d *meta.DocType, k meta.UniqueKey, doc Doc) string {
 	parts := make([]string, 0, len(k.Fields))
 	for _, fn := range k.Fields {
-		label := fn
+		label := c.T(fn)
 		if f := d.Field(fn); f != nil && f.Label != "" {
-			label = f.Label
+			label = c.FieldLabel(d, f)
 		}
-		parts = append(parts, fmt.Sprintf("%s \"%s\"", c.T(label), doc.Str(fn)))
+		parts = append(parts, fmt.Sprintf("%s \"%s\"", label, doc.Str(fn)))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -2278,7 +2278,7 @@ func (c *Ctx) duplicateErr(d *meta.DocType, doc Doc, err error) error {
 	// name is simply not ours.
 	t := d.TableName()
 	if idx == meta.PrimaryKeyName(t) {
-		return cerr.Duplicate("{0} {1} already exists", c.T(d.Label), doc.ID()).WithTitleKey("Duplicate ID")
+		return cerr.Duplicate("{0} {1} already exists", c.DocTypeLabel(d), doc.ID()).WithTitleKey("Duplicate ID")
 	}
 	for _, k := range d.UniqueKeys {
 		if namesIndex(idx, t, k.IndexSuffix()) {
@@ -2287,10 +2287,10 @@ func (c *Ctx) duplicateErr(d *meta.DocType, doc Doc, err error) error {
 	}
 	for _, f := range d.DataFields() {
 		if namesIndex(idx, t, f.Fieldname) {
-			return cerr.Duplicate("{0} \"{1}\" already exists", c.T(f.Label), doc.Str(f.Fieldname)).WithTitleKey("Duplicate value")
+			return cerr.Duplicate("{0} \"{1}\" already exists", c.FieldLabel(d, f), doc.Str(f.Fieldname)).WithTitleKey("Duplicate value")
 		}
 	}
-	return cerr.Duplicate("Duplicate value in {0}", c.T(d.Label)).WithTitleKey("Duplicate value")
+	return cerr.Duplicate("Duplicate value in {0}", c.DocTypeLabel(d)).WithTitleKey("Duplicate value")
 }
 
 // namesIndex reports whether idx is the index table carries for suffix, under
@@ -2319,7 +2319,7 @@ func (c *Ctx) validateChildren(d *meta.DocType, doc Doc, opts SaveOpts, checks f
 				}
 			}
 			if err := c.checkMandatory(child, row, checks); err != nil {
-				return cerr.Validation("{0}, row {1}: {2}", c.T(tf.Label), i+1, cerr.From(err).Message).WithTitleKey("Required fields")
+				return cerr.Validation("{0}, row {1}: {2}", c.FieldLabel(d, tf), i+1, cerr.From(err).Message).WithTitleKey("Required fields")
 			}
 			if err := c.checkSelect(child, row); err != nil {
 				return err
@@ -2332,7 +2332,7 @@ func (c *Ctx) validateChildren(d *meta.DocType, doc Doc, opts SaveOpts, checks f
 			list = append(list, map[string]any(row))
 		}
 		if tf.Fieldtype == "Table MultiSelect" {
-			if err := c.checkMultiSelect(tf, child, rows); err != nil {
+			if err := c.checkMultiSelect(d, tf, child, rows); err != nil {
 				return err
 			}
 		}
@@ -2359,14 +2359,14 @@ func (c *Ctx) checkAllowOnSubmit(d *meta.DocType, before, doc Doc) error {
 		}
 		if meta.IsTableType(f.Fieldtype) {
 			if string(mustJSON(stripChildMeta(before.Children(f.Fieldname)))) != string(mustJSON(stripChildMeta(doc.Children(f.Fieldname)))) {
-				return cerr.Validation("{0} cannot be changed after submission", c.T(f.Label)).WithTitleKey("Submitted document")
+				return cerr.Validation("{0} cannot be changed after submission", c.FieldLabel(d, f)).WithTitleKey("Submitted document")
 			}
 			continue
 		}
 		nv, _ := c.castValue(f, doc[f.Fieldname])
 		ov, _ := c.castValue(f, before[f.Fieldname])
 		if db.Str(nv) != db.Str(ov) && !(f.Fieldtype == "Datetime" && sameTime(nv, ov, c.E.Location())) {
-			return cerr.Validation("{0} cannot be changed after submission", c.T(f.Label)).WithTitleKey("Submitted document")
+			return cerr.Validation("{0} cannot be changed after submission", c.FieldLabel(d, f)).WithTitleKey("Submitted document")
 		}
 	}
 	return nil
@@ -2383,7 +2383,7 @@ func (c *Ctx) checkSetOnlyOnce(d *meta.DocType, before, doc Doc) error {
 			continue
 		}
 		// an absent key is not "unchanged": the update writes it as null
-		if err := c.checkSetOnce(f, before[f.Fieldname], doc[f.Fieldname]); err != nil {
+		if err := c.checkSetOnce(d, f, before[f.Fieldname], doc[f.Fieldname]); err != nil {
 			return err
 		}
 	}
@@ -2408,14 +2408,14 @@ func (c *Ctx) checkSetOnlyOnce(d *meta.DocType, before, doc Doc) error {
 }
 
 // checkSetOnce compares one setOnlyOnce value with what is stored.
-func (c *Ctx) checkSetOnce(f *meta.Field, stored, v any) error {
+func (c *Ctx) checkSetOnce(d *meta.DocType, f *meta.Field, stored, v any) error {
 	ov, _ := c.castValue(f, stored)
 	if db.Str(ov) == "" {
 		return nil
 	}
 	nv, _ := c.castValue(f, v)
 	if db.Str(nv) != db.Str(ov) && !(f.Fieldtype == "Datetime" && sameTime(nv, ov, c.E.Location())) {
-		return cerr.Validation("{0} cannot be changed once set", c.T(f.Label))
+		return cerr.Validation("{0} cannot be changed once set", c.FieldLabel(d, f))
 	}
 	return nil
 }
@@ -2476,7 +2476,7 @@ func (c *Ctx) checkLinksBeforeDelete(d *meta.DocType, name string) error {
 				if other.IsChild {
 					ref, refName = db.Str(rows[0]["parenttype"]), db.Str(rows[0]["parent"])
 				}
-				return cerr.LinkExists("{0} {1} is linked from {2} {3}", c.T(d.Label), name, ref, refName).WithTitleKey("Cannot delete")
+				return cerr.LinkExists("{0} {1} is linked from {2} {3}", c.DocTypeLabel(d), name, ref, refName).WithTitleKey("Cannot delete")
 			}
 		}
 	}
@@ -2563,7 +2563,7 @@ func (c *Ctx) writeUpdate(d *meta.DocType, doc Doc, prevModified any) error {
 		return c.duplicateErr(d, doc, err)
 	}
 	if tag.RowsAffected() == 0 {
-		return cerr.Timestamp("{0} {1} was changed by someone else. Reload and try again.", c.T(d.Label), doc.ID())
+		return cerr.Timestamp("{0} {1} was changed by someone else. Reload and try again.", c.DocTypeLabel(d), doc.ID())
 	}
 	return nil
 }

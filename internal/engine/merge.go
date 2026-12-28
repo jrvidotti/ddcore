@@ -318,8 +318,8 @@ func (c *Ctx) PreviewMerge(doctype, fromID, intoID string) (*MergePreview, error
 				return err
 			}
 			if n > 0 {
-				p.Links = append(p.Links, MergeCount{Doctype: r.doctype.Name, Label: c.T(r.doctype.Label),
-					Fieldname: r.field.Fieldname, FieldLabel: c.T(r.field.Label), Count: n})
+				p.Links = append(p.Links, MergeCount{Doctype: r.doctype.Name, Label: c.DocTypeLabel(r.doctype),
+					Fieldname: r.field.Fieldname, FieldLabel: c.FieldLabel(r.doctype, r.field), Count: n})
 			}
 		}
 		byLabel := map[string]int{}
@@ -370,7 +370,7 @@ func (c *Ctx) mergeDocs(doctype, fromID, intoID string) (*meta.DocType, Doc, Doc
 		return nil, nil, nil, err
 	}
 	if !d.AllowRename {
-		return nil, nil, nil, cerr.Validation("{0} cannot be renamed", c.T(d.Label))
+		return nil, nil, nil, cerr.Validation("{0} cannot be renamed", c.DocTypeLabel(d))
 	}
 	if d.Name == "User" {
 		// a user is also a sign-in, roles, sessions and API keys, which no
@@ -379,10 +379,10 @@ func (c *Ctx) mergeDocs(doctype, fromID, intoID string) (*meta.DocType, Doc, Doc
 	}
 	intoID = strings.TrimSpace(intoID)
 	if intoID == "" {
-		return nil, nil, nil, cerr.Mandatory("Choose the {0} to merge into", c.T(d.Label))
+		return nil, nil, nil, cerr.Mandatory("Choose the {0} to merge into", c.DocTypeLabel(d))
 	}
 	if intoID == fromID {
-		return nil, nil, nil, cerr.Validation("{0} {1} cannot be merged into itself", c.T(d.Label), fromID)
+		return nil, nil, nil, cerr.Validation("{0} {1} cannot be merged into itself", c.DocTypeLabel(d), fromID)
 	}
 	from, err := c.GetDoc(doctype, fromID)
 	if err != nil {
@@ -400,7 +400,7 @@ func (c *Ctx) mergeDocs(doctype, fromID, intoID string) (*meta.DocType, Doc, Doc
 			if ok, err := c.HasPermission(doctype, need.ptype, need.doc); err != nil {
 				return nil, nil, nil, err
 			} else if !ok {
-				return nil, nil, nil, cerr.Permission("No permission to merge {0} {1} into {2}", c.T(d.Label), fromID, intoID)
+				return nil, nil, nil, cerr.Permission("No permission to merge {0} {1} into {2}", c.DocTypeLabel(d), fromID, intoID)
 			}
 		}
 	}
@@ -411,7 +411,7 @@ func (c *Ctx) mergeDocs(doctype, fromID, intoID string) (*meta.DocType, Doc, Doc
 // which Merge refuses with and all of which a preview shows.
 func (c *Ctx) mergeChecks(d *meta.DocType, from, into Doc) ([]*cerr.Error, error) {
 	var out []*cerr.Error
-	label, fromID, intoID := c.T(d.Label), from.ID(), into.ID()
+	label, fromID, intoID := c.DocTypeLabel(d), from.ID(), into.ID()
 	if from.Docstatus() == 1 {
 		out = append(out, cerr.Validation("Cancel {0} {1} before merging it", label, fromID))
 	}
@@ -437,7 +437,7 @@ func (c *Ctx) mergeChecks(d *meta.DocType, from, into Doc) ([]*cerr.Error, error
 				}
 				if clash {
 					out = append(out, cerr.Validation("{0} {1} cannot be merged into {2}: {3} {4} must be unique, and both have one",
-						label, fromID, intoID, c.T(r.doctype.Label), c.T(r.field.Label)))
+						label, fromID, intoID, c.DocTypeLabel(r.doctype), c.FieldLabel(r.doctype, r.field)))
 					break
 				}
 			}

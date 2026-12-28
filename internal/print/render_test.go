@@ -157,7 +157,7 @@ func TestStandardTemplate_AutoGenerationAndFieldOmission(t *testing.T) {
 			}
 			return nil
 		},
-		FormatValue: func(f *meta.Field, val any) string {
+		FormatValue: func(_ *meta.DocType, f *meta.Field, val any) string {
 			if f.Fieldname == "total_amount" {
 				return "R$ 1.250,00"
 			}

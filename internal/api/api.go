@@ -1008,7 +1008,7 @@ func doctypesBoot(c *engine.Ctx) (doctypes map[string]any, virtuals map[string][
 			continue
 		}
 		if ok, _ := c.HasPermission(n, "read", nil); ok {
-			doctypes[n] = map[string]any{"label": c.T(d.Label), "app": d.App, "icon": d.Icon, "module": d.Module, "titleField": d.TitleField, "translateId": d.TranslateID, "linkSubtitle": d.LinkSubtitle}
+			doctypes[n] = map[string]any{"label": c.DocTypeLabel(d), "app": d.App, "icon": d.Icon, "module": d.Module, "titleField": d.TitleField, "translateId": d.TranslateID, "linkSubtitle": d.LinkSubtitle}
 		}
 	}
 	return doctypes, virtuals
@@ -1297,7 +1297,7 @@ func (s *Server) createDoc(c *engine.Ctx, dt string, body map[string]any) (any, 
 		return nil, err
 	}
 	if d, err := c.St.DocType(dt); err == nil && !d.Creatable() {
-		return nil, cerr.Permission("{0} is created by the application, not directly", c.T(d.Label))
+		return nil, cerr.Permission("{0} is created by the application, not directly", c.DocTypeLabel(d))
 	}
 	doc, err := c.NewDoc(dt, body)
 	if err != nil {

@@ -24,7 +24,7 @@ func (c *Ctx) checkUserPermissionRule(d *meta.DocType, doc Doc) error {
 	for _, fieldname := range []string{"allow", "applicable_for"} {
 		if v := doc.Str(fieldname); v != "" {
 			if _, err := c.St.DocType(v); err != nil {
-				return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.T(d.Field(fieldname).Label), v)
+				return cerr.Validation("{0}: DocType \"{1}\" does not exist", c.FieldLabel(d, d.Field(fieldname)), v)
 			}
 		}
 	}
@@ -36,7 +36,7 @@ func (c *Ctx) checkUserPermissionRule(d *meta.DocType, doc Doc) error {
 		}
 	}
 	if applicable != "" && allow != "" && !scopeReaches(c.St.Meta, applicable, allow) {
-		label := func(n string) string { return c.T(c.St.Meta.DocTypes[n].Label) }
+		label := func(n string) string { return c.DocTypeLabel(c.St.Meta.DocTypes[n]) }
 		return cerr.Validation("{0} has no link to {1}, so this rule would restrict nothing", label(applicable), label(allow))
 	}
 	rows, err := db.Select(c.Ctx, c.Q(), `SELECT id FROM tab_user_permission
@@ -46,7 +46,7 @@ func (c *Ctx) checkUserPermissionRule(d *meta.DocType, doc Doc) error {
 		return err
 	}
 	if len(rows) > 0 {
-		return cerr.Duplicate("This user already has this rule: {0} {1}", c.T(d.Label), rows[0]["id"]).WithTitleKey("Duplicate value")
+		return cerr.Duplicate("This user already has this rule: {0} {1}", c.DocTypeLabel(d), rows[0]["id"]).WithTitleKey("Duplicate value")
 	}
 	return nil
 }

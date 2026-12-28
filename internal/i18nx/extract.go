@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/jrvidotti/ddcore/internal/engine"
@@ -79,6 +80,7 @@ func Extract(e *engine.Engine, t Target) (*Set, error) {
 		}
 	}
 	collectMeta(s, e, t)
+	collectContexts(s, e)
 	s.Inherited = inheritedKeys(e.Current().Apps, t.App)
 	return s, nil
 }
@@ -103,13 +105,41 @@ func inheritedKeys(apps []js.App, app string) map[string]string {
 				continue
 			}
 			readRows(b, func(key, _, comment string) {
-				if _, seen := out[key]; seen || strings.HasPrefix(comment, "# orphan") {
+				if _, seen := out[key]; seen || strings.HasPrefix(comment, orphanComment) {
 					return
 				}
 				out[key] = a.Name
 			})
 		}
 	}
+	return out
+}
+
+// conflicts lists the keys app's code has, in s, that another app's code has
+// too and its catalogue of the same language translates otherwise: the site
+// shows the later app's translation on both apps' screens. Like inheritedKeys
+// it reads the catalogues; a row marked as an override, an orphan or a
+// contextual one is not a key of that app's code.
+func conflicts(apps []js.App, app string, cat *Catalog, s *Set) []ReportConflict {
+	out := []ReportConflict{}
+	for _, a := range apps {
+		if a.Name == app {
+			continue
+		}
+		b, err := js.ReadFile(a, "translations/"+cat.Lang+".csv")
+		if err != nil {
+			continue // no catalogue in this language
+		}
+		readRows(b, func(key, trans, comment string) {
+			mine := cat.Trans[key]
+			if mine == "" || trans == "" || mine == trans || !s.Has(key) || strings.HasPrefix(comment, orphanComment) ||
+				strings.HasPrefix(comment, overridesComment) || comment == contextComment {
+				return
+			}
+			out = append(out, ReportConflict{Key: key, Translation: mine, App: a.Name, Other: trans})
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out
 }
 
@@ -180,6 +210,27 @@ func collectMeta(s *Set, e *engine.Engine, t Target) {
 		// the name through the catalogue, so each declared role is a key
 		for _, r := range am.Roles {
 			s.Add(r, t.App+" role", 0)
+		}
+	}
+}
+
+// collectContexts records the contextual keys of every DocType, whichever app
+// it is from: an app may well word another's field for the site it is part of.
+func collectContexts(s *Set, e *engine.Engine) {
+	st := e.Current()
+	for _, d := range st.Meta.DocTypes {
+		CollectContexts(s, d)
+	}
+	for name, raw := range st.Snap.Doctypes {
+		var d meta.DocType
+		if _, loaded := st.Meta.Get(name); !loaded && json.Unmarshal(raw, &d) == nil {
+			CollectContexts(s, &d)
+		}
+	}
+	// a workflow's states are the values of its state field, whatever type
+	for _, wf := range st.Snap.Workflows {
+		for _, state := range wf.States {
+			s.Contexts[meta.ContextKey(meta.FieldContext(wf.Doctype, wf.StateField), state.State)] = true
 		}
 	}
 }

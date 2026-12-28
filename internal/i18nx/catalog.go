@@ -36,6 +36,13 @@ func ReadCatalog(path, lang string) (*Catalog, error) {
 	return c, nil
 }
 
+// The comments Write gives a row whose key is not in the catalogue's own code.
+const (
+	contextComment   = "# context"
+	overridesComment = "# overrides "
+	orphanComment    = "# orphan"
+)
+
 // readRows calls row for every entry of a catalogue's CSV, with its third
 // column (the extractor's comment) or "" when the row has none.
 func readRows(b []byte, row func(key, trans, comment string)) error {
@@ -76,7 +83,7 @@ func (c *Catalog) Missing(s *Set) []Key {
 func (c *Catalog) Orphans(s *Set) []string {
 	var out []string
 	for k := range c.Trans {
-		if _, inherited := s.Inherited[k]; !s.Has(k) && !inherited {
+		if _, inherited := s.Inherited[k]; !s.Has(k) && !inherited && !s.Contexts[k] {
 			out = append(out, k)
 		}
 	}
@@ -90,7 +97,19 @@ func (c *Catalog) Orphans(s *Set) []string {
 func (c *Catalog) Overrides(s *Set) []string {
 	var out []string
 	for k := range c.Trans {
-		if _, inherited := s.Inherited[k]; inherited && !s.Has(k) {
+		if _, inherited := s.Inherited[k]; inherited && !s.Has(k) && !s.Contexts[k] {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// contextual lists the catalogue entries that hold for one DocType or field.
+func (c *Catalog) contextual(s *Set) []string {
+	var out []string
+	for k := range c.Trans {
+		if s.Contexts[k] && !s.Has(k) {
 			out = append(out, k)
 		}
 	}
@@ -115,11 +134,19 @@ func (c *Catalog) Write(s *Set, prune bool) error {
 			return err
 		}
 	}
+	for _, k := range c.contextual(s) {
+		if c.Trans[k] == "" {
+			continue
+		}
+		if err := w.Write([]string{k, c.Trans[k], contextComment}); err != nil {
+			return err
+		}
+	}
 	for _, k := range c.Overrides(s) {
 		if c.Trans[k] == "" {
 			continue
 		}
-		if err := w.Write([]string{k, c.Trans[k], "# overrides " + s.Inherited[k]}); err != nil {
+		if err := w.Write([]string{k, c.Trans[k], overridesComment + s.Inherited[k]}); err != nil {
 			return err
 		}
 	}
@@ -128,7 +155,7 @@ func (c *Catalog) Write(s *Set, prune bool) error {
 			if c.Trans[k] == "" {
 				continue
 			}
-			if err := w.Write([]string{k, c.Trans[k], "# orphan: no longer in the code"}); err != nil {
+			if err := w.Write([]string{k, c.Trans[k], orphanComment + ": no longer in the code"}); err != nil {
 				return err
 			}
 		}
@@ -144,11 +171,12 @@ func (c *Catalog) Write(s *Set, prune bool) error {
 // nor an earlier app has is refused — all of them at once, with nothing
 // applied — because the likeliest cause is a typo on the caller's side, and
 // accepting it would quietly create an orphan the reader never sees
-// translated. An earlier app's key is accepted: it is an override.
+// translated. An earlier app's key is accepted, as an override, and so is one
+// that holds for a DocType or a field alone (see Set.Contexts).
 func (c *Catalog) Set(s *Set, trans map[string]string) error {
 	var unknown []string
 	for k := range trans {
-		if _, inherited := s.Inherited[k]; !s.Has(k) && !inherited {
+		if _, inherited := s.Inherited[k]; !s.Has(k) && !inherited && !s.Contexts[k] {
 			unknown = append(unknown, fmt.Sprintf("%q", k))
 		}
 	}

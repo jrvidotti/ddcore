@@ -10,12 +10,26 @@ import (
 // StandardFormatOptions configures standard document rendering.
 type StandardFormatOptions struct {
 	GetChildMeta func(doctype string) *meta.DocType
-	FormatValue  func(f *meta.Field, val any) string
+	FormatValue  func(d *meta.DocType, f *meta.Field, val any) string
 	Translate    func(text string) string
+	// TranslateIn translates a text of the DocType or field that context names
+	// (meta.DocType.TextContext); nil uses Translate.
+	TranslateIn func(context, text string) string
 	// CanRead hides a field the reader's permission level does not reach
 	// (SEC-02). The document already arrives without its value; this keeps its
 	// label and column header out too. Nil reads everything.
 	CanRead func(f *meta.Field) bool
+}
+
+// translateIn is TranslateIn, or Translate without it.
+func (o StandardFormatOptions) translateIn(context, text string) string {
+	if o.TranslateIn != nil {
+		return o.TranslateIn(context, text)
+	}
+	if o.Translate != nil {
+		return o.Translate(text)
+	}
+	return text
 }
 
 // StandardTemplate builds standard print blocks from a DocType definition and document data.
@@ -33,7 +47,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 
 	// 1. Document Header
 	docID := str(doc["id"])
-	title := tr(d.Label)
+	title := opts.translateIn(d.TextContext(), d.Label)
 	if title == "" {
 		title = d.Name
 	}
@@ -93,7 +107,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 			blocks = append(blocks, Block{
 				Type:  "h",
 				Level: 3,
-				Text:  tr(currentSectionTitle),
+				Text:  currentSectionTitle,
 			})
 		}
 	}
@@ -101,7 +115,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 	for _, f := range d.Fields {
 		// Layout fields
 		if f.Fieldtype == "Section Break" {
-			flushSection(f.Label)
+			flushSection(opts.translateIn(d.FieldTextContext(f), f.Label))
 			continue
 		}
 		if meta.LayoutTypes[f.Fieldtype] {
@@ -123,7 +137,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 				if label == "" {
 					label = f.Fieldname
 				}
-				currentPairs = append(currentPairs, []string{tr(label), v})
+				currentPairs = append(currentPairs, []string{opts.translateIn(d.FieldTextContext(f), label), v})
 			}
 			continue
 		}
@@ -131,7 +145,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 		// Child Table
 		if meta.IsTableType(f.Fieldtype) {
 			flushKeyValues()
-			childTableBlocks := renderChildTable(f, doc[f.Fieldname], opts)
+			childTableBlocks := renderChildTable(d, f, doc[f.Fieldname], opts)
 			blocks = append(blocks, childTableBlocks...)
 			continue
 		}
@@ -152,7 +166,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 		switch f.Fieldtype {
 		case "Text Editor", "Markdown Editor", "Code", "Attach Image", "Barcode", "Signature":
 			flushKeyValues()
-			b := Block{Title: tr(label)}
+			b := Block{Title: opts.translateIn(d.FieldTextContext(f), label)}
 			switch f.Fieldtype {
 			case "Text Editor":
 				b.Type, b.HTML = "richText", str(val)
@@ -174,9 +188,9 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 		// A Geolocation is a key/value like any other: its summary, a point's
 		// coordinates or what the value holds. No map — drawing one would have
 		// the PDF renderer fetch tiles from a third-party server while it runs.
-		valStr := fmtVal(f, val)
+		valStr := fmtVal(d, f, val)
 		if valStr != "" {
-			currentPairs = append(currentPairs, []string{tr(label), valStr})
+			currentPairs = append(currentPairs, []string{opts.translateIn(d.FieldTextContext(f), label), valStr})
 		}
 	}
 
@@ -187,7 +201,7 @@ func StandardTemplate(d *meta.DocType, doc map[string]any, opts StandardFormatOp
 
 // multiSelectValue joins the chosen values of a Table MultiSelect, each
 // formatted as its child's Link field would be in a table cell.
-func multiSelectValue(f *meta.Field, val any, opts StandardFormatOptions, fmtVal func(*meta.Field, any) string) string {
+func multiSelectValue(f *meta.Field, val any, opts StandardFormatOptions, fmtVal func(*meta.DocType, *meta.Field, any) string) string {
 	if opts.GetChildMeta == nil {
 		return ""
 	}
@@ -203,7 +217,7 @@ func multiSelectValue(f *meta.Field, val any, opts StandardFormatOptions, fmtVal
 	var out []string
 	for _, r := range rows {
 		if m, ok := r.(map[string]any); ok {
-			if s := fmtVal(link, m[link.Fieldname]); s != "" {
+			if s := fmtVal(cd, link, m[link.Fieldname]); s != "" {
 				out = append(out, s)
 			}
 		}
@@ -211,7 +225,7 @@ func multiSelectValue(f *meta.Field, val any, opts StandardFormatOptions, fmtVal
 	return strings.Join(out, ", ")
 }
 
-func renderChildTable(f *meta.Field, val any, opts StandardFormatOptions) []Block {
+func renderChildTable(d *meta.DocType, f *meta.Field, val any, opts StandardFormatOptions) []Block {
 	rows, ok := val.([]any)
 	if !ok || len(rows) == 0 {
 		// Also check []map[string]any
@@ -234,10 +248,6 @@ func renderChildTable(f *meta.Field, val any, opts StandardFormatOptions) []Bloc
 		return nil
 	}
 
-	tr := opts.Translate
-	if tr == nil {
-		tr = func(s string) string { return s }
-	}
 	fmtVal := opts.FormatValue
 	if fmtVal == nil {
 		fmtVal = defaultFormatValue
@@ -260,7 +270,7 @@ func renderChildTable(f *meta.Field, val any, opts StandardFormatOptions) []Bloc
 			if colLabel == "" {
 				colLabel = cf.Fieldname
 			}
-			headers = append(headers, tr(colLabel))
+			headers = append(headers, opts.translateIn(cd.FieldTextContext(cf), colLabel))
 			switch {
 			case meta.IsNumericType(cf.Fieldtype):
 				aligns = append(aligns, "right")
@@ -284,7 +294,7 @@ func renderChildTable(f *meta.Field, val any, opts StandardFormatOptions) []Bloc
 		}
 		rowVals := make([]string, len(colFields))
 		for i, cf := range colFields {
-			rowVals[i] = fmtVal(cf, rowMap[cf.Fieldname])
+			rowVals[i] = fmtVal(cd, cf, rowMap[cf.Fieldname])
 		}
 		tableRows = append(tableRows, rowVals)
 	}
@@ -297,7 +307,7 @@ func renderChildTable(f *meta.Field, val any, opts StandardFormatOptions) []Bloc
 	blocks = append(blocks, Block{
 		Type:  "h",
 		Level: 4,
-		Text:  tr(tableTitle),
+		Text:  opts.translateIn(d.FieldTextContext(f), tableTitle),
 	})
 	blocks = append(blocks, Block{
 		Type:    "table",
@@ -309,7 +319,7 @@ func renderChildTable(f *meta.Field, val any, opts StandardFormatOptions) []Bloc
 	return blocks
 }
 
-func defaultFormatValue(f *meta.Field, val any) string {
+func defaultFormatValue(_ *meta.DocType, f *meta.Field, val any) string {
 	if val == nil {
 		return ""
 	}

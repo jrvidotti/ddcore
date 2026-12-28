@@ -36,7 +36,7 @@ func (c *Ctx) ListPrintFormats(doctype string) ([]PrintFormatInfo, error) {
 	if ok, err := c.HasPermission(d.Name, "read", nil); err != nil {
 		return nil, err
 	} else if !ok {
-		return nil, cerr.Permission("No permission for {0}", c.T(d.Label))
+		return nil, cerr.Permission("No permission for {0}", c.DocTypeLabel(d))
 	}
 
 	formats := []PrintFormatInfo{
@@ -122,7 +122,13 @@ func (c *Ctx) printDoc(rt *js.Runtime, doctype, name, format, letterheadName, la
 			Translate: func(s string) string {
 				return c.St.I18n.T(lang, s)
 			},
-			FormatValue: func(f *meta.Field, val any) string {
+			TranslateIn: func(context, s string) string {
+				return c.St.I18n.TIn(lang, context, s)
+			},
+			FormatValue: func(d *meta.DocType, f *meta.Field, val any) string {
+				if f.Fieldtype == "Select" && val != nil {
+					return c.St.I18n.TIn(lang, d.FieldTextContext(f), db.Str(val))
+				}
 				return c.formatPrintValue(f, val, lang)
 			},
 			CanRead: access.CanRead,
@@ -192,7 +198,7 @@ func (c *Ctx) printDoc(rt *js.Runtime, doctype, name, format, letterheadName, la
 			docTitle = tVal
 		}
 	}
-	title := fmt.Sprintf("%s - %s", c.St.I18n.T(lang, d.Label), docTitle)
+	title := fmt.Sprintf("%s - %s", c.St.DocTypeLabel(d, lang), docTitle)
 	page.SiteURL = c.E.Cfg.SiteURL
 	return print.AssembleHTML(bodyHTML, lh, title, lang, page), nil
 }

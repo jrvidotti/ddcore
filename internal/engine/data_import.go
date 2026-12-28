@@ -249,22 +249,22 @@ func (c *Ctx) CanDataImport(doctype, mode string) (*meta.DocType, error) {
 		return nil, err
 	}
 	if d.IsChild {
-		return nil, cerr.Validation("{0} is a child table: import its parent document instead", c.T(d.Label))
+		return nil, cerr.Validation("{0} is a child table: import its parent document instead", c.DocTypeLabel(d))
 	}
 	if d.IsSingle {
-		return nil, cerr.Validation("{0} is a single record and has no rows to import", c.T(d.Label))
+		return nil, cerr.Validation("{0} is a single record and has no rows to import", c.DocTypeLabel(d))
 	}
 	if err := refuseVirtual(d); err != nil {
 		return nil, err
 	}
 	if dataImportRefused(d.Name) {
-		return nil, cerr.Validation("{0} cannot be imported from a spreadsheet", c.T(d.Label))
+		return nil, cerr.Validation("{0} cannot be imported from a spreadsheet", c.DocTypeLabel(d))
 	}
 	ptype := "create"
 	switch mode {
 	case "", "insert":
 		if !d.Creatable() {
-			return nil, cerr.Validation("{0} is created by the application and cannot be imported from a spreadsheet", c.T(d.Label))
+			return nil, cerr.Validation("{0} is created by the application and cannot be imported from a spreadsheet", c.DocTypeLabel(d))
 		}
 	case "update":
 		ptype = "write"
@@ -277,7 +277,7 @@ func (c *Ctx) CanDataImport(doctype, mode string) (*meta.DocType, error) {
 			return nil, err
 		}
 		if !ok {
-			return nil, cerr.Permission("No permission ({0}) to import {1}", p, c.T(d.Label))
+			return nil, cerr.Permission("No permission ({0}) to import {1}", p, c.DocTypeLabel(d))
 		}
 	}
 	return d, nil
@@ -328,7 +328,7 @@ func (c *Ctx) planDataImport(a DataImportArgs) (*dataImportPlan, error) {
 		return nil, cerr.Validation("Updating needs an ID column naming the record each row changes")
 	}
 	if len(p.cols) == 0 && (mode == "update" || p.idCol < 0) {
-		return nil, cerr.Validation("No column of this file matches a field of {0}", c.T(d.Label))
+		return nil, cerr.Validation("No column of this file matches a field of {0}", c.DocTypeLabel(d))
 	}
 	return p, nil
 }
@@ -391,8 +391,8 @@ func (c *Ctx) resolveDataImportColumns(p *dataImportPlan, overrides map[string]s
 	d := p.d
 	access := c.FieldAccess(d)
 	for _, f := range c.importableFields(d) {
-		p.labels[f.Fieldname] = c.T(f.Label)
-		p.fields = append(p.fields, DataImportField{Fieldname: f.Fieldname, Label: c.T(f.Label), Reqd: f.Reqd})
+		p.labels[f.Fieldname] = c.FieldLabel(d, f)
+		p.fields = append(p.fields, DataImportField{Fieldname: f.Fieldname, Label: c.FieldLabel(d, f), Reqd: f.Reqd})
 	}
 	idNames := map[string]bool{"id": true, norm(c.T("ID")): true}
 	if d.IDLabel != "" {
@@ -434,7 +434,7 @@ func (c *Ctx) resolveDataImportColumns(p *dataImportPlan, overrides map[string]s
 			}
 		}
 		if f != nil {
-			col.Fieldname, col.Label = f.Fieldname, c.T(f.Label)
+			col.Fieldname, col.Label = f.Fieldname, c.FieldLabel(d, f)
 			switch reason := c.importableReason(d, f, access); {
 			case reason != "":
 				col.Status, col.Reason = "ignored", reason
@@ -466,7 +466,7 @@ func (c *Ctx) matchHeader(d *meta.DocType, header string) (f *meta.Field, ambigu
 			}
 			l := f.Label
 			if translated {
-				l = c.T(f.Label)
+				l = c.FieldLabel(d, f)
 			}
 			if norm(l) == key {
 				found = append(found, f)
@@ -499,7 +499,12 @@ func (c *Ctx) mapIDColumn(p *dataImportPlan, col *DataImportColumn) {
 func (c *Ctx) importRow(p *dataImportPlan, row tabular.Row) (id, status string, err error) {
 	values := Doc{}
 	for i, f := range p.cols {
-		v, err := parseCell(f, p.labels[f.Fieldname], row.Cell(i), p.conv, c.T)
+		T := c.T
+		if f.Fieldtype == "Select" {
+			// a Select's words are read as the reader sees them on this field
+			T = func(s string, _ ...any) string { return c.fieldText(p.d, f, s) }
+		}
+		v, err := parseCell(f, p.labels[f.Fieldname], row.Cell(i), p.conv, T)
 		if err != nil {
 			return "", "", err
 		}
@@ -587,7 +592,7 @@ func (c *Ctx) resolveLink(f *meta.Field, label, v string) (any, error) {
 	case 0:
 		return v, nil
 	}
-	return nil, cerr.Validation("{0}: more than one {1} is called \"{2}\"; use its ID", label, c.T(td.Label), v)
+	return nil, cerr.Validation("{0}: more than one {1} is called \"{2}\"; use its ID", label, c.DocTypeLabel(td), v)
 }
 
 // ---------------------------------------------------------------- cells
@@ -819,7 +824,7 @@ func (c *Ctx) DataImportTemplate(doctype string) ([]string, error) {
 		out = append(out, "id")
 	}
 	for _, f := range c.importableFields(d) {
-		label := c.T(f.Label)
+		label := c.FieldLabel(d, f)
 		if m, _ := c.matchHeader(d, label); label == "" || m != f || norm(label) == "id" || d.IsStdColumn(norm(label)) {
 			label = f.Fieldname
 		}

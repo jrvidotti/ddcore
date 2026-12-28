@@ -277,7 +277,7 @@ func (c *Ctx) checkTenantBrand(doc Doc) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	label := func(n string) string { return c.T(d.Field("brand_" + n).Label) }
+	label := func(n string) string { return c.FieldLabel(d, d.Field("brand_"+n)) }
 	for _, n := range tenantBrandColors {
 		if v := doc.Str("brand_" + n); v != "" && checkColor(v) != nil {
 			return "", cerr.Validation("{0}: {1} is not a color", label(n), v)

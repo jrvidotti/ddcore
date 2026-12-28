@@ -19,7 +19,7 @@ type i18nExtractIn struct {
 type setTranslationsIn struct {
 	App          string            `json:"app" jsonschema:"the app whose catalogue receives the translations"`
 	Lang         string            `json:"lang,omitempty" jsonschema:"catalogue language (default: the site's lang)"`
-	Translations map[string]string `json:"translations" jsonschema:"English key → translation; every key must exist in the code (run i18n_extract first for a new label) or be translated by an app loaded earlier, the core included, which this catalogue then overrides"`
+	Translations map[string]string `json:"translations" jsonschema:"English key → translation; every key must exist in the code (run i18n_extract first for a new label) or be translated by an app loaded earlier, the core included, which this catalogue then overrides; prefix a key with 'DocType.fieldname:' or 'DocType:' to translate it there alone"`
 }
 
 // i18nSetup resolves what both tools share: the checkout root, the language

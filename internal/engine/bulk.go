@@ -110,11 +110,11 @@ func (c *Ctx) bulk(doctype string, op bulkOp, n int, opts BulkOpts, fn func(c *C
 		return err
 	}
 	if d.IsSingle || d.IsChild || d.IsTree || d.App == "core" || c.WorkflowFor(d.Name) != nil {
-		return cerr.Validation("{0} cannot be written in bulk", c.T(d.Label))
+		return cerr.Validation("{0} cannot be written in bulk", c.DocTypeLabel(d))
 	}
 	if op != bulkInsert && d.TrackChanges {
 		// a bulk write leaves no Version, and this DocType promises one
-		return cerr.Validation("{0} tracks changes: write its documents one at a time", c.T(d.Label))
+		return cerr.Validation("{0} tracks changes: write its documents one at a time", c.DocTypeLabel(d))
 	}
 	if op == bulkUpsert {
 		if err := c.checkUpsertKey(d, opts.Key); err != nil {
@@ -148,14 +148,14 @@ func (c *Ctx) bulkIn(d *meta.DocType, op bulkOp, opts BulkOpts, fn func(c *Ctx, 
 			if ok, err := c.HasPermission(d.Name, "create", nil); err != nil {
 				return err
 			} else if !ok {
-				return cerr.Permission("No permission to create {0}", c.T(d.Label))
+				return cerr.Permission("No permission to create {0}", c.DocTypeLabel(d))
 			}
 		}
 		if op != bulkInsert {
 			if ok, err := c.HasPermission(d.Name, "write", nil); err != nil {
 				return err
 			} else if !ok {
-				return cerr.Permission("No permission to write {0}", c.T(d.Label))
+				return cerr.Permission("No permission to write {0}", c.DocTypeLabel(d))
 			}
 		}
 	}
@@ -175,17 +175,17 @@ func (c *Ctx) checkUpsertKey(d *meta.DocType, key string) error {
 		if countsIDs(d) {
 			// the insert side of every row would take a number, and an
 			// update would leave a gap in the series
-			return cerr.Validation("{0} takes its ids from a counter and cannot be upserted", c.T(d.Label))
+			return cerr.Validation("{0} takes its ids from a counter and cannot be upserted", c.DocTypeLabel(d))
 		}
 		return nil
 	}
 	if f := d.Field(key); f != nil && f.Unique && meta.HasColumnField(f) {
 		if countsIDs(d) {
-			return cerr.Validation("{0} takes its ids from a counter and cannot be upserted", c.T(d.Label))
+			return cerr.Validation("{0} takes its ids from a counter and cannot be upserted", c.DocTypeLabel(d))
 		}
 		return nil
 	}
-	return cerr.Validation("The upsert key must be id or a unique field of {0}", c.T(d.Label))
+	return cerr.Validation("The upsert key must be id or a unique field of {0}", c.DocTypeLabel(d))
 }
 
 // bulkFields checks the fields a bulk write was given, the union over its
@@ -216,12 +216,12 @@ func (c *Ctx) bulkFields(d *meta.DocType, op bulkOp, key string, names map[strin
 		switch {
 		case meta.LayoutTypes[f.Fieldtype], f.Computed, !meta.HasColumnField(f),
 			f.Fieldtype == "Attach", f.Fieldtype == "Attach Image", f.Fieldtype == "Vault", f.Fieldtype == "Password":
-			return nil, cerr.Validation("{0}: a {1} field cannot be written in bulk", c.T(f.Label), f.Fieldtype)
+			return nil, cerr.Validation("{0}: a {1} field cannot be written in bulk", c.FieldLabel(d, f), f.Fieldtype)
 		case f.SetOnlyOnce && (op == bulkUpdate || (op == bulkUpsert && k != key)):
-			return nil, cerr.Validation("{0} can only be set once: write it with insert or save", c.T(f.Label))
+			return nil, cerr.Validation("{0} can only be set once: write it with insert or save", c.FieldLabel(d, f))
 		}
 		if access != nil && !access.CanWrite(f) {
-			return nil, c.fieldWriteDenied(f)
+			return nil, c.fieldWriteDenied(d, f)
 		}
 		out[k] = f
 	}
@@ -301,10 +301,10 @@ func (c *Ctx) bulkNewRows(d *meta.DocType, op bulkOp, rows []Doc, opts BulkOpts,
 					left = left && !given[i][f.Fieldname]
 				}
 				if left {
-					pending[i] = atRow(c.mandatoryErr(missing), i)
+					pending[i] = atRow(c.mandatoryErr(d, missing), i)
 					return nil
 				}
-				return c.mandatoryErr(missing)
+				return c.mandatoryErr(d, missing)
 			},
 			func() error { return c.checkEmails(d, doc) },
 			func() error { return c.checkSelect(d, doc) },
@@ -376,7 +376,7 @@ func (c *Ctx) bulkDuplicates(d *meta.DocType, docs []Doc) error {
 	seen := map[string]bool{}
 	for i, doc := range docs {
 		if k := "id\x00" + doc.ID(); seen[k] {
-			return atRow(cerr.Duplicate("{0} {1} already exists", c.T(d.Label), doc.ID()).WithTitleKey("Duplicate ID"), i)
+			return atRow(cerr.Duplicate("{0} {1} already exists", c.DocTypeLabel(d), doc.ID()).WithTitleKey("Duplicate ID"), i)
 		} else {
 			seen[k] = true
 		}
@@ -386,7 +386,7 @@ func (c *Ctx) bulkDuplicates(d *meta.DocType, docs []Doc) error {
 			}
 			k := "f\x00" + f.Fieldname + "\x00" + db.Str(doc[f.Fieldname])
 			if seen[k] {
-				return atRow(cerr.Duplicate("{0} \"{1}\" already exists", c.T(f.Label), doc.Str(f.Fieldname)).WithTitleKey("Duplicate value"), i)
+				return atRow(cerr.Duplicate("{0} \"{1}\" already exists", c.FieldLabel(d, f), doc.Str(f.Fieldname)).WithTitleKey("Duplicate value"), i)
 			}
 			seen[k] = true
 		}
@@ -432,7 +432,7 @@ func (c *Ctx) bulkLinks(d *meta.DocType, docs []Doc, written []map[string]bool) 
 				continue
 			}
 			if f.IsDocTypePicker() {
-				if err := c.checkDocTypePicker(f, v); err != nil {
+				if err := c.checkDocTypePicker(d, f, v); err != nil {
 					return atRow(err, i)
 				}
 				continue
@@ -440,10 +440,10 @@ func (c *Ctx) bulkLinks(d *meta.DocType, docs []Doc, written []map[string]bool) 
 			target := f.OptionsString()
 			if f.Fieldtype == "Dynamic Link" {
 				if target = doc.Str(f.OptionsString()); target == "" {
-					return atRow(cerr.Validation("{0}: choose the type before the link", c.T(f.Label)), i)
+					return atRow(cerr.Validation("{0}: choose the type before the link", c.FieldLabel(d, f)), i)
 				}
 				if _, err := c.St.DocType(target); err != nil {
-					return atRow(cerr.Validation("{0}: DocType \"{1}\" does not exist", c.T(f.Label), target), i)
+					return atRow(cerr.Validation("{0}: DocType \"{1}\" does not exist", c.FieldLabel(d, f), target), i)
 				}
 			}
 			refs = append(refs, ref{i, f, target, v})
@@ -491,7 +491,7 @@ func (c *Ctx) bulkLinks(d *meta.DocType, docs []Doc, written []map[string]bool) 
 	}
 	for _, r := range refs {
 		if !found[r.target][r.id] {
-			return atRow(cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.T(r.f.Label), r.target, r.id).WithTitleKey("Invalid link"), r.row)
+			return atRow(cerr.LinkExists("{0}: {1} \"{2}\" does not exist", c.FieldLabel(d, r.f), r.target, r.id).WithTitleKey("Invalid link"), r.row)
 		}
 	}
 	return nil
@@ -755,7 +755,7 @@ func (c *Ctx) upsertMany(d *meta.DocType, rows []Doc, opts BulkOpts) (UpsertResu
 		f := d.Field(opts.Key)
 		for i, doc := range docs {
 			if outsideKey(f, doc[opts.Key]) {
-				return res, atRow(cerr.Mandatory("{0} is required to identify the document", c.T(f.Label)), i)
+				return res, atRow(cerr.Mandatory("{0} is required to identify the document", c.FieldLabel(d, f)), i)
 			}
 		}
 	}
@@ -880,7 +880,7 @@ func (c *Ctx) updateMany(d *meta.DocType, changes []BulkChange, opts BulkOpts) (
 				return 0, atRow(err, i)
 			}
 			if f.Reqd && isEmpty(cv) {
-				return 0, atRow(cerr.Mandatory("Fill in the required fields: {0}", c.T(f.Label)).WithTitleKey("Required fields"), i)
+				return 0, atRow(cerr.Mandatory("Fill in the required fields: {0}", c.FieldLabel(d, f)).WithTitleKey("Required fields"), i)
 			}
 			doc[k], w[k] = cv, true
 		}
