@@ -21,6 +21,9 @@ type Notification struct {
 	Read             bool      `json:"read"`
 	ReferenceDoctype string    `json:"reference_doctype"`
 	ReferenceID      string    `json:"reference_id"`
+	// URL is the path of this site the rule's desk.url named (#202); without
+	// one the notification opens its document.
+	URL string `json:"url,omitempty"`
 }
 type NotificationPage struct {
 	Data  []Notification `json:"data"`
@@ -234,7 +237,10 @@ func (c *Ctx) queueNotification(rule js.Notification, doc, before Doc, identity 
 		if err != nil {
 			return err
 		}
-		if _, err = c.Q().Exec(c.Ctx, `UPDATE ddcore_notification SET title=$2,message=$3 WHERE id=$1`, name, content.Title, content.Message); err != nil {
+		if content.URL != "" && !isSitePath(content.URL) {
+			return cerr.Validation("Notification {0}: desk.url must be a path of this site, not \"{1}\"", rule.Name, content.URL)
+		}
+		if _, err = c.Q().Exec(c.Ctx, `UPDATE ddcore_notification SET title=$2,message=$3,url=$4 WHERE id=$1`, name, content.Title, content.Message, content.URL); err != nil {
 			return err
 		}
 		if rule.Email != nil {
@@ -388,7 +394,7 @@ func (c *Ctx) notifyRecipient(rule, user, refDoctype, refName, title, message st
 func notificationFromRow(r map[string]any) Notification {
 	// db.Select normalises a timestamptz to an RFC3339 string on its way out.
 	return Notification{ID: db.Str(r["id"]), Title: db.Str(r["title"]), Message: db.Str(r["message"]), Creation: parseTime(r["creation"], time.UTC), Read: r["read"] == true,
-		ReferenceDoctype: db.Str(r["reference_doctype"]), ReferenceID: db.Str(r["reference_id"])}
+		ReferenceDoctype: db.Str(r["reference_doctype"]), ReferenceID: db.Str(r["reference_id"]), URL: db.Str(r["url"])}
 }
 
 // Walk in bounded database batches and paginate only after permission checks:
@@ -411,7 +417,7 @@ func (c *Ctx) ListNotifications(limit, offset int, read *bool) (NotificationPage
 	var cursorTime any
 	cursorID, cursorRead := "", false
 	for {
-		rows, err := db.Select(c.Ctx, c.Q(), `SELECT id,title,message,creation,read,reference_doctype,reference_id
+		rows, err := db.Select(c.Ctx, c.Q(), `SELECT id,title,message,creation,read,reference_doctype,reference_id,url
    FROM ddcore_notification WHERE recipient=$1 AND desk AND ($2::boolean IS NULL OR read=$2)
    AND ($3::timestamptz IS NULL OR read>$5 OR (read=$5 AND (creation,id)<($3,$4)))
    ORDER BY read,creation DESC,id DESC LIMIT 100`, c.User, read, cursorTime, cursorID, cursorRead)

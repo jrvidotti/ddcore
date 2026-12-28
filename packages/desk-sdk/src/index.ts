@@ -299,6 +299,8 @@ export interface DeskNotification {
   read: boolean;
   reference_doctype: string;
   reference_id: string;
+  /** the path of this site the rule's `desk.url` named; absent, the notification opens its document */
+  url?: string;
 }
 export interface NotificationListOptions { limit?: number; offset?: number; read?: boolean }
 export interface NotificationPage { data: DeskNotification[]; total: number }

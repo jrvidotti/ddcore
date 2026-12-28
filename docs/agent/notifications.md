@@ -71,6 +71,28 @@ scopes](scopes.md) and the controller's `hasPermission` and `permissionQuery` ho
 notification never grants document access. A recipient whose User has no email address
 gets no email; there is no error or fallback.
 
+### Where a notification opens
+
+The central opens the document (`/app/<doctype>/<id>`). A rule whose recipients work somewhere
+else, such as a page the app serves with `www`, names the place with `desk.url`:
+
+```ts
+desk: {
+  title: (doc) => _("New message on ticket {0}", [doc.ticket]),
+  message: (doc) => doc.body,
+  url: (doc) => `/support/ticket/${encodeURIComponent(doc.ticket)}`,
+},
+```
+
+- It is a path of this site, starting with `/`. An address on another site (`https://…`, `//host`)
+  throws and rolls back the write, like any other error of the rule.
+- `null`, `undefined` or `""` opens the document, so one rule can send only some recipients elsewhere. Like
+  the title, it is rendered once per recipient, from the fields that recipient may read.
+- It is stored with the occurrence: renaming the document afterwards does not rewrite it.
+- It grants nothing. A recipient who cannot read the document gets no notification, whatever the
+  page would show them.
+- It sets where the inbox goes and nothing else; the rule's email links wherever its template says.
+
 Desk title and message are plain text. Use literal `_()` keys and translate them in
 `translations/<lang>.csv`; content renders in the recipient's language. Email uses an
 existing [mail template](mail.md) and the normal delivery record, queue and transport
@@ -182,7 +204,7 @@ export cannot expose it. Use these dedicated endpoints:
 Omit `read` for both states, or use `true` or `false`. Results are newest first and
 the total reflects the filter and current access. Unknown or repeated query parameters
 are rejected. A notification has `id`, `title`, `message`, `creation`, `read`,
-`reference_doctype` and `reference_id`.
+`reference_doctype` and `reference_id`, and `url` when its rule set one.
 
 The Desk SDK exposes `ddcore.notifications.list({limit, offset, read})`,
 `ddcore.notifications.count()` and `ddcore.notifications.setRead(id, read)`. The central

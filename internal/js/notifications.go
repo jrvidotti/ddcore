@@ -33,6 +33,7 @@ type NotificationEvaluation struct {
 type NotificationContent struct {
 	Title     string          `json:"title"`
 	Message   string          `json:"message"`
+	URL       string          `json:"url"`
 	EmailArgs json.RawMessage `json:"emailArgs"`
 }
 
