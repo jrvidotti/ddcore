@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.7 — 2026-12-29
+
 ### Added
 
 - **A form can highlight one button and keep Save.** `frm.addButton(label, fn, { primary: true })` draws it as primary, beside
