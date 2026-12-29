@@ -839,6 +839,10 @@ easily mistaken for what they link to — the classes of a course, each showing 
 `plainLinks: ["course"]` shows that column as the course's title in plain text, and a click on it
 opens the class like the rest of the row. Only Link and Dynamic Link columns are affected.
 
+A text too long for its column is cut with an ellipsis, on one line, and shows whole on hover; a
+Link shows its title and id. The columns share the room there is, each up to 40 characters. Dates,
+numbers and indicators are never cut.
+
 The other way round, `cellLinks` makes a cell a link to somewhere else than the row: a function
 per column returns, from the cell's value and the row, a desk path, and the cell becomes a link
 to it while the rest of the row still opens the document. A count stored on a job title, linking

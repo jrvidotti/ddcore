@@ -50,6 +50,12 @@
 
   const id = `f-${Math.random().toString(36).slice(2, 8)}`;
   const ft = $derived(field.fieldtype);
+  /** What a Select shows, told whole on hover: a narrow one cuts it. */
+  const selectedLabel = $derived.by(() => {
+    if (ft !== "Select" || !value) return undefined;
+    const i = selectOptions(field).indexOf(String(value));
+    return i >= 0 ? selectLabels(field)[i] ?? String(value) : extraOptions.find((o) => o.value === value)?.label ?? String(value);
+  });
   const ro = $derived(readOnly || !!field.readOnly);
   const req = $derived(mandatory || !!field.reqd);
   let emailError = $state("");
@@ -142,10 +148,10 @@
         {#if ft === "Select" && ro && value && isIndicatorSelect(field)}
           <div {id} class="select-indicator-ro"><SelectIndicator {value} {field} /></div>
         {:else if ft === "Select"}
-          <select {id} class="input" class:error={!!shownError} disabled={ro} value={value ?? ""} onchange={(e) => onchange((e.target as HTMLSelectElement).value || null)}>
+          <select {id} class="input" class:error={!!shownError} disabled={ro} title={selectedLabel} value={value ?? ""} onchange={(e) => onchange((e.target as HTMLSelectElement).value || null)}>
             {#if !selectOptions(field).includes("")}<option value="">{field.emptyLabel ?? ""}</option>{/if}
-            <!-- a stored value outside the options (a DocType the user cannot see, a retired choice) still shows -->
-            {#if value && !selectOptions(field).includes(String(value))}<option value={value}>{value}</option>{/if}
+            <!-- a stored value outside the options and the extra ones (a DocType the user cannot see, a retired choice) still shows -->
+            {#if value && !selectOptions(field).includes(String(value)) && !extraOptions.some((o) => o.value === value)}<option value={value}>{value}</option>{/if}
             {#each selectOptions(field) as o, i}<option value={o}>{selectLabels(field)[i] ?? o}</option>{/each}
             {#if extraOptions.length}
               <hr />

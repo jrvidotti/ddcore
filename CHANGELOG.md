@@ -14,6 +14,17 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **A list keeps each text on one line.** A Data, Link or other text column too long for the space the table has is cut with an
+  ellipsis, and the whole text shows on hover (a Link's with its id after it). Dates, numbers and indicators are never cut.
+  A Select tells its whole choice on hover too. (#210)
+
+### Fixed
+
+- **A list opened with one of its `filterOptions` shows the choice's label.** A link such as `?status=overdue` left the raw
+  value (`overdue`) in the filter instead of its label. (#210)
+
 ## 0.35.7 — 2026-12-29
 
 ### Added

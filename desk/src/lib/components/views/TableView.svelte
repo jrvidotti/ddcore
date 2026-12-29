@@ -35,6 +35,24 @@
     if (!fn) return "";
     try { return fn(row[field.fieldname!], row) || ""; } catch { return ""; }
   };
+
+  /** The types cut with an ellipsis: a date, a number or an indicator is short and must be read whole. */
+  const CLIPPED = new Set(["Data", "Email", "Phone", "Small Text", "Text", "Text Editor", "Markdown Editor", "Code", "Select", "Autocomplete", "Barcode", "Link", "Dynamic Link"]);
+  const clippable = (c: Field) => CLIPPED.has(c.fieldtype) && c.fieldname !== statusField?.fieldname;
+  /** Up to this many characters a text is never cut, nor its column made narrower than them. */
+  const CLIP_MIN = 12;
+  /** The whole text of a cell that may be cut, for its hover; "" for a cell that never is. */
+  const clipText = (r: any, c: Field): string => {
+    const value = r[c.fieldname!];
+    if (!clippable(c)) return "";
+    if (isIndicatorSelect(c) && value && !settings.formatters?.[c.fieldname!]) return "";
+    if ((c.fieldtype === "Link" || c.fieldtype === "Dynamic Link") && value && !cellLink(r, c)) {
+      const title = getLinkTitle(c.fieldtype === "Dynamic Link" ? r[c.options] : c.options, value, c.fieldtype === "Link" ? c.linkTitleField : undefined);
+      // the text decides whether the cell is cut; its id is told after it
+      return title && title !== value ? (title.length > CLIP_MIN ? `${title} (${value})` : "") : String(value);
+    }
+    return String(cellText(r, c) ?? "");
+  };
 </script>
 
 <table class="grid">
@@ -61,29 +79,10 @@
         <td onclick={(e) => { e.stopPropagation(); onToggle(r.id); }}><input type="checkbox" aria-label={__("Select {0}", [r.id])} checked={selected.has(r.id)} onclick={(e) => e.stopPropagation()} onchange={() => onToggle(r.id)} /></td>
         {#if showID}<td><a class="doc-link" href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{meta.doctype.translateId ? __(r.id) : r.id}</a></td>{/if}
         {#each columns as c}
-          {@const href = cellLink(r, c)}
-          <td class:num={num(c)} class:bold={c.bold} style:font-weight={c.bold ? 600 : undefined}>
-            {#if href}
-              <a {href} onclick={(e) => e.stopPropagation()}>{cellText(r, c)}</a>
-            {:else if (c.fieldtype === "Link" || c.fieldtype === "Dynamic Link") && r[c.fieldname!]}
-              {@const linkTarget = c.fieldtype === "Dynamic Link" ? r[c.options] : c.options}
-              {@const linkVal = r[c.fieldname!]}
-              {@const linkTitleField = c.fieldtype === "Link" ? c.linkTitleField : undefined}
-              {#if settings.plainLinks?.includes(c.fieldname!)}
-                <span title={linkVal}>{getLinkTitle(linkTarget, linkVal, linkTitleField) || linkVal}</span>
-              {:else}
-              <a href={`${wsPrefix}/${seg(linkTarget)}/${encodeURIComponent(linkVal)}`} title={linkVal} onclick={(e) => e.stopPropagation()}>{getLinkTitle(linkTarget, linkVal, linkTitleField) || linkVal}</a>
-              {/if}
-            {:else if !showID && c.fieldname === meta.doctype.titleField}
-              <a class="doc-link" href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{cellText(r, c) || r.id}</a>
-            {:else if c.fieldtype === "Color" && r[c.fieldname!]}
-              <span class="swatch" style:background={r[c.fieldname!]}></span>{cellText(r, c)}
-            {:else if c.fieldtype === "Attach Image" && r[c.fieldname!]}
-              <ImageCell value={r[c.fieldname!]} size={28} link={false} />
-            {:else if c.fieldname === statusField?.fieldname}
-              <span class="badges"><SelectIndicator value={r[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />{#if !showIndicatorColumn}{@render badges(r)}{/if}</span>
-            {:else if isIndicatorSelect(c) && r[c.fieldname!] && !settings.formatters?.[c.fieldname!]}<SelectIndicator value={r[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />
-            {:else}{cellText(r, c)}{/if}
+          {@const whole = clipText(r, c)}
+          <td class:num={num(c)} class:bold={c.bold} class:one-line={clippable(c)} style:font-weight={c.bold ? 600 : undefined}>
+            {#if whole.length > CLIP_MIN}<span class="clip" title={whole} style:--clip-min="{CLIP_MIN}ch"><span>{@render content(r, c, whole)}</span></span>
+            {:else}{@render content(r, c, "")}{/if}
           </td>
         {/each}
         {#if showIndicatorColumn}
@@ -106,6 +105,32 @@
   </tbody>
 </table>
 
+<!-- a cell's value; `whole` is its hover text when the cell is cut -->
+{#snippet content(r: any, c: Field, whole: string)}
+  {@const href = cellLink(r, c)}
+  {#if href}
+    <a {href} onclick={(e) => e.stopPropagation()}>{cellText(r, c)}</a>
+  {:else if (c.fieldtype === "Link" || c.fieldtype === "Dynamic Link") && r[c.fieldname!]}
+    {@const linkTarget = c.fieldtype === "Dynamic Link" ? r[c.options] : c.options}
+    {@const linkVal = r[c.fieldname!]}
+    {@const linkTitleField = c.fieldtype === "Link" ? c.linkTitleField : undefined}
+    {#if settings.plainLinks?.includes(c.fieldname!)}
+      <span title={whole || linkVal}>{getLinkTitle(linkTarget, linkVal, linkTitleField) || linkVal}</span>
+    {:else}
+    <a href={`${wsPrefix}/${seg(linkTarget)}/${encodeURIComponent(linkVal)}`} title={whole || linkVal} onclick={(e) => e.stopPropagation()}>{getLinkTitle(linkTarget, linkVal, linkTitleField) || linkVal}</a>
+    {/if}
+  {:else if !showID && c.fieldname === meta.doctype.titleField}
+    <a class="doc-link" href={documentUrl(r.id)} onclick={(e) => e.stopPropagation()}>{cellText(r, c) || r.id}</a>
+  {:else if c.fieldtype === "Color" && r[c.fieldname!]}
+    <span class="swatch" style:background={r[c.fieldname!]}></span>{cellText(r, c)}
+  {:else if c.fieldtype === "Attach Image" && r[c.fieldname!]}
+    <ImageCell value={r[c.fieldname!]} size={28} link={false} />
+  {:else if c.fieldname === statusField?.fieldname}
+    <span class="badges"><SelectIndicator value={r[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />{#if !showIndicatorColumn}{@render badges(r)}{/if}</span>
+  {:else if isIndicatorSelect(c) && r[c.fieldname!] && !settings.formatters?.[c.fieldname!]}<SelectIndicator value={r[c.fieldname!]} field={c} iconOnly={c.optionIconOnly} />
+  {:else}{cellText(r, c)}{/if}
+{/snippet}
+
 {#snippet badges(row: any)}
   {#each settings.badges?.(row) || [] as badge (badge.label)}<span class="indicator {badge.color}">{badge.label}</span>{/each}
 {/snippet}
@@ -121,6 +146,11 @@
     border-radius: 2px;
     vertical-align: -1px;
   }
+  /* One line, cut with an ellipsis. The grid track lets the column shrink to --clip-min while the
+     table is short of room, and take the whole text, up to 40ch, when there is some. */
+  .clip { display: grid; grid-template-columns: minmax(var(--clip-min), auto); max-width: 40ch; }
+  .one-line { white-space: nowrap; }
+  .clip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .sort { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
   .sort:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }

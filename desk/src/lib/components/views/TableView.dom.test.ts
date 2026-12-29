@@ -5,9 +5,10 @@ import type { ListViewOptions } from "$lib/desk-sdk";
 import type { Field, Meta } from "$lib/meta";
 
 const goto = vi.fn();
+const titles: Record<string, string> = {};
 vi.mock("$app/navigation", () => ({ goto: (url: string) => goto(url) }));
 vi.mock("$lib/boot.svelte", () => ({ __: (s: string) => s, doctypeLabel: (s: string) => s }));
-vi.mock("$lib/titles.svelte", () => ({ getLinkTitle: () => "" }));
+vi.mock("$lib/titles.svelte", () => ({ getLinkTitle: (_dt: string, id: string) => titles[id] || "" }));
 
 const fields: Field[] = [
   { fieldname: "job_title_name", fieldtype: "Data", label: "Name" },
@@ -19,12 +20,12 @@ const meta = {
   permissions: {},
 } as unknown as Meta;
 
-function render(rows: any[], settings: ListViewOptions) {
+function render(rows: any[], settings: ListViewOptions, columns: Field[] = fields) {
   const target = document.createElement("div");
   const view = mount(TableView, {
     target,
     props: {
-      rows, meta, doctype: "Job Title", wsPrefix: "/app/HR", columns: fields, showID: false, showModified: false,
+      rows, meta, doctype: "Job Title", wsPrefix: "/app/HR", columns, showID: false, showModified: false,
       selected: new Set<string>(), orderBy: "", settings, onSort: () => {}, onToggle: () => {}, onSelectAll: () => {},
       cellText: (row: any, f: Field) => String(row[f.fieldname!] ?? ""),
     },
@@ -64,6 +65,34 @@ describe("TableView cellLinks", () => {
     expect(countCell(target, 1).textContent?.trim()).toBe("3");
     countCell(target).click();
     expect(goto).toHaveBeenCalledWith("/app/HR/JobTitle/jt1");
+    unmount(view);
+  });
+});
+
+describe("TableView long texts", () => {
+  const long = "Khato Indústria e Comércio de Roupas Ltda";
+  const cell = (target: HTMLElement) => target.querySelectorAll("tbody td")[1];
+
+  it("cuts a long text and tells it whole on hover", () => {
+    const { target, view } = render([{ id: "jt1", job_title_name: long }], {});
+    const clip = cell(target).querySelector<HTMLElement>(".clip")!;
+    expect(clip.title).toBe(long);
+    expect(clip.textContent?.trim()).toBe(long);
+    unmount(view);
+  });
+
+  it("leaves a short text and a date as they were", () => {
+    const { target, view } = render([{ id: "jt1", job_title_name: "Seller", since: "2026-12-07 (it was 22 days ago)" }], {},
+      [fields[0], { fieldname: "since", fieldtype: "Date", label: "Since" } as Field]);
+    expect(target.querySelector(".clip")).toBeNull();
+    unmount(view);
+  });
+
+  it("tells a link's whole title on hover, with its id after it", () => {
+    titles["ana@example.com"] = "Ana Beatriz de Albuquerque Figueiredo";
+    const { target, view } = render([{ id: "jt1", buyer: "ana@example.com" }], {}, [{ fieldname: "buyer", fieldtype: "Link", options: "User", label: "Buyer" } as Field]);
+    const a = cell(target).querySelector<HTMLElement>(".clip a")!;
+    expect(a.title).toBe("Ana Beatriz de Albuquerque Figueiredo (ana@example.com)");
     unmount(view);
   });
 });
