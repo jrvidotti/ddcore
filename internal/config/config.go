@@ -21,6 +21,7 @@ package config
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -362,6 +363,26 @@ func Load(dir string) (*File, string, error) {
 func (f *File) RoundingMode() num.Rounding {
 	r, _ := num.ParseRounding(f.Rounding)
 	return r
+}
+
+// ReadRange reads the `ddcore` range alone from the ddcore.json at path, for a
+// process that is already running to notice a new one. A file that is not there
+// declares none.
+func ReadRange(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var f struct {
+		DDCore string `json:"ddcore"`
+	}
+	if err := json.Unmarshal(b, &f); err != nil {
+		return "", fmt.Errorf("%s: %w", path, err)
+	}
+	return f.DDCore, nil
 }
 
 func find(dir string) (string, error) {

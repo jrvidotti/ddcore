@@ -181,6 +181,15 @@ func parseRange(s string) (versionRange, error) {
 	return r, nil
 }
 
+// compatError is checkCoreCompat's refusal. outside says a range excludes this
+// binary, which another release of ddcore fixes; a typo in a range is not that.
+type compatError struct {
+	msg     string
+	outside bool
+}
+
+func (e *compatError) Error() string { return e.msg }
+
 // checkCoreCompat refuses a load where the site (ddcore.json `ddcore`) or an
 // app declares a ddcore range this binary is outside of, or a range or version
 // that does not parse. Every problem is named at once, so an upgrade shows the
@@ -192,6 +201,7 @@ func parseRange(s string) (versionRange, error) {
 func checkCoreCompat(snap *Snapshot, site, core string) (skipped bool, err error) {
 	cv, release := parseCoreVersion(core)
 	var problems []string
+	outside := false
 	if site != "" {
 		if r, perr := parseRange(site); perr != nil {
 			problems = append(problems, fmt.Sprintf("ddcore.json declares an invalid ddcore range %q: %v", site, perr))
@@ -199,6 +209,7 @@ func checkCoreCompat(snap *Snapshot, site, core string) (skipped bool, err error
 			skipped = true
 		} else if !r.allows(cv) {
 			problems = append(problems, fmt.Sprintf("site requires ddcore %s (ddcore.json), but this binary is %s", site, cv))
+			outside = true
 		}
 	}
 	names := make([]string, 0, len(snap.Apps))
@@ -230,10 +241,11 @@ func checkCoreCompat(snap *Snapshot, site, core string) (skipped bool, err error
 		}
 		if !r.allows(cv) {
 			problems = append(problems, fmt.Sprintf("app %s requires ddcore %s, but this binary is %s", n, am.Ddcore, cv))
+			outside = true
 		}
 	}
 	if len(problems) > 0 {
-		return skipped, fmt.Errorf("incompatible apps: %s", strings.Join(problems, "; "))
+		return skipped, &compatError{msg: "incompatible apps: " + strings.Join(problems, "; "), outside: outside}
 	}
 	return skipped, nil
 }

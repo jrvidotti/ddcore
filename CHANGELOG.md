@@ -19,11 +19,16 @@ older series, and `whats_new` reads across every one of them.
 - **A list keeps each text on one line.** A Data, Link or other text column too long for the space the table has is cut with an
   ellipsis, and the whole text shows on hover (a Link's with its id after it). Dates, numbers and indicators are never cut.
   A Select tells its whole choice on hover too. (#210)
+- **The desk shows a hot reload that was refused.** `ddcore dev` used to say it only in its log, while the desk went on with
+  the previous apps. Now the reason stays on every page until a reload succeeds. (#209)
 
 ### Fixed
 
 - **A list opened with one of its `filterOptions` shows the choice's label.** A link such as `?status=overdue` left the raw
   value (`overdue`) in the filter instead of its label. (#210)
+- **`ddcore dev` notices a new `ddcore` range.** The site's range in `ddcore.json` is read again on each reload, and a change
+  to it reloads, so a pull that raises it no longer runs the new apps on the old binary without a word. `ddcore mcp` does
+  the same. See `conventions`. (#209)
 
 ## 0.35.7 — 2026-12-29
 

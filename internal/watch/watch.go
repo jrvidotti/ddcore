@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrvidotti/ddcore/internal/config"
 	"github.com/jrvidotti/ddcore/internal/engine"
 )
 
@@ -35,7 +36,22 @@ func snapshot(dirs []string) map[string]int64 {
 	return m
 }
 
-// Apps calls onChange whenever a .ts/.csv file in any app changes.
+// siteRange is the ddcore range in ddcore.json, or what stops it from being
+// read: either changing is a reason to reload. The file's other settings are
+// read at startup only, so a change to them is not.
+func siteRange(e *engine.Engine) string {
+	if e.Cfg.DDCoreFile == "" {
+		return ""
+	}
+	r, err := config.ReadRange(e.Cfg.DDCoreFile)
+	if err != nil {
+		return err.Error()
+	}
+	return r
+}
+
+// Apps calls onChange whenever a .ts/.csv file in any app changes, or the
+// site's ddcore range does.
 func Apps(ctx context.Context, e *engine.Engine, onChange func()) {
 	var dirs []string
 	for _, a := range e.Current().Apps {
@@ -43,7 +59,7 @@ func Apps(ctx context.Context, e *engine.Engine, onChange func()) {
 			dirs = append(dirs, a.Dir)
 		}
 	}
-	last := snapshot(dirs)
+	last, lastRange := snapshot(dirs), siteRange(e)
 	t := time.NewTicker(700 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -51,12 +67,10 @@ func Apps(ctx context.Context, e *engine.Engine, onChange func()) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			cur := snapshot(dirs)
-			if !same(last, cur) {
-				last = cur
+			if cur := snapshot(dirs); !same(last, cur) || siteRange(e) != lastRange {
 				// debounce: wait for writes to settle
 				time.Sleep(150 * time.Millisecond)
-				last = snapshot(dirs)
+				last, lastRange = snapshot(dirs), siteRange(e)
 				e.Log.Info("change detected, reloading apps")
 				onChange()
 			}

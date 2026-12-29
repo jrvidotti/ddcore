@@ -118,7 +118,7 @@ load-time checks (6) always run regardless.
    - a state with `docstatus: 1` or `2` requires the DocType to be `submittable`;
    - a transition cannot go from a `docstatus: 1` state to a `docstatus: 0` state, and cannot leave a `docstatus: 2` state — `SaveDoc` always rejects those transitions, so a workflow declaring one could never execute it.
 
-   A hot reload that fails validation keeps the previously loaded definitions; check the server log for the rejection reason.
+   A hot reload that fails validation keeps the previously loaded definitions; the desk shows the reason on every page until a reload succeeds, and the server logs it.
 
 ## Server-side transitions
 

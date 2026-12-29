@@ -258,6 +258,9 @@ range belongs to the site: `ddcore.json` takes the same field, in the same gramm
 - `ddcore init` writes it for the running minor release (and leaves it out on a build that is not
   a release). `ddcore new-app` in a site that declares it gives the new app no range of its own,
   only a comment pointing at `ddcore.json`.
+- `ddcore dev` and `ddcore mcp` read it again on each reload, and a change to it in `ddcore.json`
+  is itself a reason to reload, so a `git pull` that raises it is noticed. Every other setting in
+  the file is read once, when the process starts.
 - It is checked on every load, next to each app's range and by the same rules below; its refusal
   is `site requires ddcore >=0.20.0 <0.21.0 (ddcore.json), but this binary is 0.21.0`, and an
   invalid one is `ddcore.json declares an invalid ddcore range …`.
@@ -292,7 +295,8 @@ range belongs to the site: `ddcore.json` takes the same field, in the same gramm
   `doctor`, `test`, `export`, `mcp`), `dev`'s hot reload, and the MCP tools that reload — `reload`,
   `validate_meta`, `migrate`, `scaffold_doctype`, `extend_doctype`, `i18n_extract`, `set_translations`.
 - A binary outside the range **refuses to load**: the command fails, and `dev` and `mcp` keep serving
-  the last good state. Every problem is named in one error, `incompatible apps: ` followed by them
+  the last good state. A refused reload, for this or any other reason, shows on every page of the
+  desk until one succeeds. Every problem is named in one error, `incompatible apps: ` followed by them
   joined with `; `:
   - `app shop requires ddcore >=0.14.0 <0.16.0, but this binary is 0.16.0`
   - `app shop declares an invalid ddcore range ">= 0.14.0": "" is not a version`

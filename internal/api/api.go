@@ -1939,7 +1939,12 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	tenant, _ := engine.TenantFrom(r.Context())
 	ch := s.E.Events.SubscribeIn(user(r), tenant, s.eventAuthorizer(r.Context(), user(r)))
 	defer s.E.Events.Unsubscribe(ch)
-	fmt.Fprintf(w, "event: hello\ndata: {}\n\n")
+	hello := map[string]any{}
+	if re := s.E.ReloadError(); re != nil {
+		hello["reloadError"] = re
+	}
+	b, _ := json.Marshal(hello)
+	fmt.Fprintf(w, "event: hello\ndata: %s\n\n", b)
 	fl.Flush()
 	tick := time.NewTicker(25 * time.Second)
 	defer tick.Stop()

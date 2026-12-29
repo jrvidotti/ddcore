@@ -14,6 +14,8 @@
   import Dialogs from "$lib/components/Dialogs.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import UserMenuItems from "$lib/components/UserMenuItems.svelte";
+  import ReloadErrorBanner from "$lib/components/ReloadErrorBanner.svelte";
+  import { setReloadError } from "$lib/reload-error.svelte";
   import ImpersonationBanner from "$lib/components/ImpersonationBanner.svelte";
   import { avatarInitial } from "$lib/components/views/card-avatar";
   import TenantMismatch from "$lib/components/TenantMismatch.svelte";
@@ -173,6 +175,11 @@
         startNotifications();
         startPendingTasks();
         subscribe("maintenance", (p) => setMaintenance(p));
+        // `hello` opens every connection, so a desk opened after the refusal shows it and one
+        // whose server was restarted on the right binary drops it
+        subscribe("hello", (p) => setReloadError(p?.reloadError));
+        subscribe("reload_error", (p) => setReloadError(p));
+        subscribe("reload", () => setReloadError(null));
         connectEvents(async () => { clearMetaCache(); const nb = await loadBoot(); await loadAppIncludes(deskIncludeApps(nb), nb.loaded, "desk"); toast(__("Apps reloaded"), { indicator: "blue", timeout: 2000 }); });
       }
       ensureTenantParam();
@@ -262,6 +269,7 @@
           </div>
         </div>
       </header>
+      <ReloadErrorBanner />
       <ImpersonationBanner />
       {#if maintenance.enabled}
         <div class="maintenance-banner" role="status">

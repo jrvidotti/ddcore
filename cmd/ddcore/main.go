@@ -160,6 +160,10 @@ func engineConfig(cfg *config.File, o loadOpts) (engine.Config, error) {
 		Auth: cfg.Auth, Ops: cfg.Ops, LogJSON: logJSON(out), LogOut: out, Mail: cfg.Mail, Webhooks: cfg.Webhooks, Storage: cfg.Storage, SiteURL: cfg.PublicURL(), TrustProxy: cfg.TrustProxy, ClientIPHeader: cfg.ClientIPHeader, CORS: cfg.CORS, Login: cfg.Login, Feedback: cfg.Feedback, AI: cfg.AI, OIDC: cfg.OIDC, MCP: cfg.MCP, Portal: cfg.Portal, Map: cfg.Map,
 		EnforceMaintenance: o.EnforceMaintenance, AllowOlderBinary: config.AllowOlderBinaryFromEnv(), AdminPassword: cfg.AdminPassword, DeferDB: o.DeferDB,
 	}
+	if o.Dev {
+		// `dev` and `mcp` reload the apps, and a pull may raise the range with them
+		ec.DDCoreFile = cfg.Path
+	}
 	if o.NoDB {
 		ec.DSN = ""
 	}
@@ -457,7 +461,7 @@ func cmdServe(args []string, dev bool) error {
 		go watch.Apps(ctx, e, func() {
 			if err := e.Load(); err != nil {
 				e.Log.Error("reload failed", "err", err)
-				e.Events.Publish(engine.Event{Name: "reload_error", SiteWide: true, Payload: map[string]any{"error": err.Error()}})
+				e.ReloadFailed(err)
 				return
 			}
 			if *autoMigrate {

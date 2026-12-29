@@ -34,11 +34,15 @@ type Config struct {
 	Apps []js.App // in load order; core is prepended automatically
 	// DDCore is the site's range of ddcore releases (ddcore.json `ddcore`),
 	// checked on every load next to each app's own. Empty checks nothing.
-	DDCore    string
-	Workers   int // job workers
-	Scheduler bool
-	Dev       bool
-	Test      bool // include *.test.ts and mark runtime as test
+	DDCore string
+	// DDCoreFile, when set, is the ddcore.json the range is read from again on
+	// each load, in place of DDCore: a development process outlives a `git
+	// pull` that raises it. The other settings still need a restart.
+	DDCoreFile string
+	Workers    int // job workers
+	Scheduler  bool
+	Dev        bool
+	Test       bool // include *.test.ts and mark runtime as test
 	// Tenancy is ddcore.json's `tenancy`: several tenants in one database.
 	Tenancy bool
 	// TenantRole is DDCORE_TENANT_ROLE; empty means db.DefaultTenantRole.
@@ -307,6 +311,8 @@ type Engine struct {
 	extDBMu sync.Mutex
 	extDB   map[string]*extPool
 	maint   maintenanceCache
+	// reloadErr is why the last hot reload was refused; see ReloadFailed.
+	reloadErr atomic.Pointer[ReloadError]
 	// cacheListening, when set, is called each time WatchCache starts
 	// listening: how a test knows a broadcast will reach it.
 	cacheListening func()
@@ -561,6 +567,7 @@ func (e *Engine) Load() error {
 	// nothing below may fail: the swap installs st's pool, and an error
 	// returned after it would leave callers thinking the old state stands
 	old := e.cur.Swap(st)
+	e.reloadErr.Store(nil)
 	if old != nil && old.Pool != nil {
 		// runtimes still in use return to the old pool and are discarded there
 		old.Pool.Close()
@@ -578,8 +585,17 @@ func (e *Engine) Load() error {
 // publishing it.
 func (e *Engine) buildState() (_ *State, err error) {
 	apps := append([]js.App{CoreApp()}, e.Cfg.Apps...)
+	site, err := e.siteRange()
+	if err != nil {
+		return nil, err
+	}
 	pool, snap, bundles, err := e.buildPool(apps)
 	if err != nil {
+		// apps written for another release may not even compile on this one:
+		// the range is the cause, and the error that says what to do
+		if _, cerr := checkCoreCompat(&Snapshot{}, site, Version); cerr != nil {
+			return nil, cerr
+		}
 		return nil, err
 	}
 	// every error return below closes the pool it built
@@ -591,7 +607,7 @@ func (e *Engine) buildState() (_ *State, err error) {
 	if err := checkAppNames(apps, snap); err != nil {
 		return nil, err
 	}
-	if skipped, err := checkCoreCompat(snap, e.Cfg.DDCore, Version); err != nil {
+	if skipped, err := checkCoreCompat(snap, site, Version); err != nil {
 		return nil, err
 	} else if skipped {
 		e.Log.Warn("core version is not a release; ddcore ranges are not enforced", "version", Version)
