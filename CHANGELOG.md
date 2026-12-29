@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.8 — 2026-12-29
+
 ### Changed
 
 - **A list keeps each text on one line.** A Data, Link or other text column too long for the space the table has is cut with an
