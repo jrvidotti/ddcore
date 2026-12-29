@@ -14,6 +14,16 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A form can highlight one button and keep Save.** `frm.addButton(label, fn, { primary: true })` draws it as primary, beside
+  Save; `{ group }` names the menu, and a text still does. See `form-api`. (#208)
+
+### Changed
+
+- **A form's header keeps its actions together.** Beside a long title they go to the next row as a block, aligned to the
+  right, where they used to split between the two rows. On a phone their menus no longer open past the left edge. (#208)
+
 ## 0.35.6 — 2026-12-28
 
 ### Changed

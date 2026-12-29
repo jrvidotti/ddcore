@@ -422,8 +422,9 @@ export class FormController {
   }
 
   // ------------------------------------------------------------- ui api
-  addButton(label: string, action: () => any, group?: string) {
-    if (!this.buttons.find((b) => b.label === label && b.group === group)) this.buttons.push({ label, action, group });
+  addButton(label: string, action: () => any, opts?: string | { group?: string; primary?: boolean }) {
+    const { group, primary } = typeof opts === "string" ? { group: opts, primary: undefined } : opts ?? {};
+    if (!this.buttons.find((b) => b.label === label && b.group === group)) this.buttons.push({ label, action, group, ...(primary ? { primary } : {}) });
     return this;
   }
   removeButton(label: string) { this.buttons = this.buttons.filter((b) => b.label !== label); }

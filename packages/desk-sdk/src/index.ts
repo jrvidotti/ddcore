@@ -79,7 +79,12 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
   toggleDisplay(fieldname: string, show: boolean): void;
   toggleReqd(fieldname: string, reqd: boolean): void;
   toggleEnable(fieldname: string, enable: boolean): void;
-  addButton(label: string, action: () => any, group?: string): this;
+  /**
+   * puts an action on the document in the header: in the menu `group` (a text says the group
+   * alone), or as a button of its own. `primary` highlights the button and puts it beside Save,
+   * which stays, or highlights the menu it is in.
+   */
+  addButton(label: string, action: () => any, opts?: string | { group?: string; primary?: boolean }): this;
   removeButton(label: string): void;
   /**
    * points the header's back button (the chevron left of the title) at `path`, with `label`

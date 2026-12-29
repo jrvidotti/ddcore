@@ -14,6 +14,7 @@
   import { formBackTarget } from "./form-back";
   import { lastListHref } from "$lib/list-memory";
   import Spinner from "./Spinner.svelte";
+  import { anchored } from "$lib/controls/floating";
   import FormBanner from "./FormBanner.svelte";
   import { __, __in, boot } from "$lib/boot.svelte";
   import { showError, confirm, dialog, prompt, toast, escapeHtml } from "$lib/ui.svelte";
@@ -477,6 +478,8 @@
     return g;
   });
   let openGroup = $state("");
+  /** Lines a menu up with the right of its button, but never past the window's edge, as it would on a phone. */
+  const inWindow = (menu: HTMLElement) => anchored(menu, { anchor: menu.parentElement, align: "end", gap: 0 });
   const visibleSection = (s: Section) => !s.dependsOn || frm!.isFieldVisible({ fieldtype: "Section Break", dependsOn: s.dependsOn });
 </script>
 
@@ -513,96 +516,98 @@
           {#if frm.isDirty && !frm.isNew}<span class="indicator orange">{__("Not saved")}</span>{/if}
         </h1>
       </div>
-      <span class="spacer"></span>
-      {#if stale}<button class="btn" onclick={() => { stale = false; frm?.reload(); }}><Icon name="refresh-cw" size={14} />{__("Changed by someone else — reload")}</button>{/if}
-      {#each frm.indicators as ind}<span class="indicator {ind.color}">{ind.label}</span>{/each}
-      {#each [...groups] as [group, buttons]}
-        {#if group}
-          <div class="dropdown">
-            <button class="btn" class:primary={buttons[0].primary} onclick={() => (openGroup = openGroup === group ? "" : group)}>{group} <Icon name="chevron-down" size={14} /></button>
-            {#if openGroup === group}
-              <div class="menu" role="menu" tabindex="-1">
-                {#each buttons as b}<button onclick={() => { openGroup = ""; b.action(); }}>{b.label}</button>{/each}
-              </div>
-            {/if}
-          </div>
-        {:else}
-          {#each buttons as b}<button class="btn" onclick={b.action}>{b.label}</button>{/each}
-        {/if}
-      {/each}
-      {#if !frm.isNew}
-        <button class="btn icon" title={__("Print")} onclick={openPrint} aria-label={__("Print")}><Icon name="printer" /></button>
-        <div class="dropdown">
-          <button class="btn icon" onclick={() => (menuOpen = !menuOpen)} aria-label="Menu"><Icon name="more-horizontal" /></button>
-          {#if menuOpen}
-            <div class="menu" role="menu" tabindex="-1">
-              <button onclick={() => { menuOpen = false; openPrint(); }}>{__("Print")}</button>
-              <button onclick={() => { menuOpen = false; frm?.reload(); }}>{__("Reload")}</button>
-              {#if !frm.isSingle && frm.perm.create}<button onclick={() => { menuOpen = false; duplicate(); }}>{__("Duplicate")}</button>{/if}
-              {#if frm.meta.doctype.allowRename && frm.perm.write && frm.docstatus === 0}<button onclick={() => { menuOpen = false; rename(); }}>{__("Rename")}</button>{/if}
-              {#if canMerge({ isNew: frm.isNew, allowRename: frm.meta.doctype.allowRename, perm: frm.perm, docstatus: frm.docstatus })}<button onclick={() => { menuOpen = false; mergeInto(); }}>{__("Merge into…")}</button>{/if}
-              {#if !frm.isSingle && frm.perm.delete && frm.docstatus !== 1}<button class="danger" style="color:var(--red)" onclick={() => { menuOpen = false; remove(); }}>{__("Delete")}</button>{/if}
-              <button onclick={() => { menuOpen = false; openShortcutsHelp(); }} style="display:flex;align-items:center;justify-content:space-between">
-                <span>{__("Keyboard shortcuts")}</span>
-                <kbd class="kbd">?</kbd>
-              </button>
+      <div class="page-actions">
+        {#if stale}<button class="btn" onclick={() => { stale = false; frm?.reload(); }}><Icon name="refresh-cw" size={14} />{__("Changed by someone else — reload")}</button>{/if}
+        {#each frm.indicators as ind}<span class="indicator {ind.color}">{ind.label}</span>{/each}
+        {#each [...groups] as [group, buttons]}
+          {#if group}
+            <div class="dropdown">
+              <button class="btn" class:primary={buttons.some((b) => b.primary)} onclick={() => (openGroup = openGroup === group ? "" : group)}>{group} <Icon name="chevron-down" size={14} /></button>
+              {#if openGroup === group}
+                <div class="menu" role="menu" tabindex="-1" style="right:auto" use:inWindow>
+                  {#each buttons as b}<button onclick={() => { openGroup = ""; b.action(); }}>{b.label}</button>{/each}
+                </div>
+              {/if}
             </div>
+          {:else}
+            {#each buttons.filter((b) => !b.primary) as b}<button class="btn" onclick={b.action}>{b.label}</button>{/each}
           {/if}
-        </div>
-      {/if}
-      {#if frm.isDirty}<button class="btn" disabled={frm.saving} onclick={discard}>{__("Discard")}</button>{/if}
-      {#if frm.workflow?.actions && frm.workflow.actions.length > 0 && !frm.isNew}
-        {#if frm.workflow.actions.length > 2}
+        {/each}
+        {#if !frm.isNew}
+          <button class="btn icon" title={__("Print")} onclick={openPrint} aria-label={__("Print")}><Icon name="printer" /></button>
           <div class="dropdown">
-            <button class="btn primary" disabled={frm.saving || frm.isDirty} onclick={() => (workflowMenuOpen = !workflowMenuOpen)}>{__("Actions")} <Icon name="chevron-down" size={14} /></button>
-            {#if workflowMenuOpen}
-              <div class="menu" role="menu" tabindex="-1">
-                {#each frm.workflow.actions as act}
-                  <button onclick={async () => {
-                    workflowMenuOpen = false;
-                    await handleWorkflowAction(act.action);
-                  }}>{__(act.action)}</button>
-                {/each}
+            <button class="btn icon" onclick={() => (menuOpen = !menuOpen)} aria-label="Menu"><Icon name="more-horizontal" /></button>
+            {#if menuOpen}
+              <div class="menu" role="menu" tabindex="-1" style="right:auto" use:inWindow>
+                <button onclick={() => { menuOpen = false; openPrint(); }}>{__("Print")}</button>
+                <button onclick={() => { menuOpen = false; frm?.reload(); }}>{__("Reload")}</button>
+                {#if !frm.isSingle && frm.perm.create}<button onclick={() => { menuOpen = false; duplicate(); }}>{__("Duplicate")}</button>{/if}
+                {#if frm.meta.doctype.allowRename && frm.perm.write && frm.docstatus === 0}<button onclick={() => { menuOpen = false; rename(); }}>{__("Rename")}</button>{/if}
+                {#if canMerge({ isNew: frm.isNew, allowRename: frm.meta.doctype.allowRename, perm: frm.perm, docstatus: frm.docstatus })}<button onclick={() => { menuOpen = false; mergeInto(); }}>{__("Merge into…")}</button>{/if}
+                {#if !frm.isSingle && frm.perm.delete && frm.docstatus !== 1}<button class="danger" style="color:var(--red)" onclick={() => { menuOpen = false; remove(); }}>{__("Delete")}</button>{/if}
+                <button onclick={() => { menuOpen = false; openShortcutsHelp(); }} style="display:flex;align-items:center;justify-content:space-between">
+                  <span>{__("Keyboard shortcuts")}</span>
+                  <kbd class="kbd">?</kbd>
+                </button>
               </div>
             {/if}
           </div>
-        {:else}
-          {#each frm.workflow.actions as act, i}
-            <button class="btn" class:primary={i === 0} disabled={frm.saving || frm.isDirty} onclick={() => handleWorkflowAction(act.action)}>{__(act.action)}</button>
-          {/each}
         {/if}
-      {/if}
-      {#if frm.primaryAction}
-        {#if frm.isTool}
-          <button class="btn primary" onclick={frm.primaryAction.action} title="{frm.primaryAction.label} ({modKey}+S)">{frm.primaryAction.label}<kbd class="btn-kbd">{modKey}S</kbd></button>
-        {:else}
-          <button class="btn primary" onclick={frm.primaryAction.action}>{frm.primaryAction.label}</button>
-        {/if}
-      {:else if frm.isSubmittable}
-        {#if frm.docstatus === 0}
-          {#if frm.isDirty || frm.isNew}
-            {#if !frm.readOnly}
-              <button class="btn primary" disabled={frm.saving} onclick={() => frm?.save()} title="{__('Save')} ({modKey}+S)">{__("Save")}<kbd class="btn-kbd">{modKey}S</kbd></button>
-            {/if}
-          {:else if !frm.workflow && frm.perm.submit}
-            <button class="btn primary" disabled={frm.saving} onclick={async () => (await confirm(__("Submit {0} permanently?", [title]), __("Submit"))) && frm?.submit()}>{__("Submit")}</button>
+        {#if frm.isDirty}<button class="btn" disabled={frm.saving} onclick={discard}>{__("Discard")}</button>{/if}
+        {#if frm.workflow?.actions && frm.workflow.actions.length > 0 && !frm.isNew}
+          {#if frm.workflow.actions.length > 2}
+            <div class="dropdown">
+              <button class="btn primary" disabled={frm.saving || frm.isDirty} onclick={() => (workflowMenuOpen = !workflowMenuOpen)}>{__("Actions")} <Icon name="chevron-down" size={14} /></button>
+              {#if workflowMenuOpen}
+                <div class="menu" role="menu" tabindex="-1" style="right:auto" use:inWindow>
+                  {#each frm.workflow.actions as act}
+                    <button onclick={async () => {
+                      workflowMenuOpen = false;
+                      await handleWorkflowAction(act.action);
+                    }}>{__(act.action)}</button>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          {:else}
+            {#each frm.workflow.actions as act, i}
+              <button class="btn" class:primary={i === 0} disabled={frm.saving || frm.isDirty} onclick={() => handleWorkflowAction(act.action)}>{__(act.action)}</button>
+            {/each}
           {/if}
-        {:else if frm.docstatus === 1}
-          {#if frm.isDirty}
-            {#if !frm.readOnly}
-              <button class="btn primary" disabled={frm.saving} onclick={() => frm?.save()} title="{__('Update')} ({modKey}+S)">{__("Update")}<kbd class="btn-kbd">{modKey}S</kbd></button>
-            {/if}
-          {:else if !frm.workflow && frm.perm.cancel}
-            <button class="btn" disabled={frm.saving} onclick={async () => (await confirm(__("Cancel {0}?", [title]), __("Cancel"), { destructive: true })) && frm?.cancel()}>{__("Cancel")}</button>
+        {/if}
+        {#each (groups.get("") || []).filter((b) => b.primary) as b}<button class="btn primary" onclick={b.action}>{b.label}</button>{/each}
+        {#if frm.primaryAction}
+          {#if frm.isTool}
+            <button class="btn primary" onclick={frm.primaryAction.action} title="{frm.primaryAction.label} ({modKey}+S)">{frm.primaryAction.label}<kbd class="btn-kbd">{modKey}S</kbd></button>
+          {:else}
+            <button class="btn primary" onclick={frm.primaryAction.action}>{frm.primaryAction.label}</button>
           {/if}
-        {:else if frm.perm.amend}
-          <button class="btn primary" onclick={() => frm?.amend()}>{__("Amend")}</button>
+        {:else if frm.isSubmittable}
+          {#if frm.docstatus === 0}
+            {#if frm.isDirty || frm.isNew}
+              {#if !frm.readOnly}
+                <button class="btn primary" disabled={frm.saving} onclick={() => frm?.save()} title="{__('Save')} ({modKey}+S)">{__("Save")}<kbd class="btn-kbd">{modKey}S</kbd></button>
+              {/if}
+            {:else if !frm.workflow && frm.perm.submit}
+              <button class="btn primary" disabled={frm.saving} onclick={async () => (await confirm(__("Submit {0} permanently?", [title]), __("Submit"))) && frm?.submit()}>{__("Submit")}</button>
+            {/if}
+          {:else if frm.docstatus === 1}
+            {#if frm.isDirty}
+              {#if !frm.readOnly}
+                <button class="btn primary" disabled={frm.saving} onclick={() => frm?.save()} title="{__('Update')} ({modKey}+S)">{__("Update")}<kbd class="btn-kbd">{modKey}S</kbd></button>
+              {/if}
+            {:else if !frm.workflow && frm.perm.cancel}
+              <button class="btn" disabled={frm.saving} onclick={async () => (await confirm(__("Cancel {0}?", [title]), __("Cancel"), { destructive: true })) && frm?.cancel()}>{__("Cancel")}</button>
+            {/if}
+          {:else if frm.perm.amend}
+            <button class="btn primary" onclick={() => frm?.amend()}>{__("Amend")}</button>
+          {/if}
+        {:else if !frm.readOnly && !frm.isTool && (frm.perm.write || (!frm.isSingle && frm.isNew && frm.perm.create))}
+          {#if !frm.workflow || frm.isDirty || frm.isNew}
+            <button class="btn primary" disabled={frm.saving || (!frm.isDirty && !frm.isNew)} onclick={() => frm?.save()} title="{__('Save')} ({modKey}+S)">{__("Save")}<kbd class="btn-kbd">{modKey}S</kbd></button>
+          {/if}
         {/if}
-      {:else if !frm.readOnly && !frm.isTool && (frm.perm.write || (!frm.isSingle && frm.isNew && frm.perm.create))}
-        {#if !frm.workflow || frm.isDirty || frm.isNew}
-          <button class="btn primary" disabled={frm.saving || (!frm.isDirty && !frm.isNew)} onclick={() => frm?.save()} title="{__('Save')} ({modKey}+S)">{__("Save")}<kbd class="btn-kbd">{modKey}S</kbd></button>
-        {/if}
-      {/if}
+      </div>
     </div>
 
     <SharedNotice shared={frm.meta.doctype.shared} />

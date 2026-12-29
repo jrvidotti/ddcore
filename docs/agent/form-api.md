@@ -28,7 +28,7 @@ defineForm<Entry>("Entry", {
 `setDfProperty(field, prop, value)` (`hidden`, `readOnly`, `reqd`, `label`, `description`, `options`, `width`, `rows`, `cannotAddRows`, `cannotDeleteRows`,
 `gridSort`, `gridSortable`, `gridExport`, `gridSelect`, `gridFilters`, `gridSearch`, `gridIndex`, `hideLabel`, `reportFilters`, and a Table's `loading`, see "A grid a script fills"), `refreshField(field)` (re-runs a Report field's report),
 `setGridDfProperty(table, childField, prop, value)` (see "Grids: columns a script hides or relabels"), `setBanner(message | null, { color, actions })` (see "A notice at the top of the form"),
-`setQuery(field, () => ({ filters, first, firstLabel }))`, `toggleDisplay/toggleReqd/toggleEnable`, `addButton(label, fn, group)`, `removeButton`,
+`setQuery(field, () => ({ filters, first, firstLabel }))`, `toggleDisplay/toggleReqd/toggleEnable`, `addButton(label, fn, group | { group, primary })`, `removeButton` (see "Buttons in the header"),
 `setBackRoute(path | null, label?)` (see "The back button"),
 `setPrimaryAction(label, fn)`, `setInnerGroupAsPrimary(group)`, `addIndicator(label, colour)`, `addChild(table, values)`, `removeChild(table, idx)`,
 `setRowValue(table, row | rowId, field | {..}, value)`,
@@ -194,6 +194,22 @@ function runs at each search: what a script looked up meanwhile is used by the n
 
 `frm.setDfProperty(link, "quickCreate", false)` leaves out the **+** inside the input, for a field
 with its own button to register the target.
+
+### Buttons in the header
+
+`addButton` puts an action on the document. With a group it goes into that menu; without one it is
+a button of its own. Past three or four actions, put them in menus and leave out only what the
+reader is expected to do next, highlighted:
+
+```ts
+frm.addButton(__("Link to Order"), () => link(frm), __("Order"));
+frm.addButton(__("Unlink"), () => unlink(frm), __("Order"));
+frm.addButton(__("Confirm Suggestion"), () => confirm(frm), { primary: true });
+```
+
+A `primary` button stands beside Save, which stays. `setPrimaryAction` is for a form with no Save
+to keep, since it takes its place. In a group, `primary` highlights the menu, as
+`setInnerGroupAsPrimary(group)` does.
 
 ### Buttons on a field
 
