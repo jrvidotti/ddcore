@@ -799,6 +799,7 @@ defineListView("Entry", {
   plainLinks: ["contract"],             // Link columns shown as the title in text, not as a link
   cellLinks: { open_count: (v, row) => "/app/Finance/Entry?contract=" + encodeURIComponent(row.id) }, // a cell that links elsewhere
   rangeFilters: ["due_date"],           // a Date or Datetime filtered by a from and a to day
+  filterQueries: { contract: () => ({ filters: { active: 1 } }) }, // what a Link filter offers
 });
 ```
 
@@ -821,6 +822,15 @@ filter `["<Child>.<link>", "=", value]`. The User list filters by role this way:
 
 ```ts
 { fieldname: "roles", fieldtype: "Table", label: "Roles", options: "Has Role", inStandardFilter: true }
+```
+
+`filterQueries` limits what the Link of a standard filter offers, a table's included, with the answer `frm.setQuery` takes
+(`filters`, `first`, `firstLabel`; see "The options a Link lists first"). It runs at each search and may return a promise. Only
+the choices are limited: a value that came in the URL is still applied, and the reader's permissions hold as usual.
+
+```ts
+// the documents are all of a head office, so the branches would find nothing
+defineListView<Invoice>("Invoice", { filterQueries: { supplier: () => ({ filters: { is_head_office: 1 } }) } });
 ```
 
 The search box matches, as a substring, the id, the `titleField`, the `searchFields`, the Links

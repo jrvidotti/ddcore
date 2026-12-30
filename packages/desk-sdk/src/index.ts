@@ -759,6 +759,11 @@ export interface ListViewOptions<T extends BaseDoc = BaseDoc> {
    */
   filterOptions?: Partial<Record<keyof T & string, { value: string; label: string; filters: [string, string, any][] }[]>>;
   /**
+   * What the Link of a standard filter offers, keyed by fieldname, as `frm.setQuery` does on a form. It
+   * limits the choices only: the list still filters by the one picked, a value in the URL included.
+   */
+  filterQueries?: Partial<Record<keyof T & string, () => LinkQuery | Promise<LinkQuery>>>;
+  /**
    * Date and Datetime fields filtered by a from and a to day instead of a single one, each
    * shown in the filter card (standard filter or not). Either side may be left empty; the URL
    * carries `field=from..to`, and a bare day still means that day alone.

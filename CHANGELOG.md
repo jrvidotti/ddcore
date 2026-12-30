@@ -14,6 +14,11 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **A list can limit what a Link filter offers.** `defineListView(…, { filterQueries: { supplier: () => ({ filters }) } })`
+  takes the answer `frm.setQuery` takes, for a standard filter that is a Link or a table of Links. See `form-api`. (#212)
+
 ## 0.35.9 — 2026-12-30
 
 ### Changed
