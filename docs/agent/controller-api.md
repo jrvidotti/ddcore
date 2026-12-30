@@ -137,6 +137,10 @@ A DocType has **one** controller, its owner's: `defineController` from a second 
 someone else's DocType use `docEvents`, and `extendDoctype` for fields, properties and permissions — its
 `hasPermission` and `permissionQuery` chain with the owner's (any denial wins, filters are AND-ed). See `extending`.
 
+`hasPermission` is asked about each action when a document is read for the form, not only when the action is done: a
+document it denies `write` on opens read-only and without Save (`frm.perm`, see "Permissions on the document" in
+`form-api`). Keep it quick and free of side effects.
+
 Every message a person reads goes through `_()`, and the key is its English text. See `i18n`.
 
 ## The document (`doc`)

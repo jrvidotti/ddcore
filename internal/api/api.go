@@ -2341,11 +2341,34 @@ const (
 	outTitles
 )
 
-// docOut readies a document for the client: it adds the computed fields, then
-// redacts what the user may not read. parts adds the steps an endpoint offers
-// beyond that. The single-document endpoints all end here, so a new one gets
+// enrichPerm attaches "_perm", the actions the acting user may do to this
+// document, which the desk draws its form from (#211). A document not saved
+// yet (an amendment) has none, and a child row follows its parent.
+func enrichPerm(c *engine.Ctx, doctype string, doc engine.Doc) error {
+	if doc == nil {
+		return nil
+	}
+	// one a client sent back is not an answer
+	delete(doc, "_perm")
+	d, err := c.St.DocType(doctype)
+	if err != nil {
+		return err
+	}
+	if d.IsChild || !d.IsSingle && doc["__islocal"] == true {
+		return nil
+	}
+	doc["_perm"] = c.DocPermissions(d, doc)
+	return nil
+}
+
+// docOut readies a document for the client: it adds the user's permissions on
+// it and the computed fields, then redacts what the user may not read. parts
+// adds the steps an endpoint offers beyond that. The single-document endpoints all end here, so a new one gets
 // redaction by construction.
 func (s *Server) docOut(c *engine.Ctx, doctype string, doc engine.Doc, parts docOutParts) (any, error) {
+	if err := enrichPerm(c, doctype, doc); err != nil {
+		return nil, err
+	}
 	if parts&outWorkflow != 0 {
 		if err := s.enrichWorkflow(c, doctype, doc); err != nil {
 			return nil, err

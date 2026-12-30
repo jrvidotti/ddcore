@@ -53,6 +53,11 @@ export interface Frm<T extends BaseDoc = BaseDoc> {
   /** whether there is something unsaved; always `false` on a tool Single until it calls `markClean` */
   readonly isDirty: boolean;
   readonly docstatus: number;
+  /**
+   * what the user may do: on a saved document `write`, `delete`, `submit`, `cancel`, `amend` and
+   * `share` are the answers for that document (owner, shares, workflow state, the controller's
+   * `hasPermission`, scopes); the rest, and all of a new document's, are the DocType's
+   */
   readonly perm: Record<string, boolean>;
   isNewDoc(): boolean;
   getValue(field: string): any;

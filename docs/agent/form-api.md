@@ -51,6 +51,21 @@ defineForm("Chat Session", {
 `isNew` is always `false` on a Single: before its first save the form already holds the declared
 defaults, which are the settings in effect.
 
+### Permissions on the document
+
+`frm.perm` says what the user may do. On a saved document `write`, `delete`, `submit`, `cancel`,
+`amend` and `share` are the server's answers for **that document**, after its owner (`ifOwner`), its
+shares, its workflow state, the controller's `hasPermission` (an extension's too) and the user's
+scopes. `create`, `export` and the rest, and everything on a new document, are the DocType's, as in
+`frm.meta.permissions`.
+
+The form follows it by itself: with `write` denied the fields are read-only and there is no Save, and
+Delete, Submit, Cancel, Amend and Rename show only when they are allowed. A rule in `hasPermission`
+needs no copy in the form script.
+
+The answers come with the document, as `_perm` (see "HTTP API" in `cli`), and are renewed on each
+save, transition, reload and `frm.call` that reloads. They are not part of `frm.doc`.
+
 ### Calling a controller method
 
 `await frm.call(method, args, { reload })` resolves to what the method returned. `reload` defaults

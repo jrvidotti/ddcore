@@ -48,7 +48,13 @@ export default defineDoctype({ name: "Shared Note", idGeneration: { field: "titl
 
 func setupSharesAPI(t *testing.T) *env {
 	t.Helper()
-	x := setupApp(t, sharesAPIApp(t))
+	return setupSharesAPIIn(t, sharesAPIApp(t))
+}
+
+// setupSharesAPIIn is setupSharesAPI over the app in appDir.
+func setupSharesAPIIn(t *testing.T, appDir string) *env {
+	t.Helper()
+	x := setupApp(t, appDir)
 	x.asAdmin(func(c *engine.Ctx) error {
 		for email, roles := range map[string][]any{
 			shareEditorUser: {map[string]any{"role": "Note Editor"}},

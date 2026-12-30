@@ -100,6 +100,7 @@ npm. `DDCORE_TEST_DSN` points at the disposable database the tests use.
 - `GET /api/resource/<DocType>?filters=[...]&fields=[...]&order_by=&limit=&start=&with_count=1` (`limit` left out is 20; `limit=0` is every row; a negative or non-numeric one is a `ValidationError`)
 - `POST /api/resource/<DocType>` (insert), `GET/PUT/DELETE /api/resource/<DocType>/<id>`
 - `POST /api/resource/<DocType>/<id>/<submit|cancel|amend|rename|method>` (rename body: `{ "id": "<new id>" }`; `{ "id": "<existing id>", "merge": true }` merges into that document instead, and `merge_preview` with `{ "id": "<existing id>" }` reports what a merge would move without doing it — see "Merging duplicates" in `controller-api`)
+- A saved document answered by the three lines above carries `_perm`: `{ write, delete, submit, cancel, amend, share }`, what the caller may do to **that** document (`GET /api/meta/<DocType>` answers for the DocType). A list does not carry it, and one sent back in a body is ignored
 - `POST /api/method/<app.folder.file.fn>` (whitelisted); `OPTIONS` answers a CORS preflight for a method with `cors: true` (see `controller-api`)
 - `GET /<prefix>/…` — an app's static site, when `www` in `defineApp` declares the prefix (see `www`); `GET /` redirects to the one that sets `root: true`, and opens the desk otherwise
 - `GET /api/meta/<DocType>`, `/api/boot`, `/api/search/link?doctype=&txt=`, `/api/search/global?txt=&limit=` (see `search`), `/api/report/<name>`, `/api/events` (SSE), `POST /api/upload`

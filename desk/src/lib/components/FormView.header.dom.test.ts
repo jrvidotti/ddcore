@@ -2,12 +2,12 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The header's actions: one button highlighted beside Save, and all of them in one block (#208).
-const h = vi.hoisted(() => ({ refresh: (_frm: any): any => {} }));
+const h = vi.hoisted(() => ({ refresh: (_frm: any): any => {}, perm: undefined as Record<string, boolean> | undefined }));
 vi.mock("$app/state", () => ({ page: { params: {}, url: new URL("http://x/app/invoice/INV-1"), state: {} } }));
 vi.mock("$app/navigation", () => ({ goto: vi.fn(), beforeNavigate: () => {} }));
 vi.mock("$lib/events", () => ({ subscribe: () => () => {} }));
 vi.mock("$lib/boot.svelte", () => ({ __: (s: string) => s, boot: { data: { user: "ann", doctypes: {}, workspaces: [] } }, currentWsPrefix: () => "/app" }));
-vi.mock("$lib/api", () => ({ api: { getSingle: async () => ({ doctype: "Invoice Settings", id: "singleton" }) } }));
+vi.mock("$lib/api", () => ({ api: { getSingle: async () => ({ doctype: "Invoice Settings", id: "singleton", ...(h.perm && { _perm: h.perm }) }) } }));
 vi.mock("$lib/meta", async (orig) => ({
   ...(await orig<any>()),
   getMeta: async () => ({
@@ -34,7 +34,7 @@ async function open(refresh: (frm: any) => any) {
   return target.querySelector(".page-head")!;
 }
 const labelled = (head: Element, text: string) => [...head.querySelectorAll("button")].find((b) => b.textContent!.includes(text))!;
-afterEach(() => close());
+afterEach(() => { close(); h.perm = undefined; });
 
 describe("the header's actions", () => {
   it("highlights a single button beside Save, which stays", async () => {
@@ -62,5 +62,11 @@ describe("the header's actions", () => {
     const block = head.querySelector(".page-actions")!;
     for (const s of ["Check", "Order", "Save"]) expect(block.contains(labelled(head, s))).toBe(true);
     expect(block.querySelector("h1")).toBeNull();
+  });
+
+  it("has no Save on a document the user may not write (#211)", async () => {
+    h.perm = { write: false };
+    const head = await open(() => {});
+    expect(labelled(head, "Save")).toBeUndefined();
   });
 });

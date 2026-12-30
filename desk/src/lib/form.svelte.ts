@@ -102,6 +102,8 @@ export class FormController {
   original = $state("");
   /** The document as last loaded from the server: what a setOnlyOnce field is held to. */
   saved = $state.raw<any>({});
+  /** What the user may do to this document, as the server last answered; null when it did not say. */
+  private docPerm = $state.raw<Record<string, boolean> | null>(null);
   meta: Meta;
   doctype: string;
   /**
@@ -155,6 +157,7 @@ export class FormController {
     this.meta = meta;
     this.doctype = meta.doctype.name;
     if (doc?._linkTitles) registerTitles(doc._linkTitles);
+    doc = this.takePerm(doc);
     this.doc = doc;
     this.original = JSON.stringify(doc);
     this.saved = doc ? JSON.parse(this.original) : {};
@@ -204,7 +207,24 @@ export class FormController {
     // a saved document (a Single is always saved) without write permission
     return (!this.isNew && !this.perm?.write) || this.docstatus === 2 || (this.docstatus === 1 && !this.meta.doctype.fields.some((f) => f.allowOnSubmit));
   }
-  get perm() { return this.meta.permissions; }
+  /** The DocType's permissions, with those on this very document over them once it is saved (#211). */
+  get perm(): Record<string, boolean> {
+    return this.isNew || !this.docPerm ? this.meta.permissions : { ...this.meta.permissions, ...this.docPerm };
+  }
+  /**
+   * Keeps the permissions the server answered with a document (`_perm`) and
+   * returns it without them: they are not content, to be saved, drafted or
+   * compared. The same document without them (a discard) keeps the ones it had.
+   */
+  private takePerm(doc: any): any {
+    if (!doc?._perm) {
+      if (doc?.id !== this.doc?.id) this.docPerm = null;
+      return doc;
+    }
+    const { _perm, ...rest } = doc;
+    this.docPerm = _perm;
+    return rest;
+  }
 
   field(fieldname: string): Field | undefined {
     const f = this.meta.doctype.fields.find((x) => x.fieldname === fieldname);
@@ -646,6 +666,7 @@ export class FormController {
   loadedAt = 0;
   load(doc: any) {
     if (doc?._linkTitles) registerTitles(doc._linkTitles);
+    doc = this.takePerm(doc);
     this.doc = doc;
     this.original = JSON.stringify(doc);
     this.saved = doc ? JSON.parse(this.original) : {};

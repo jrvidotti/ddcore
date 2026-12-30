@@ -833,21 +833,40 @@ func (c *Ctx) permissionQueryFilters(d *meta.DocType) ([]db.Filter, error) {
 // It also answers for the space: inside a tenant a shared DocType is read
 // only, and the tenant registry is out of reach, as spaceRefusal enforces.
 func (c *Ctx) Permissions(d *meta.DocType) map[string]bool {
+	return c.permissionsOn(d, nil, []string{"read", "write", "create", "delete", "submit", "cancel", "amend", "report", "export", "import", "share"})
+}
+
+// DocPermissions is Permissions for one saved document: what the user can do
+// with doc, once its owner, its shares, its workflow state, the controller's
+// hasPermission and the scopes had their say (#211). It answers for the
+// actions done to a document; the others stay the DocType's.
+func (c *Ctx) DocPermissions(d *meta.DocType, doc Doc) map[string]bool {
+	return c.permissionsOn(d, doc, []string{"write", "delete", "submit", "cancel", "amend", "share"})
+}
+
+// permissionsOn answers each of ptypes on doc, or on the DocType when doc is
+// nil. A check that fails counts as a denial: this only tells the desk what to
+// offer, and the action itself reports the error.
+func (c *Ctx) permissionsOn(d *meta.DocType, doc Doc, ptypes []string) map[string]bool {
 	out := map[string]bool{}
 	readRefused := c.spaceRefusal(d, false, false) != nil
 	writeRefused := c.spaceRefusal(d, true, false) != nil
-	for _, p := range []string{"read", "write", "create", "delete", "submit", "cancel", "amend", "report", "export", "import", "share"} {
+	for _, p := range ptypes {
 		if readRefused || writeRefused && spaceWrites[p] {
 			out[p] = false
 			continue
 		}
-		ok, _ := c.HasPermission(d.Name, p, nil)
+		ok, _ := c.HasPermission(d.Name, p, doc)
 		out[p] = ok
 	}
 	// A DocType only server code creates offers no way to make one, to
 	// Admin either; an amendment is a new document too.
 	if !d.Creatable() {
-		out["create"], out["amend"] = false, false
+		for _, p := range []string{"create", "amend"} {
+			if _, asked := out[p]; asked {
+				out[p] = false
+			}
+		}
 	}
 	return out
 }

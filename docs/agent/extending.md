@@ -73,7 +73,8 @@ Behaviour needs no extension — it already crosses apps:
 
 `hasPermission` and `permissionQuery` above are the chained pair: every denial counts (any `false`
 denies, `undefined` is no opinion) and every filter set is AND-ed. An extension can restrict what
-the host allows, never widen it.
+the host allows, never widen it. The desk's form follows `hasPermission` on the document it shows, so
+a denied `write` opens it read-only; see "Permissions on the document" in `form-api`.
 
 ## Translations
 

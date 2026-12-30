@@ -14,6 +14,14 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **The form follows the permissions on its document.** A document whose `write` is denied by a controller's (or an
+  extension's) `hasPermission`, `ifOwner`, a scope or the workflow state opens read-only and without Save, instead of failing on
+  save; one shared for writing opens editable. Delete, Submit, Cancel, Amend and Rename follow too. `frm.perm` holds the answers
+  for the document, and REST answers them as `_perm` with each saved document. `hasPermission` is now asked about these
+  actions on each read of a document. Nothing to declare; a form script that repeated the rule can drop it. See `form-api`. (#211)
+
 ## 0.35.8 — 2026-12-29
 
 ### Changed
