@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.10 — 2026-12-30
+
 ### Added
 
 - **A list can limit what a Link filter offers.** `defineListView(…, { filterQueries: { supplier: () => ({ filters }) } })`
