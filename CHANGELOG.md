@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.9 — 2026-12-30
+
 ### Changed
 
 - **The form follows the permissions on its document.** A document whose `write` is denied by a controller's (or an
