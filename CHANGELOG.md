@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.12 — 2026-12-31
+
 ### Changed
 
 - **A Check filter on a list has a third state.** A click goes from no filter to yes, to no, and back to no filter, where it
