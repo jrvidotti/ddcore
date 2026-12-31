@@ -15,7 +15,7 @@
   import { notifications } from "$lib/notifications.svelte";
   import { pendingTasks } from "$lib/assignments.svelte";
   import { panels, setSidebarCollapsed } from "$lib/panels.svelte";
-  import { hasDashboard, isActiveLink, systemDoctypes } from "./sidebar";
+  import { activeLinks, hasDashboard, linkPath, systemDoctypes } from "./sidebar";
   import {
     resolveActiveWorkspace,
     rememberWorkspace,
@@ -29,7 +29,6 @@
   let { open = $bindable(true) }: { open?: boolean } = $props();
   const workspaces = $derived((boot.data?.workspaces || []) as WorkspaceItem[]);
   const current = $derived(page.url.pathname);
-  const active = (href: string) => isActiveLink(current, href, workspaces.map((w) => w.name));
 
   let remembered = $state(getRememberedWorkspace());
   const activeWorkspace = $derived(resolveActiveWorkspace({
@@ -86,7 +85,15 @@
   // the workspace's own page, unless the app lists it, or it has nothing to show
   const home = $derived(activeWorkspace ? `/app/${seg(activeWorkspace.name)}` : "");
   const showHome = $derived(!!activeWorkspace && hasDashboard(activeWorkspace)
-    && !(activeWorkspace.sidebar || []).some((it) => isActiveLink(itemHref(it).replace("/app/workspace/", "/app/"), home, [activeWorkspace.name])));
+    && !(activeWorkspace.sidebar || []).some((it) => !itemHref(it).includes("?") && linkPath(itemHref(it), boot.data) === linkPath(home, boot.data)));
+  const coreHref = (name: string) => `/app/${seg(activeWorkspace?.name || "core")}/${seg(name)}`;
+  // the menu's links compete for the page; the footer's are lit on their own
+  const lit = $derived(activeLinks(page.url, [
+    ...(showHome ? [home] : []),
+    ...(activeWorkspace?.sidebar || []).map(itemHref),
+    ...(showCore ? otherDoctypes.map(([name]) => coreHref(name)) : []),
+  ], boot.data));
+  const footLit = $derived(activeLinks(page.url, ["/app/notifications", "/app/todo", ...deskLinks.map((l) => l.href)], boot.data));
   const kind = $derived(spaceKind(boot.data?.site?.tenant));
 </script>
 
@@ -141,12 +148,12 @@
       <Icon name="search" /><span>{__("Search")}</span><kbd class="kbd">{getModifierKey()} K</kbd>
     </button>
     {#if showHome}
-      <a href={home} class:active={active(home)} title={tip(__("Dashboard"))}><Icon name="layout-dashboard" /><span>{__("Dashboard")}</span></a>
+      <a href={home} class:active={lit.has(home)} title={tip(__("Dashboard"))}><Icon name="layout-dashboard" /><span>{__("Dashboard")}</span></a>
     {/if}
     {#if activeWorkspace}
       {#each activeWorkspace.sidebar || [] as it}
         {#if itemHref(it)}
-          <a href={itemHref(it)} class:active={active(itemHref(it))} class:child={!it.icon} title={tip(it.label)} {...newTabAttrs(it)}><Icon name={it.icon || "circle"} size={it.icon ? 16 : 6} /><span>{it.label}</span>{#if it.newTab}<span class="new-tab"><Icon name="external-link" size={12} /></span>{/if}</a>
+          <a href={itemHref(it)} class:active={lit.has(itemHref(it))} class:child={!it.icon} title={tip(it.label)} {...newTabAttrs(it)}><Icon name={it.icon || "circle"} size={it.icon ? 16 : 6} /><span>{it.label}</span>{#if it.newTab}<span class="new-tab"><Icon name="external-link" size={12} /></span>{/if}</a>
         {:else}
           <div class="group">{it.label}</div>
         {/if}
@@ -158,8 +165,7 @@
       </div>
       {#if showCore}
         {#each otherDoctypes as [name, d]}
-          {@const coreHref = `/app/${seg(activeWorkspace?.name || "core")}/${seg(name)}`}
-          <a href={coreHref} class:active={active(coreHref)} title={tip(d.label)}><Icon name={d.icon || "circle"} size={d.icon ? 16 : 6} /><span>{d.label}</span></a>
+          <a href={coreHref(name)} class:active={lit.has(coreHref(name))} title={tip(d.label)}><Icon name={d.icon || "circle"} size={d.icon ? 16 : 6} /><span>{d.label}</span></a>
         {/each}
       {/if}
     {/if}
@@ -167,16 +173,16 @@
   <div class="foot">
     <!-- the person's own inbox, next to their avatar, apart from the workspace's modules -->
     <div class="personal">
-      <a href="/app/notifications" class:active={active("/app/notifications")} title={tip(__("Notifications"))}>
+      <a href="/app/notifications" class:active={footLit.has("/app/notifications")} title={tip(__("Notifications"))}>
         <Icon name="bell" /><span>{__("Notifications")}</span>
         {#if notifications.count > 0}<span class="notification-count" aria-label={__("{0} unread notifications", [notifications.count])}>{notifications.count}</span>{/if}
       </a>
-      <a href="/app/todo" class:active={active("/app/todo")} title={tip(__("To-Do"))}>
+      <a href="/app/todo" class:active={footLit.has("/app/todo")} title={tip(__("To-Do"))}>
         <Icon name="check-square" /><span>{__("To-Do")}</span>
         {#if pendingTasks.count > 0}<span class="notification-count" aria-label={__("{0} pending tasks", [pendingTasks.count])}>{pendingTasks.count}</span>{/if}
       </a>
       {#each deskLinks as l}
-        <a href={l.href} class:active={active(l.href)} title={tip(l.label)} {...newTabAttrs(l)}><Icon name={l.icon || "link"} /><span>{l.label}</span>{#if l.newTab}<span class="new-tab"><Icon name="external-link" size={12} /></span>{/if}</a>
+        <a href={l.href} class:active={footLit.has(l.href)} title={tip(l.label)} {...newTabAttrs(l)}><Icon name={l.icon || "link"} /><span>{l.label}</span>{#if l.newTab}<span class="new-tab"><Icon name="external-link" size={12} /></span>{/if}</a>
       {/each}
     </div>
     <div class="dropdown" style="width:100%" use:dismiss={menuOpen ? () => (menuOpen = false) : null}>

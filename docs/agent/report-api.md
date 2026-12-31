@@ -214,6 +214,11 @@ A lucide icon the list lacks is a one-line addition to ddcore: ask for it in an 
 
 `desk.home` in `ddcore.app.ts` sets the initial workspace.
 
+A `sidebar` item whose `route` carries a query (`/app/Order?status=Open`) opens the list filtered, and is
+highlighted while the page has those parameters. The most specific item wins, so the plain list's item is
+not lit with it. On a record's form a filtered item is lit only when it is the sidebar's one link to that
+DocType: with several filtered items, add a plain one to be lit there.
+
 `newTab: true` on a `sidebar` item, a `shortcuts` entry or an item of a `links` group opens it in a
 new browser tab, and the sidebar item and the shortcut show an `external-link` icon. Use it for what
 is not the desk, such as an app or a manual served by `www`, so the reader keeps the list or form

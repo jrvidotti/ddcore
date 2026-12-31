@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hasDashboard, isActiveLink, systemDoctypes } from "./sidebar";
+import { activeLinks, hasDashboard, systemDoctypes } from "./sidebar";
 import type { Boot } from "$lib/boot.svelte";
 
 function bootWith(roles: string[]): Boot {
@@ -40,35 +40,72 @@ describe("systemDoctypes", () => {
   });
 });
 
-describe("isActiveLink", () => {
-  const ws = ["Alugueis", "Manutencao"];
+describe("activeLinks", () => {
+  const names = {
+    workspaces: [
+      { name: "Purchasing", label: "Purchasing", app: "purchasing", sidebar: [] },
+      { name: "Human Resources", label: "HR", app: "hr", sidebar: [] },
+    ],
+    doctypes: { "Purchase Order": { app: "purchasing" }, "Supplier Invoice": { app: "purchasing" }, Organization: { app: "base" }, Representative: { app: "purchasing" } },
+  };
+  const lit = (url: string, hrefs: string[]) => {
+    const { pathname, search } = new URL(url, "http://x");
+    return [...activeLinks({ pathname, search }, hrefs, names)];
+  };
+  const home = "/app/Purchasing";
+  const orders = "/app/Purchasing/PurchaseOrder";
+  const pending = "/app/Purchase%20Order?workflow_state=Pending%20Approval";
+  const suppliers = "/app/Purchasing/Organization?supplier_role=Head%20Office";
+  const reps = "/app/Purchasing/Representative";
+  const returns = "/app/Supplier%20Invoice?kind=Supplier%20Return";
+  const transit = "/app/Supplier%20Invoice?status=In%20Transit&kind=Goods";
+  const menu = [home, orders, pending, suppliers, reps, returns, transit];
 
   it("lights a DocType link on its list and its forms", () => {
-    expect(isActiveLink("/app/Alugueis/Contrato", "/app/Alugueis/Contrato", ws)).toBe(true);
-    expect(isActiveLink("/app/Alugueis/Contrato/CTR-1", "/app/Alugueis/Contrato", ws)).toBe(true);
-    expect(isActiveLink("/app/Alugueis/Imovel", "/app/Alugueis/Contrato", ws)).toBe(false);
+    expect(lit(reps, menu)).toEqual([reps]);
+    expect(lit(reps + "/REP-1", menu)).toEqual([reps]);
+    expect(lit("/app/Purchasing/RepresentativeGroup", menu)).toEqual([]);
+  });
+
+  it("lights a filtered link on its list, whatever the list adds to the URL", () => {
+    expect(lit("/app/Purchasing/Organization?supplier_role=Head+Office&page_size=50", menu)).toEqual([suppliers]);
+  });
+
+  it("lights the only link to a path on its forms and without its filter", () => {
+    expect(lit("/app/Purchasing/Organization/ORG-1", menu)).toEqual([suppliers]);
+    expect(lit("/app/Purchasing/Organization?page_size=50", menu)).toEqual([suppliers]);
+  });
+
+  it("lights the filtered link over the plain one, and the plain one elsewhere", () => {
+    expect(lit("/app/Purchasing/PurchaseOrder?workflow_state=Pending+Approval", menu)).toEqual([pending]);
+    expect(lit(orders, menu)).toEqual([orders]);
+    expect(lit("/app/Purchasing/PurchaseOrder?workflow_state=Draft", menu)).toEqual([orders]);
+    expect(lit(orders + "/PO-1", menu)).toEqual([orders]);
+  });
+
+  it("tells several filtered links apart, and lights none when it cannot", () => {
+    expect(lit("/app/Purchasing/SupplierInvoice?kind=Supplier+Return", menu)).toEqual([returns]);
+    expect(lit("/app/Purchasing/SupplierInvoice?kind=Goods&status=In+Transit", menu)).toEqual([transit]);
+    expect(lit("/app/Purchasing/SupplierInvoice?kind=Goods", menu)).toEqual([]);
+    expect(lit("/app/Purchasing/SupplierInvoice/INV-1", menu)).toEqual([]);
   });
 
   it("lights the workspace dashboard only on the dashboard", () => {
-    expect(isActiveLink("/app/Alugueis", "/app/Alugueis", ws)).toBe(true);
-    expect(isActiveLink("/app/alugueis/", "/app/Alugueis", ws)).toBe(true);
-    expect(isActiveLink("/app/Alugueis/Contrato", "/app/Alugueis", ws)).toBe(false);
+    expect(lit("/app/Purchasing", menu)).toEqual([home]);
+    expect(lit("/app/purchasing/", menu)).toEqual([home]);
+    expect(lit("/app/Purchasing", ["/app/workspace/Purchasing"])).toEqual(["/app/workspace/Purchasing"]);
+    expect(lit(reps, ["/app/workspace/Purchasing"])).toEqual([]);
+    expect(lit("/app/Human%20Resources", ["/app/HumanResources"])).toEqual(["/app/HumanResources"]);
+    expect(lit("/app/HumanResources/Course", ["/app/HumanResources"])).toEqual([]);
   });
 
-  it("treats the legacy dashboard route the same way", () => {
-    expect(isActiveLink("/app/Alugueis", "/app/workspace/Alugueis", ws)).toBe(true);
-    expect(isActiveLink("/app/Alugueis/Contrato", "/app/workspace/Alugueis", ws)).toBe(false);
+  it("matches encoded names and pages that are not a DocType's", () => {
+    expect(lit("/app/Purchasing/Configura%C3%A7%C3%A3o", ["/app/Purchasing/Configura%C3%A7%C3%A3o"])).toHaveLength(1);
+    expect(lit("/app/todo?status=Open", ["/app/notifications", "/app/todo"])).toEqual(["/app/todo"]);
   });
 
-  it("matches encoded names", () => {
-    expect(isActiveLink("/app/Alugueis/Configuracao%20Alugueis", "/app/Alugueis/Configuracao%20Alugueis", ws)).toBe(true);
-  });
-
-  it("matches a workspace dashboard under its route name", () => {
-    const spaced = ["Human Resources"];
-    expect(isActiveLink("/app/HumanResources", "/app/HumanResources", spaced)).toBe(true);
-    expect(isActiveLink("/app/HumanResources/Course", "/app/HumanResources", spaced)).toBe(false);
-    expect(isActiveLink("/app/Human%20Resources", "/app/HumanResources", spaced)).toBe(true);
+  it("survives being asked before the boot payload arrived", () => {
+    expect([...activeLinks({ pathname: reps, search: "" }, [reps], null)]).toEqual([reps]);
   });
 });
 

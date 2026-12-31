@@ -14,6 +14,13 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Fixed
+
+- **A sidebar link with a filter is highlighted.** An item whose `route` carries a query (`/app/Order?status=Open`) is lit
+  while the page has those parameters, also through the short `/app/<DocType>` route, and only the most specific item is lit,
+  not the plain list as well. On a record's form, or without the filter, it stays lit when it is the menu's only link to that
+  DocType. See `report-api`.
+
 ## 0.35.10 — 2026-12-30
 
 ### Added

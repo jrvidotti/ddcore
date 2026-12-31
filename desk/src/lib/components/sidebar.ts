@@ -1,4 +1,5 @@
-import { routeName } from "../routes";
+import { canonicalAppPath, routeName } from "../routes";
+import { shortRouteRedirect, type WorkspaceItem } from "./sidebar-workspace";
 /**
  * What the sidebar decides, as opposed to what it draws — here for the reason
  * `profile.ts` is: a component cannot be unit-tested in this repo, and this is
@@ -25,22 +26,50 @@ export function systemDoctypes(data: Boot | null): SystemDoctype[] {
     .sort() as SystemDoctype[];
 }
 
+/** What of the boot payload a link's path is resolved with. */
+export type LinkNames = { workspaces?: WorkspaceItem[]; doctypes?: Record<string, { app?: string }>; reports?: Record<string, unknown> };
+
 /**
- * Whether a sidebar link is the page being shown.
- *
- * A link also covers what lives under it (`/app/ws/Task` stays lit on a Task form),
- * except a workspace's own dashboard: every page of the workspace lives under
- * `/app/<ws>`, so a prefix match would light the dashboard link everywhere. That
- * one matches only itself, and so does its legacy `/app/workspace/<ws>` spelling.
+ * The path a desk link ends up on, decoded and without its query: a short
+ * `/app/<DocType>` gets the workspace its redirect adds, a name its route name,
+ * and `/app/workspace/<ws>` its current spelling.
  */
-export function isActiveLink(current: string, href: string, workspaces: string[]): boolean {
+export function linkPath(href: string, names: LinkNames | null | undefined): string {
   const dec = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
-  const root = href.match(/^\/app\/(?:workspace\/)?([^/?#]+)\/?$/);
-  const same = (a: string, b: string) => routeName(a).toLowerCase() === routeName(b).toLowerCase();
-  if (root && workspaces.some((w) => same(w, dec(root[1])))) {
-    return same(dec(current).replace(/\/$/, ""), `/app/${dec(root[1])}`);
-  }
-  return current === href || current.startsWith(href + "/") || current.startsWith(href + "?");
+  let path = href.replace(/[?#].*$/, "").replace(/(.)\/+$/, "$1").replace(/^\/app\/workspace\//, "/app/");
+  const [, app, first, ...rest] = path.split("/");
+  if (app === "app" && first) path = shortRouteRedirect(dec(first), rest.map(dec), names, { search: "", hash: "" }) ?? path;
+  return dec(canonicalAppPath(path, names) ?? path);
+}
+
+/**
+ * Which of a menu's links are the page being shown, by href.
+ *
+ * A link covers what lives under it (`/app/ws/Task` stays lit on a Task form),
+ * except a workspace's own dashboard: every page of the workspace lives under it.
+ * A link with a query (`…/Task?status=Open`) is lit while the page carries every
+ * parameter it names, whatever else the list adds. Of several, the most specific
+ * wins: the deepest path, then the most parameters.
+ *
+ * When none matches in full, a filtered link that is the menu's only way to that
+ * path is still lit: a record's form has no query, and a list may have lost it.
+ * With several there is no telling which one the page belongs to.
+ */
+export function activeLinks(current: { pathname: string; search: string }, hrefs: string[], names: LinkNames | null | undefined): Set<string> {
+  const page = linkPath(current.pathname, names);
+  const query = new URLSearchParams(current.search);
+  const dashboards = new Set((names?.workspaces || []).map((w) => `/app/${routeName(w.name)}`));
+  const matches = [...new Set(hrefs)].filter(Boolean).map((href) => {
+    const params = [...new URLSearchParams(href.replace(/#.*$/, "").split("?")[1] || "")];
+    return { href, path: linkPath(href, names), size: params.length, full: params.every(([k, v]) => query.getAll(k).includes(v)) };
+  }).filter((l) => page === l.path || (!dashboards.has(l.path) && page.startsWith(l.path + "/")));
+
+  const full = matches.filter((l) => l.full);
+  if (!full.length) return new Set(matches.length === 1 ? [matches[0].href] : []);
+  const depth = Math.max(...full.map((l) => l.path.length));
+  const deepest = full.filter((l) => l.path.length === depth);
+  const size = Math.max(...deepest.map((l) => l.size));
+  return new Set(deepest.filter((l) => l.size === size).map((l) => l.href));
 }
 
 /** Whether a workspace's own page holds anything: one that only lists its sidebar opens empty. */
