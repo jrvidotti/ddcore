@@ -815,6 +815,11 @@ picked on the calendar included — so a hidden filter still shows. Each user's 
 DocType in the browser; `filtersCollapsed: false` only changes where a user who has not chosen
 yet starts.
 
+A `Check` in the card has three states, and a click moves to the next: no filter (an empty box),
+yes (checked, `?paid=true`), no (a box with an x, `?paid=false`), then no filter again. The label
+says the one in force. A report's `Check` filter is an option of the report, on or off, and keeps
+two states.
+
 A `Table` or `Table MultiSelect` can be a standard filter too, when its child has exactly one
 Link (`migrate` refuses `inStandardFilter` on any other table): the card shows a Link to that
 Link's target, and the list keeps the documents with a row holding the value picked — the

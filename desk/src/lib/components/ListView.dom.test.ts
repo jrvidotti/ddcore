@@ -15,6 +15,7 @@ vi.mock("./views/TableView.svelte", () => ({ default: () => {} }));
 const controls = vi.hoisted(() => ({}) as Record<string, any>);
 vi.mock("$lib/controls/Control.svelte", () => ({ default: (_: any, props: any) => { controls[props.field.fieldname] = props; } }));
 
+import { goto } from "$app/navigation";
 import ListView from "./ListView.svelte";
 
 describe("ListView", () => {
@@ -35,6 +36,23 @@ describe("ListView", () => {
     await vi.waitFor(() => { flushSync(); expect(controls.store).toBeTruthy(); });
     expect(controls.supplier.query).toBe(query);
     expect(controls.store.query).toBeUndefined();
+    unmount(view);
+  });
+
+  it("gives a Check filter its third state, no filter", async () => {
+    lists.settings = { filtersCollapsed: false };
+    lists.meta = {
+      children: {}, permissions: {}, perm: {},
+      doctype: { name: "Invoice", fields: [{ fieldname: "paid", fieldtype: "Check", label: "Paid", inStandardFilter: true }] },
+    };
+    const view = mount(ListView, { target: document.createElement("div"), props: { doctype: "Invoice" } });
+    await vi.waitFor(() => { flushSync(); expect(controls.paid).toBeTruthy(); });
+    expect(controls.paid.triState).toBe(true);
+    const search = () => new URL(String(vi.mocked(goto).mock.lastCall![0]), "http://localhost").searchParams;
+    controls.paid.onchange(false);
+    expect(search().get("paid")).toBe("false");
+    controls.paid.onchange(null);
+    expect(search().has("paid")).toBe(false);
     unmount(view);
   });
 });

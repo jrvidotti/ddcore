@@ -14,6 +14,12 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **A Check filter on a list has a third state.** A click goes from no filter to yes, to no, and back to no filter, where it
+  used to stay between yes and no until "Clear filters". No is drawn as a box with an x, and the label says which one is in
+  force ("Is supplier: No"), so it no longer looks like no filter. A report's Check filter keeps its two states. See `form-api`.
+
 ## 0.35.11 — 2026-12-31
 
 ### Fixed

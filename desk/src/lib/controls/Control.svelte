@@ -36,7 +36,7 @@
 
   let {
     field, value, onchange, onbusychange = undefined, doc = {}, readOnly = false, mandatory = false, error = "", compact = false, query = undefined, inGrid = false,
-    buttons = [], extraOptions = [], linkSearch = undefined,
+    buttons = [], extraOptions = [], linkSearch = undefined, triState = false,
   }: {
     field: Field; value: any; onchange: (v: any) => void; doc?: any; readOnly?: boolean; mandatory?: boolean; error?: string; compact?: boolean;
     query?: () => LinkQuery | Promise<LinkQuery>; inGrid?: boolean; onbusychange?: (busy: boolean) => void;
@@ -46,6 +46,8 @@
     extraOptions?: { value: string; label: string }[];
     /** Link only: a search of the caller's own, instead of /api/search/link (portals). */
     linkSearch?: (txt: string) => Promise<{ id: string; title?: string }[]>;
+    /** Check only: a click goes from empty (null) to yes, to no, and back to empty (list filters). */
+    triState?: boolean;
   } = $props();
 
   const id = `f-${Math.random().toString(36).slice(2, 8)}`;
@@ -71,6 +73,16 @@
   // It needs a label to sit beside, so a field whose label is hidden keeps it below.
   const descTip = $derived(!!field.description && field.descriptionPlacement === "tooltip" && !inGrid && !!field.label && !field.hideLabel);
   const descBelow = $derived(!!field.description && !inGrid && !descTip);
+
+  // a Check's third state: null is "not chosen", which a plain checkbox shows as it shows false
+  const checkEmpty = $derived(value === null || value === undefined || value === "");
+  function commitCheck(box: HTMLInputElement) {
+    if (!triState) return onchange(box.checked);
+    const next = checkEmpty ? true : value ? false : null;
+    // no and empty are both unchecked, so Svelte has nothing to update: undo the browser's own toggle
+    box.checked = next === true;
+    onchange(next);
+  }
 
   let isEditingVault = $state(false);
   let wasConfigured = $state(false);
@@ -124,8 +136,8 @@
 {#if ft === "Check"}
   <div class="field check" class:compact class:bold={field.bold}>
     <div class="check-control">
-      <input {id} type="checkbox" checked={!!value} disabled={ro} onchange={(e) => onchange((e.target as HTMLInputElement).checked)} />
-      {#if !inGrid}<label for={id} class:sr-only={field.hideLabel}>{field.label}{#if req && !ro}<span class="req">*</span>{/if}</label>{/if}
+      <input {id} type="checkbox" class:no={triState && !checkEmpty && !value} checked={!!value} disabled={ro} onchange={(e) => commitCheck(e.currentTarget)} />
+      {#if !inGrid}<label for={id} class:sr-only={field.hideLabel}>{field.label}{#if triState && !checkEmpty}: <strong>{value ? __("Yes") : __("No")}</strong>{/if}{#if req && !ro}<span class="req">*</span>{/if}</label>{/if}
       {#if descTip}<InfoTip text={field.description || ""} id="{id}-desc" label={field.label} />{/if}
       <FieldButtons {buttons} />
     </div>
@@ -280,6 +292,9 @@
 
 <style>
   .compact { margin-bottom: 0; }
+  /* a filter's "no": filled like a checked box, with an x where the check goes */
+  .check-control input.no { appearance: none; display: inline-grid; place-content: center; width: 13px; height: 13px; border-radius: 2.5px; background: var(--primary); }
+  .check-control input.no::before { content: ""; width: 9px; height: 9px; background: var(--on-primary); clip-path: polygon(14% 0, 50% 36%, 86% 0, 100% 14%, 64% 50%, 100% 86%, 86% 100%, 50% 64%, 14% 100%, 0 86%, 36% 50%, 0 14%); }
   /* a read-only Select with optionColors/optionIcons: its indicator, at an input's height */
   .select-indicator-ro { display: flex; align-items: center; min-height: 32px; min-width: 0; }
   /* no buttons: the control must lay out exactly as it did before */
