@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.11 — 2026-12-31
+
 ### Fixed
 
 - **A sidebar link with a filter is highlighted.** An item whose `route` carries a query (`/app/Order?status=Open`) is lit
