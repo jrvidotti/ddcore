@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.13 — 2027-01-01
+
 ### Added
 
 - **`onDelete` on a Link and a Dynamic Link.** The field says what deleting its target does to the row that holds it: `"block"`,
