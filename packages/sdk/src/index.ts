@@ -475,6 +475,10 @@ export interface DDCoreAPI {
    */
   getDoc<T extends BaseDoc = BaseDoc>(doctype: string, id?: string | Filters, opts?: { ignorePermissions?: boolean }): T & Document<T>;
   newDoc<T extends BaseDoc = BaseDoc>(doctype: string, values?: Partial<T>): T & Document<T>;
+  /**
+   * `force` skips the check that nothing links to the document; `onDelete`
+   * links (`setNull`, `cascade`) still do what they declare.
+   */
   deleteDoc(doctype: string, id: string, opts?: { ignorePermissions?: boolean; force?: boolean }): void;
   getMeta(doctype: string): DoctypeDef;
   /**

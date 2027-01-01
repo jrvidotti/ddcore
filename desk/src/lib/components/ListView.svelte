@@ -5,7 +5,8 @@
   import { getMeta, type Meta, type Field, isLayout, isTableType } from "$lib/meta";
   import { formatSummary, formatValue } from "$lib/format";
   import { __, boot, doctypeLabel } from "$lib/boot.svelte";
-  import { showError, toast, confirm, dialog } from "$lib/ui.svelte";
+  import { showError, toast, dialog } from "$lib/ui.svelte";
+  import { confirmDelete } from "$lib/delete";
   import { getLinkTitle, registerTitles } from "$lib/titles.svelte";
   import Control from "$lib/controls/Control.svelte";
   import Icon from "./Icon.svelte";
@@ -436,7 +437,7 @@
   }
   function toggle(id: string) { const s = new Set(selected); s.has(id) ? s.delete(id) : s.add(id); selected = s; }
   async function deleteSelected() {
-    if (!(await confirm(__("Delete {0} record(s)?", [selected.size]), undefined, { destructive: true }))) return;
+    if (!(await confirmDelete(doctype, [...selected], __("Delete {0} record(s)?", [selected.size])))) return;
     let ok = 0;
     for (const n of selected) { try { await api.remove(doctype, n); ok++; } catch (e) { showError(e); } }
     toast(__("{0} deleted", [ok]), { indicator: "green" });

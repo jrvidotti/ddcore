@@ -1027,7 +1027,10 @@ type Ctx struct {
 	rollbackMarks []int
 	// savepoints is the stack of open savepoints of the transaction, on the
 	// ctx that owns it, so a ctx borrowing the transaction nests under them.
-	savepoints           []savepointMark
+	savepoints []savepointMark
+	// deleting are the documents whose delete is under way, on the ctx that
+	// owns the transaction: a cascade that leads back to one stops there.
+	deleting             map[deleteKey]int
 	inWorkflowTransition bool
 	// workflowAction is the transition being saved, for the notifications of
 	// that document's write (#151)

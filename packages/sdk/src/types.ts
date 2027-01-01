@@ -118,6 +118,15 @@ export interface FieldDef {
    */
   setOnlyOnce?: boolean;
   /**
+   * Link / Dynamic Link: what deleting the document this field points at does
+   * to the row that holds it. `"block"` (the default) refuses the delete;
+   * `"setNull"` empties the field, and a Dynamic Link's type field with it;
+   * `"cascade"` deletes this document too, the ordinary way. Both act as the
+   * system, whatever the user may do on this DocType. `setNull` is refused on
+   * a `reqd` field, `cascade` in a child table or a Single. See `controller-api`.
+   */
+  onDelete?: "block" | "setNull" | "cascade";
+  /**
    * The desk's Duplicate leaves the value behind: the copy takes the field's
    * default. A `unique` field, and a `readOnly` one without `fetchFrom`, are
    * never copied anyway. On a Table, the copy has no rows.

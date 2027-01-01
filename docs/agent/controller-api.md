@@ -176,9 +176,58 @@ API or MCP starts with `{}`. A `flags` key in a client's body, or in the values 
 They belong to that document only — another document saved inside a hook has its own, and `getDoc` of the same
 document again starts empty. Values must be JSON: the flags cross to the engine and back with the document.
 
-The framework sets one flag itself: during a workflow transition's save, `doc.flags.workflow` is
+The framework sets a few flags itself. During a workflow transition's save, `doc.flags.workflow` is
 `{ action, from, to, comment }` (`comment` is the actor's reason, or `null`), so a hook can tell the
-transition from an ordinary save and read why it was applied (see `workflows`, *Comments on an action*).
+transition from an ordinary save and read why it was applied (see `workflows`, *Comments on an action*). A merge sets
+`mergeInto`, and a cascading delete `cascadeFrom` (both below).
+
+### Deleting a document others link to
+
+Each Link and Dynamic Link says what a delete of its target does to the row that holds it, with `onDelete` on the field
+(see `fieldtypes`): `"block"` (the default), `"setNull"` or `"cascade"`. A delete runs in this order, in one transaction:
+
+1. The document's permissions and state are checked, and its `onTrash` runs. It may still clear or delete what points here.
+2. Every document with a `cascade` link to it joins the delete: its state is checked and its own `onTrash` runs. Then the ones
+   that cascade from those, and so on. A cycle stops at a document already being deleted.
+3. Anything outside that set with a `block` link to any document **in** it refuses the whole delete (`LinkExistsError`). Two
+   documents of the set that link to each other do not hold one another, nor does a document that links to itself.
+4. The `setNull` links are emptied, then the documents are deleted, the ones that hang from others first, each with its
+   `afterDelete`, deletion Version and `doc.delete` Audit Event (`cascade_from` names the document that took it along).
+
+When something refuses, nothing has been emptied or deleted, and what the cascaded documents' `onTrash` wrote is undone, also
+for code that catches the error.
+
+- **Permissions.** `setNull` and `cascade` act as the system: the user needs `delete` on the document they delete, and nothing
+  on the ones that point at it. The DocType that declares `cascade` takes that decision, so declare it only for rows that mean
+  nothing without their target. Hooks still run as the user.
+- **State.** A cascade onto a submitted document is refused, as its own delete is ("Cancel … before deleting"), and so is one
+  onto a document a workflow holds. `setNull` reaches submitted documents and their child rows.
+- **`setNull` is one `UPDATE` per field**, whatever the number of rows: no hook, no validation, and `modified` stays as it was.
+  A DocType with `trackChanges` gets a Version for each row (a child row does not write one on its parent). It empties a
+  `setOnlyOnce` field too; a `mandatoryDependsOn` one may then ask for a value on the next save.
+- **`cascade` loads each document and runs its hooks**, so it is for the tens or hundreds that belong to one record. Past
+  10,000 documents the delete is refused: remove them in batches first.
+- **`force: true`** skips step 3 only. The `setNull` and `cascade` links still do what they declare; the `block` ones are left
+  pointing at nothing.
+- **Tenancy.** Deleting a shared document from the platform space empties the `setNull` links of every tenant. It never deletes a
+  tenant's document: a `cascade` link held by one refuses the delete.
+- **Merging** moves every link to the document that stays before deleting the other, so neither option applies.
+
+In `onTrash` and `afterDelete`, `doc.flags.cascadeFrom` is `{ doctype, id }`, the document whose delete took this one along, so a
+controller that refuses a direct delete can allow this one:
+
+```ts
+onTrash(doc) {
+  if (!doc.flags.cascadeFrom) ddcore.throw(_("A message is deleted with its ticket"));
+},
+```
+
+`POST /api/resource/<DocType>/<id>/delete_preview` answers what the delete would do, writing nothing, running no hook and checking
+the same permissions: `{ id, deletes: [{ doctype, label, count }], clears: [{ doctype, label, fieldname, fieldLabel, count }],
+blockers: [{ doctype, label, fieldname, fieldLabel, count, ids }], refusals: ["…"], onTrash }`. `ids` names up to five of the
+documents, those the user may read; `refusals` holds the other reasons (a submitted document, a tree node with children).
+`onTrash` is `true` when a document involved has that hook, which runs before the links are checked and may lift a blocker.
+The desk shows the preview in its delete dialog, and does not offer a delete that is certain to be refused.
 
 ### What a delete leaves behind
 

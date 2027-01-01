@@ -130,6 +130,15 @@ func (r *Registry) validateTenancy(d *DocType, e func(string, ...any)) {
 	if !r.Tenancy {
 		return
 	}
+	if !d.TenantOwned && d.Virtual == nil {
+		for _, f := range d.Fields {
+			if f.Fieldtype == "Dynamic Link" && f.DeleteRule() != OnDeleteBlock {
+				// the row names a DocType and an id, and two tenants may
+				// each have that document
+				e("field %q: onDelete %q is not for a Dynamic Link of a shared DocType, which does not say which tenant's document it points at", f.Fieldname, f.OnDelete)
+			}
+		}
+	}
 	if d.IsChild {
 		owned, shared := false, false
 		for _, p := range r.parentsOf(d.Name) {

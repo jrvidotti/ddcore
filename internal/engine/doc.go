@@ -1469,13 +1469,24 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 	if err != nil {
 		return err
 	}
+	return c.deleteSet(&deletion{d: d, id: name, flags: flags}, ignorePerms, force)
+}
+
+// beginDelete checks that a document may be deleted, loads it and runs its
+// onTrash. One that goes with another (x.cause) is deleted by the system: the
+// DocType that declared the cascade decided it, not the user, so neither role
+// permissions nor access scopes are asked. What the document's own state
+// refuses — submitted, held by a workflow — is refused all the same.
+func (c *Ctx) beginDelete(x *deletion, ignorePerms bool) error {
+	d, doctype, name := x.d, x.d.Name, x.id
+	system := x.cause != nil
 	if err := c.checkWritable(d.Name); err != nil {
 		return err
 	}
 	if err := refuseVirtual(d); err != nil {
 		return err
 	}
-	if err := c.spaceRefusal(d, true, ignorePerms || c.IgnorePermissions()); err != nil {
+	if err := c.spaceRefusal(d, true, ignorePerms || system || c.IgnorePermissions()); err != nil {
 		return err
 	}
 	if doctype == "Audit Event" {
@@ -1491,20 +1502,31 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 	if err != nil {
 		return err
 	}
-	if !ignorePerms && !c.IgnorePermissions() {
+	if !ignorePerms && !system && !c.IgnorePermissions() {
 		if ok, err := c.HasPermission(doctype, "delete", doc); err != nil {
 			return err
 		} else if !ok {
 			return cerr.Permission("No permission to delete {0} {1}", c.DocTypeLabel(d), name)
 		}
 	}
-	if !c.IgnorePermissions() {
+	if !system && !c.IgnorePermissions() {
 		if ok, err := c.checkUserPermissions(d, doc); err != nil {
 			return err
 		} else if !ok {
 			return cerr.Permission("No permission to delete {0} {1}", c.DocTypeLabel(d), name)
 		}
 	}
+	if err := c.deletableState(d, doc); err != nil {
+		return err
+	}
+	x.doc = doc
+	return c.runHook(d, "onTrash", doc, nil, x.flags)
+}
+
+// deletableState refuses a delete for the state the document is in: held by a
+// workflow, or submitted.
+func (c *Ctx) deletableState(d *meta.DocType, doc Doc) error {
+	doctype, name := d.Name, doc.ID()
 	// a draft that has left the initial state is deleted only by a role that
 	// may edit it there; a cancelled document keeps the rules above. This does
 	// not yield to ignorePerms or c.IgnorePermissions() — ddcore.deleteDoc(...,
@@ -1524,19 +1546,13 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 	if doc.Docstatus() == 1 {
 		return cerr.Validation("Cancel {0} {1} before deleting", c.DocTypeLabel(d), name)
 	}
-	if err := c.runHook(d, "onTrash", doc, nil, flags); err != nil {
-		return err
-	}
-	// after onTrash, so a controller may still move or delete the children
-	// itself; never skipped by force, which would orphan them.
-	if err := c.checkTreeDelete(d, name); err != nil {
-		return err
-	}
-	if !force {
-		if err := c.acrossSpaces(d, func() error { return c.checkLinksBeforeDelete(d, name) }); err != nil {
-			return err
-		}
-	}
+	return nil
+}
+
+// eraseDoc removes a document whose delete nothing refused, and everything
+// that goes with it.
+func (c *Ctx) eraseDoc(x *deletion) error {
+	d, doc, doctype, name := x.d, x.doc, x.d.Name, x.id
 	for _, tf := range d.TableFields() {
 		child, err := c.St.DocType(tf.OptionsString())
 		if err != nil {
@@ -1563,7 +1579,7 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 	if _, err := c.Q().Exec(c.Ctx, fmt.Sprintf("DELETE FROM %s WHERE id = $1", db.Ident(d.TableName())), name); err != nil {
 		return err
 	}
-	if err := c.recordDeletion(d, doc); err != nil {
+	if err := c.recordDeletion(d, doc, x.cause); err != nil {
 		return err
 	}
 	if d.Name == "File" {
@@ -1605,7 +1621,7 @@ func (c *Ctx) deleteWithFlags(doctype, name string, ignorePerms, force bool, fla
 			}
 		}
 	}
-	if err := c.runHook(d, "afterDelete", doc, nil, flags); err != nil {
+	if err := c.runHook(d, "afterDelete", doc, nil, x.flags); err != nil {
 		return err
 	}
 	if err := c.queueDocWebhooks(d.Name, doc, "on_trash"); err != nil {
@@ -2434,55 +2450,6 @@ func stripChildMeta(rows []Doc) []Doc {
 
 func mustJSON(v any) []byte { b, _ := json.Marshal(v); return b }
 
-func (c *Ctx) checkLinksBeforeDelete(d *meta.DocType, name string) error {
-	for _, other := range c.St.Meta.DocTypes {
-		if other.IsVirtual() {
-			continue // no table, so nothing stored that could point here
-		}
-		for _, f := range other.Fields {
-			if f.Computed {
-				continue // no column, so nothing stored that could point here
-			}
-			var sql string
-			var args []any
-			switch {
-			case f.Fieldtype == "Link" && f.OptionsString() == d.Name:
-				sql = fmt.Sprintf("SELECT id, parent, parenttype FROM %s WHERE %s = $1 LIMIT 1", db.Ident(other.TableName()), db.Ident(f.Fieldname))
-				args = []any{name}
-			case f.Fieldtype == "Link" && c.isVirtualOver(f.OptionsString(), d.Name):
-				// a Link to a union this DocType feeds stores "<DocType>:<id>"
-				sql = fmt.Sprintf("SELECT id, parent, parenttype FROM %s WHERE %s = $1 LIMIT 1", db.Ident(other.TableName()), db.Ident(f.Fieldname))
-				args = []any{meta.VirtualID(d.Name, name)}
-			case f.Fieldtype == "Dynamic Link" && other.Field(f.OptionsString()) != nil:
-				// a ToDo's reference goes with the document (coreRefs below
-				// deletes it), so it is no reason to refuse the delete
-				if deletedWithReference(other.TableName(), f.OptionsString(), f.Fieldname) {
-					continue
-				}
-				sql = fmt.Sprintf("SELECT id, parent, parenttype FROM %s WHERE %s = $1 AND %s = $2 LIMIT 1", db.Ident(other.TableName()), db.Ident(f.Fieldname), db.Ident(f.OptionsString()))
-				args = []any{name, d.Name}
-			default:
-				continue
-			}
-			if !other.IsChild {
-				sql = strings.Replace(sql, "id, parent, parenttype", "id, NULL AS parent, NULL AS parenttype", 1)
-			}
-			rows, err := db.Select(c.Ctx, c.Q(), sql, args...)
-			if err != nil {
-				return err
-			}
-			if len(rows) > 0 {
-				ref, refName := other.Name, db.Str(rows[0]["id"])
-				if other.IsChild {
-					ref, refName = db.Str(rows[0]["parenttype"]), db.Str(rows[0]["parent"])
-				}
-				return cerr.LinkExists("{0} {1} is linked from {2} {3}", c.DocTypeLabel(d), name, ref, refName).WithTitleKey("Cannot delete")
-			}
-		}
-	}
-	return nil
-}
-
 // ------------------------------------------------------------ write
 
 func (c *Ctx) columnValues(d *meta.DocType, doc Doc) ([]string, []any, error) {
@@ -2765,21 +2732,25 @@ func (c *Ctx) saveVersion(d *meta.DocType, before, after Doc) {
 // a delete, say — must still sort in the order they happened.
 func (c *Ctx) insertVersion(d *meta.DocType, docID string, data map[string]any, deleted bool) (string, error) {
 	id := randomID()
-	if c.sourceTenant != "" {
-		if data == nil {
-			data = map[string]any{}
-		}
-		data["source_tenant"] = c.sourceTenant
-	}
-	if c.ImpersonatedBy != "" {
-		if data == nil {
-			data = map[string]any{}
-		}
-		data["impersonated_by"] = c.ImpersonatedBy
-	}
+	data = c.stampVersion(data)
 	_, err := c.Q().Exec(c.Ctx, `INSERT INTO tab_version (id, owner, creation, modified, modified_by, docstatus, ref_doctype, doc_id, data, deleted)
 		VALUES ($1, $2, clock_timestamp(), clock_timestamp(), $2, 0, $3, $4, $5, $6)`, id, c.User, d.Name, docID, string(mustJSON(data)), deleted)
 	return id, err
+}
+
+// stampVersion adds to a Version's data on whose behalf the write was made,
+// when it is not plainly the user's own.
+func (c *Ctx) stampVersion(data map[string]any) map[string]any {
+	if data == nil {
+		data = map[string]any{}
+	}
+	if c.sourceTenant != "" {
+		data["source_tenant"] = c.sourceTenant
+	}
+	if c.ImpersonatedBy != "" {
+		data["impersonated_by"] = c.ImpersonatedBy
+	}
+	return data
 }
 
 // deletionUnrecorded are the DocTypes whose deletion writes no Version: the
@@ -2815,9 +2786,12 @@ func (c *Ctx) snapshotDoc(d *meta.DocType, doc Doc) map[string]any {
 // recordDeletion leaves the trace a delete must not erase (#28): a Version
 // holding the document as it was, and an Audit Event saying who deleted it.
 // Both go on the caller's transaction, so a delete that rolls back leaves
-// neither behind.
-func (c *Ctx) recordDeletion(d *meta.DocType, doc Doc) error {
+// neither behind. The event of a document that went with another names that one.
+func (c *Ctx) recordDeletion(d *meta.DocType, doc Doc, cause *deletion) error {
 	detail := map[string]any{}
+	if cause != nil {
+		detail["cascade_from"] = cause.ref()
+	}
 	if !deletionUnrecorded[d.Name] {
 		id, err := c.insertVersion(d, doc.ID(), map[string]any{"deleted": c.snapshotDoc(d, doc)}, true)
 		if err != nil {

@@ -108,6 +108,11 @@ type Field struct {
 	// exists, on every write path (save, dbSet, import); an empty value may
 	// be filled once. Unlike readOnly, this is enforced on the server.
 	SetOnlyOnce bool `json:"setOnlyOnce,omitempty"`
+	// OnDelete is what deleting the document a Link or a Dynamic Link points at
+	// does to the row that holds it: OnDeleteBlock (also when unset) refuses
+	// the delete, OnDeleteSetNull empties the field, OnDeleteCascade deletes
+	// the referencing document too. Read it through DeleteRule.
+	OnDelete string `json:"onDelete,omitempty"`
 	// NoCopy keeps the value out of the desk's Duplicate, which already
 	// leaves behind a unique field and a readOnly one without fetchFrom.
 	NoCopy bool `json:"noCopy,omitempty"`
@@ -928,6 +933,7 @@ func (r *Registry) validateFieldOptions(d *DocType, e func(string, ...any)) {
 			continue // the rest of the checks assume a known fieldtype
 		}
 		r.validateGrid(d, f, e)
+		validateOnDelete(d, f, e)
 		if f.Rows < 0 {
 			e("field %q: rows %d must be a positive number", f.Fieldname, f.Rows)
 		} else if f.Rows > 0 && !TextAreaTypes[f.Fieldtype] {

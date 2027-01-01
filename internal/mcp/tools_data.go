@@ -107,7 +107,7 @@ func (s *server) dataTools(srv *mcp.Server) {
 			})
 		})
 
-	addTool(srv, "delete_doc", "Deletes a document (fails if linked, unless force=true).",
+	addTool(srv, "delete_doc", "Deletes a document (fails if linked, unless force=true). Documents whose link to it says onDelete cascade are deleted too, and setNull links are emptied.",
 		func(ctx context.Context, in struct {
 			Space
 			Doctype string `json:"doctype"`

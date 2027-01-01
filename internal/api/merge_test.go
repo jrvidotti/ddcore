@@ -80,3 +80,20 @@ func TestMergeAPI(t *testing.T) {
 		return nil
 	})
 }
+
+// #213: the desk asks what a delete would do before it offers it.
+func TestDeletePreviewAPI(t *testing.T) {
+	x := setupApp(t, mergeAPIApp(t))
+	ana := "sid:" + x.sid("ana@x.com")
+	x.expect(x.call("POST", "/api/resource/Unit", map[string]any{"title": "A"}, ana), 200, "")
+	x.expect(x.call("POST", "/api/resource/Employee", map[string]any{"title": "E1", "unit": "A"}, ana), 200, "")
+	r := x.call("POST", "/api/resource/Unit/A/delete_preview", nil, ana)
+	x.expect(r, 200, "")
+	p := r.Body["data"].(map[string]any)
+	b := p["blockers"].([]any)
+	if len(b) != 1 || b[0].(map[string]any)["fieldname"] != "unit" || b[0].(map[string]any)["ids"].([]any)[0] != "E1" {
+		t.Fatalf("preview = %s", r.Raw)
+	}
+	x.expect(x.call("DELETE", "/api/resource/Unit/A", nil, ana), 417, "LinkExistsError")
+	x.expect(x.call("POST", "/api/resource/Unit/Nope/delete_preview", nil, ana), 404, "")
+}

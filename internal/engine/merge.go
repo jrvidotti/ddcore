@@ -29,6 +29,14 @@ type refColumn struct {
 // to repointUserPermissions, which keeps its rules distinct and drops the
 // cached scopes.
 func (c *Ctx) refColumns(d *meta.DocType) []refColumn {
+	return c.linkColumns(d, func(other *meta.DocType, f *meta.Field) bool {
+		return other.Name == "User Permission" || isCoreRef(other.TableName(), f.OptionsString(), f.Fieldname)
+	})
+}
+
+// linkColumns is every column that may point at a document of d, less the
+// Dynamic Links skip answers true for, in a fixed order.
+func (c *Ctx) linkColumns(d *meta.DocType, skip func(other *meta.DocType, f *meta.Field) bool) []refColumn {
 	var out []refColumn
 	for _, other := range c.St.Meta.DocTypes {
 		if other.IsVirtual() {
@@ -44,7 +52,7 @@ func (c *Ctx) refColumns(d *meta.DocType) []refColumn {
 			case f.Fieldtype == "Link" && c.isVirtualOver(f.OptionsString(), d.Name):
 				out = append(out, refColumn{doctype: other, field: f, virtual: true})
 			case f.Fieldtype == "Dynamic Link" && other.Field(f.OptionsString()) != nil:
-				if other.Name == "User Permission" || isCoreRef(other.TableName(), f.OptionsString(), f.Fieldname) {
+				if skip(other, f) {
 					continue
 				}
 				out = append(out, refColumn{doctype: other, field: f, typeCol: f.OptionsString()})

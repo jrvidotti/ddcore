@@ -493,7 +493,7 @@ use of `Percent` would reach.
 ## Field properties
 
 `fieldname, fieldtype, label, options, emptyLabel (Select / DocType picker), optionColors, optionIcons, optionIconOnly, reqd, unique, default, readOnly, hidden, fetchFrom, linkTitleField (Link), dependsOn,
-readOnlyDependsOn, mandatoryDependsOn, allowOnSubmit, setOnlyOnce, noCopy, minDateField (Date), inListView, inStandardFilter, searchIndex,
+readOnlyDependsOn, mandatoryDependsOn, allowOnSubmit, setOnlyOnce, onDelete (Link / Dynamic Link), noCopy, minDateField (Date), inListView, inStandardFilter, searchIndex,
 length, precision, rows (Small Text / Text / Markdown Editor / Code), description, descriptionPlacement, columns (grid width 1–12), gridMaxWidth (a child field's column in a `gridLayout: "fit"` grid, px), gridSubField (a child field: another field drawn under its value in a grid), width (`"sm"` | `"md"` | `"lg"` | `"full"`), gridEditMode (`"inline"` default or `"dialog"`),
 gridSort, gridSortable, gridExport, gridSelect, gridFilters, gridSearch (Table / Report), gridIndex, gridLayout (Table), reportFilters (Report), computed, showFileName (Attach / Attach Image), collapsible, bold, hideLabel,
 permlevel, renamedFrom, convert`
@@ -503,6 +503,22 @@ permlevel, renamedFrom, convert`
 - `rows`: how many lines tall a `Small Text`, `Text`, `Markdown Editor` or `Code` field is on a form or in a dialog — a positive integer; unset keeps 2, 5, 8 and 8. A grid cell keeps its compact height. Refused at load on any other fieldtype.
 
 - `setOnlyOnce`: the value cannot change once the document exists — a tenant key, say. The server refuses a different value (clearing it included) on every write path: `save()`, REST, `ddcore.db.setValue` / `doc.dbSet`, Data Import; nothing lifts it, not `ignorePermissions` nor a workflow's `updateFields`. An empty value may be filled once. On a child DocType it holds a saved row's value; a new row takes any. The desk shows the field read-only once it holds a saved value. Not for a layout, `Table` or `computed` field. To repair a value, use `ctx.sql` in a migration patch.
+
+- `onDelete` (Link, Dynamic Link): what deleting the document this field points at does to the row that holds it.
+  `"block"`, the default, refuses the delete. `"setNull"` empties the field — on a Dynamic Link, the type field named in
+  `options` too — and keeps the row: a log that only cites the document. `"cascade"` deletes this document as well: a message
+  that only exists for its ticket. See "Deleting a document others link to" in `controller-api` for what each one runs and checks.
+
+  ```ts
+  { fieldname: "reference_doctype", fieldtype: "Data", label: "Reference Type" },
+  { fieldname: "reference_name", fieldtype: "Dynamic Link", options: "reference_doctype", label: "Reference", onDelete: "setNull" },
+  { fieldname: "ticket", fieldtype: "Link", options: "Ticket", label: "Ticket", reqd: true, onDelete: "cascade" },
+  ```
+
+  Refused at load: any other fieldtype, a `computed` field and a virtual DocType; `setNull` on a `reqd` field, or on a Dynamic
+  Link whose type field is `reqd` or is read by another Dynamic Link; `cascade` in a child table (its rows belong to their
+  parent: use `setNull`) or a Single; either of them on a tree's parent field, and, on a site with tenancy, on a Dynamic Link of
+  a `shared` DocType. An extension may set it on another app's field.
 
 - `noCopy`: **Duplicate** in the desk's form menu leaves the value behind, and the copy takes the field's default — a reference the provider issued, a status the server writes. Duplicate never copies a `unique` field (the copy could not be saved with it) nor a `readOnly` one other than a `fetchFrom`, so those need no `noCopy`. On a `Table`, the copy starts with no rows; a child DocType's own fields take it too. The desk honours it; the server does not see a duplicate as anything but an insert, so a controller that must refuse a copied value still checks it in `validate`.
 - `minDateField`: on a `Date`, another `Date` field of the same DocType whose value is the earliest day this one takes — `{ fieldname: "end_date", fieldtype: "Date", minDateField: "start_date" }`. With that field filled, the desk's picker opens on its month (when this one is empty), disables the days before it and refuses an earlier day typed or stepped to with the arrow keys, showing `Must be on or after <day>` on the field; a value the other field later moves past stays and shows the same error. With it empty, nothing changes. It reads the same document: the same row in a child, the same values in a dialog's fields and in a report's filters (both take it too), and the "to" day of a list's date range filter takes it from the "from" day on its own. `migrate` refuses it on another fieldtype, naming the field itself, or naming a field that is not a `Date` of the same DocType. Desk only: the server does not enforce it, so a controller that must refuse an earlier day still checks it in `validate`.

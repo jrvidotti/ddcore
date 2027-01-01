@@ -14,6 +14,19 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Added
+
+- **`onDelete` on a Link and a Dynamic Link.** The field says what deleting its target does to the row that holds it: `"block"`,
+  the default, refuses the delete as before; `"setNull"` empties the field (a Dynamic Link's type field too); `"cascade"` deletes
+  the document as well, with its hooks. Everything that blocks is checked before anything changes. An `onTrash` written only to
+  clear or delete what points at a document can go. See "Deleting a document others link to" in `controller-api`. (#213)
+- **The desk says what a delete does before doing it.** The dialog counts the documents that will go along and the ones that will
+  lose their link, and names what blocks. REST has it as `POST /api/resource/<DocType>/<id>/delete_preview`. (#213)
+
+### Changed
+
+- **A document that links to itself can be deleted.** Its own link used to refuse the delete.
+
 ## 0.35.12 — 2026-12-31
 
 ### Changed

@@ -149,24 +149,6 @@ func (c *Ctx) checkTree(d *meta.DocType, doc, before Doc, opts SaveOpts) error {
 	return nil
 }
 
-// checkTreeDelete refuses to delete a document that still has children.
-//
-// The self-referencing Link would already stop it, but with the generic "is
-// linked from" message, which reads as if some other record were in the way.
-// It does not yield to `force` either: forcing it would leave the children
-// pointing at nothing, and their next save would fail on the missing link.
-func (c *Ctx) checkTreeDelete(d *meta.DocType, id string) error {
-	if !d.IsTree {
-		return nil
-	}
-	has, err := c.treeHasChildren(d, id)
-	if err != nil || !has {
-		return err
-	}
-	return cerr.LinkExists("{0} {1} has child nodes; delete or move them first", c.DocTypeLabel(d), id).
-		WithTitleKey("Cannot delete")
-}
-
 // treeRootCandidates is how many readable nodes TreeChildren inspects when it
 // looks for roots to promote. It only matters to a user whose access is
 // filtered; an unscoped one never gets here.

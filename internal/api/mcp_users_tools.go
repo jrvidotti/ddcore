@@ -121,7 +121,7 @@ func (s *Server) usersMCPTools(srv *mcp.Server, r *http.Request) {
 			return s.updateDoc(c, in.Doctype, in.ID, in.Values)
 		})
 
-	usersTool(s, srv, r, "delete_doc", "Deletes a document, as DELETE /api/resource/<doctype>/<id>. A document other documents link to is refused.",
+	usersTool(s, srv, r, "delete_doc", "Deletes a document, as DELETE /api/resource/<doctype>/<id>. A document other documents link to is refused, unless the link says what to do: some documents are deleted along with it (onDelete cascade), others lose the link (setNull).",
 		func(c *engine.Ctx, in struct {
 			Doctype string `json:"doctype"`
 			ID      string `json:"id"`

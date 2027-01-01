@@ -1343,7 +1343,7 @@ func (s *Server) deleteDoc(c *engine.Ctx, dt, id string) (any, error) {
 	return map[string]any{"ok": true}, c.Delete(dt, id, false, false)
 }
 
-// docMethod: submit, cancel, amend, rename, merge_preview or a controller method.
+// docMethod: submit, cancel, amend, rename, merge_preview, delete_preview or a controller method.
 func (s *Server) docMethod(w http.ResponseWriter, r *http.Request) {
 	s.run(w, r, func(c *engine.Ctx) (any, error) {
 		var args map[string]any
@@ -1355,7 +1355,7 @@ func (s *Server) docMethod(w http.ResponseWriter, r *http.Request) {
 }
 
 // runDocMethod runs an action on one document — submit, cancel, save, amend,
-// rename, merge_preview — or a method its controller declares, with args.
+// rename, merge_preview, delete_preview — or a method its controller declares, with args.
 func (s *Server) runDocMethod(c *engine.Ctx, dt, name, m string, args map[string]any) (any, error) {
 	if err := childGuard(c, dt); err != nil {
 		return nil, err
@@ -1387,6 +1387,8 @@ func (s *Server) runDocMethod(c *engine.Ctx, dt, name, m string, args map[string
 	case "merge_preview":
 		into, _ := args["id"].(string)
 		return c.PreviewMerge(dt, name, into)
+	case "delete_preview":
+		return c.PreviewDelete(dt, name)
 	case "run_method":
 		m, _ = args["method"].(string)
 		delete(args, "method")

@@ -33,6 +33,7 @@
   import { commitFocusedEdit, getModifierKey, openShortcutsHelp, saveShortcutTarget, shouldSave } from "$lib/shortcuts.svelte";
   import { virtualRedirect } from "$lib/virtual";
   import { duplicateDoc } from "$lib/duplicate";
+  import { confirmDelete } from "$lib/delete";
   import { canMerge, mergePreviewHtml, type MergePreview } from "$lib/merge";
   import SharedNotice from "./SharedNotice.svelte";
   import NotCreatable from "./NotCreatable.svelte";
@@ -338,7 +339,7 @@
   }
 
   async function remove() {
-    if (!frm || !(await confirm(__("Delete {0}?", [title]), __("Delete"), { destructive: true }))) return;
+    if (!frm || !(await confirmDelete(doctype, [frm.doc.id], __("Delete {0}?", [title]), __("Delete")))) return;
     leaving = true; // the record is going away: unsaved edits go with it
     try {
       await frm.delete();
