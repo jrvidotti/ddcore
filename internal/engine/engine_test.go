@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jrvidotti/ddcore/internal/cerr"
 	"github.com/jrvidotti/ddcore/internal/db"
@@ -237,7 +238,7 @@ func TestLifecycle(t *testing.T) {
 			return fmt.Errorf("line 139: %w", err)
 		}
 		name = saved.ID()
-		if !strings.HasPrefix(name, "PED-2026-") || saved.Str("cliente_tipo") != "PJ" || toFloat(saved["total"]) != 1000 {
+		if !strings.HasPrefix(name, fmt.Sprintf("PED-%d-", time.Now().In(e.Location()).Year())) || saved.Str("cliente_tipo") != "PJ" || toFloat(saved["total"]) != 1000 {
 			t.Fatalf("unexpected doc: %v", saved)
 		}
 		if len(saved.Children("itens")) != 2 || saved.Children("itens")[1].Str("descricao") != "Cadeira" {
