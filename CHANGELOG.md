@@ -14,6 +14,11 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+### Changed
+
+- **A card in a list is easier to select by touch.** The card's whole top left corner ticks it, at least 44 by 44 pixels, where only
+  the 18 pixel box did and a tap beside it opened the document. On a touch screen the box itself is 24 pixels.
+
 ## 0.35.13 — 2027-01-01
 
 ### Added

@@ -51,3 +51,18 @@ describe("CardView image", () => {
     unmount(view);
   });
 });
+
+describe("CardView selection", () => {
+  it("ticks the card from the area around the box, once", () => {
+    const onToggle = vi.fn();
+    const target = document.createElement("div");
+    document.body.append(target); // a label only reaches its control in the document
+    const view = mount(CardView, { target, props: { rows: [{ id: "P-1", person_name: "Ana Souza" }], meta: meta(), doctype: "Person", wsPrefix: "/app/HR", selected: new Set<string>(), onToggle } });
+    flushSync();
+    (target.querySelector("label.pick") as HTMLElement).click();
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith("P-1");
+    unmount(view);
+    target.remove();
+  });
+});

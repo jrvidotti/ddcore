@@ -50,7 +50,10 @@
     {@const src = imageSrc(row)}
     <article class="card record" class:selected={selected.has(row.id)} class:with-media={cardInfo.hasImage}>
       <header>
-        <input type="checkbox" aria-label={__("Select {0}", [row.id])} checked={selected.has(row.id)} onclick={(e) => e.stopPropagation()} onchange={() => onToggle(row.id)} />
+        <!-- the rest of the card is the title's link: a tap that just misses the box must tick it, not open the document -->
+        <label class="pick">
+          <input type="checkbox" aria-label={__("Select {0}", [row.id])} checked={selected.has(row.id)} onclick={(e) => e.stopPropagation()} onchange={() => onToggle(row.id)} />
+        </label>
         {#if cardInfo.hasImage}
           {#if src}
             <img class="media" src={thumbUrl(src, 128)} alt="" loading="lazy" decoding="async" onerror={() => failed.add(`${row.id}\n${src}`)} />
@@ -85,7 +88,10 @@
   .record:hover, .record:focus-within { border-color: var(--control); }
   .record.selected { border-color: var(--title); }
   header { display: flex; align-items: flex-start; gap: 10px; }
-  header input { position: relative; z-index: 1; flex-shrink: 0; width: 18px; height: 18px; margin: 1px 0 0; cursor: pointer; }
+  .pick { --box: 18px; position: relative; z-index: 1; flex-shrink: 0; align-self: stretch; display: flex; align-items: flex-start; cursor: pointer; }
+  /* takes the card's corner: its padding, and the gap to the title */
+  .pick::before { content: ""; position: absolute; inset: -16px -10px -10px -16px; }
+  .pick input { position: relative; flex-shrink: 0; width: var(--box); height: var(--box); margin: 1px 0 0; cursor: pointer; }
   .heading { flex: 1; min-width: 0; }
   .title { display: block; font-weight: 600; color: var(--title); overflow-wrap: anywhere; }
   .media { flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius); }
@@ -97,7 +103,8 @@
   header .indicator { flex-shrink: 0; max-width: 45%; overflow-wrap: anywhere; }
   .subtitle { margin: 8px 0 0 28px; overflow-wrap: anywhere; }
   .with-media header { align-items: center; }
-  .with-media header input { margin: 0; }
+  .with-media .pick { align-items: center; }
+  .with-media .pick input { margin: 0; }
   .with-media .subtitle { margin: 4px 0 0; }
   dl { display: grid; gap: 8px; margin: 16px 0; }
   dl > div { display: flex; justify-content: space-between; gap: 12px; }
@@ -105,5 +112,10 @@
   dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
   footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
   .badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  @media (pointer: coarse) {
+    .pick { --box: 24px; }
+    .pick input { margin-top: -2px; }
+    .record:not(.with-media) .subtitle { margin-left: 34px; }
+  }
   @media (max-width: 360px) { .cards { grid-template-columns: minmax(0, 1fr); } }
 </style>
