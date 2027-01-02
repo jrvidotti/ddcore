@@ -14,6 +14,8 @@ older series, and `whats_new` reads across every one of them.
 <!-- #region releases -->
 ## Unreleased
 
+## 0.35.14 — 2027-01-02
+
 ### Changed
 
 - **A card in a list is easier to select by touch.** The card's whole top left corner ticks it, at least 44 by 44 pixels, where only
